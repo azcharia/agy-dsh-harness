@@ -1,6 +1,6 @@
 # AGY-DSH Harness for Google Antigravity 2.0
 
-> High-performance, zero-bloat matte theme engine, real-time Context/Token HUD overlay, cosmic vector doodle canvas, and native cold-boot persistence for Google Antigravity 2.0.
+> High-performance, zero-bloat matte theme engine, real-time Context/Token HUD overlay, 1-Click Seal auto-send, live cost estimator, cosmic vector doodle canvas, and native cold-boot persistence for Google Antigravity 2.0.
 
 ![Hero Home Screen Banner](docs/assets/01-home-cosmic-doodle.png)
 
@@ -8,7 +8,7 @@
 
 ## Overview
 
-**AGY-DSH Harness** is an agentic engineering framework built specifically for Google Antigravity 2.0. It transforms the default Onyx dark navy interface (`#001B4C`) into an ultra-clean `#111113` matte dark surface, adds an always-visible real-time Context Window and Token HUD dock, renders a single-layer multi-color pastel cosmic doodle canvas, and provides native cold-boot persistence with zero background daemon processes.
+**AGY-DSH Harness** is an agentic engineering framework built specifically for Google Antigravity 2.0. It transforms the default Onyx dark navy interface (`#001B4C`) into an ultra-clean `#111113` matte dark surface, adds an always-visible real-time Context Window and Token HUD dock with an instant 1-Click `⚡ Seal` session handoff button, calculates live session API cost and prompt cache savings, renders a single-layer multi-color pastel cosmic doodle canvas, and provides native cold-boot persistence with zero background daemon processes.
 
 ---
 
@@ -22,18 +22,24 @@
 
 ---
 
-### 2. Real-Time Context & Token HUD Dock
+### 2. Real-Time Context & 1-Click `⚡ Seal` HUD Dock
 ![Chat HUD Dock](docs/assets/02-chat-hud-dock.png)
-- **Dedicated Composer Status Strip**: `#agy-dsh-pill-bar` is anchored directly above the composer footer, completely eliminating horizontal button collisions in narrow viewports.
+- **Dedicated Composer Status Strip**: `#agy-dsh-pill-bar` is anchored directly above the composer footer, locked to exactly 2 clean buttons:
+  1. **Mini Context Pill**: Shows live compaction budget usage (`Ctx: XX% (Xk/250k) · Cache: XX%`).
+  2. **1-Click ⚡ Seal Pill**: Instant session sealing and bootstrap generation.
 - **Empirical 250k Compaction Ceiling**: Calibrated to Antigravity's empirical auto-compaction trigger (`EFFECTIVE_COMPACT_LIMIT = 250000`) with dynamic three-tier color coding:
   - `< 70%` (`< 175k tokens`): Soft Mint (`#a6e3a1`)
   - `70% to 85%` (`175k to 212.5k tokens`): Soft Peach (`#fab387`)
   - `>= 85%` (`>= 212.5k tokens`): Soft Rose (`#f38ba8`) with alert warning
-- **Responsive Auto-Compact Mode**: Automatically compresses to compact mode when split-view or side-panels narrow the composer card width below 440px.
+- **Dynamic Seal Alert & Draft Safety Guard**:
+  - Automatically switches to `⚡ Seal Now` with soft peach/rose accent when context usage exceeds 80%.
+  - Guard checks user draft: if input is not empty, prevents overwrite and flashes `⚠️ Input not empty`.
+  - When empty, auto-injects handoff seal prompt and triggers auto-send.
+- **Responsive Auto-Compact Mode**: Automatically compresses to compact mode (`33% (83.5k) · 97%` and `⚡`) when split-view or side-panels narrow the composer card width below 440px.
 
 ---
 
-### 3. Interactive Context Breakdown Popover
+### 3. Interactive Context Breakdown & Live Cost Estimator
 ![Context Breakdown Popover](docs/assets/03-context-popover-breakdown.png)
 - **Comprehensive Token Transparency**: Hovering over the Mini Context Pill reveals a live diagnostic popover displaying:
   - Model Identity (`gemini-2.5-pro`, `gemini-3.8-flash`, etc.)
@@ -43,27 +49,14 @@
   - Prompt Cache Read, Cache Write, and Cache Hit Rate (e.g. `98%`)
   - Base Context breakdown (System prompt, Tools, Rules, and Skills)
   - Session Cumulative Totals
+  - **Live Est. Session Cost**: Real-time dollar estimation based on active model token rates (e.g. `~$2.564`).
+  - **Saved via Cache**: Exact dollar savings achieved through prompt cache hits (e.g. `~$15.15`).
 
 ---
 
-### 4. Creator Mode: Live Theme Tuner Drawer
-![Creator Theme Tuner](docs/assets/04-creator-theme-tuner.png)
-- **Real-Time Palette Switching**: Instant switching between Catppuccin Mocha soft pastel accents (Lavender, Mint, Peach, Rose, Sky) with live DOM update without reloading.
-- **Cosmic Doodle Opacity Slider**: Fine-tune vector doodle visibility on the Home canvas in real time (0% to 25%).
-- **Preferences Persistence**: User selections persist across sessions in `localStorage`.
-
----
-
-### 5. In-App Lifecycle Event Audit Drawer
-![Events Audit Log Drawer](docs/assets/05-events-audit-drawer.png)
-- **Live Event Audit Feed**: Slide-over drawer (`≡ Events`) tracking session lifecycle events, tool executions, and prompt invocations in real time.
-- **Category Filtering & Search**: Filter events by category (`All`, `Session`, `Tools`, `Invocations`) or search event text instantly.
-
----
-
-### 6. Responsive Turn Token Metrics & Code Block Tools
+### 4. Responsive Turn Token Metrics & Code Block Tools
 ![Turn Token Counter](docs/assets/06-turn-token-counter.png)
-- **Message Toolbar Integration**: Injects live token consumption stats (`in · out · cache (hit rate)`) directly into model response toolbars.
+- **Message Toolbar Integration**: Injects live token consumption stats (`in · out · cache`) directly into model response toolbars.
 - **Code Block Enhancements**: Adds line wrapping and line numbering toggles directly into code blocks with cookie-persisted user preferences.
 
 ---
@@ -154,6 +147,7 @@ AGY-DSH Harness is engineered to adhere to strict resource efficiency standards:
 - **Strict DOM Equality Guards**: Prevents self-triggering MutationObserver loops by verifying property equality before performing any DOM write.
 - **Observer Filtering**: Automatically ignores mutations originating from harness-injected elements (`[data-dsh-injected="true"]`).
 - **Throttled Tick & State Fingerprinting**: Implements a 500ms cooldown threshold and aborts execution in `< 0.05ms` when runtime state is unchanged, guaranteeing **0% CPU and 0% GPU consumption during idle**.
+- **Single SessionStart Lifecycle Hook**: Removed turn-end Stop hooks, eliminating periodic Node.js process spawning during chat sessions.
 - **Hard-Kill Watchdogs**: All CLI and hook scripts execute with unreferenced watchdog timers (`setTimeout(() => process.exit(0), 2500).unref()`), eliminating orphan or zombie Node.js background processes.
 
 ---
@@ -168,8 +162,6 @@ AGY-DSH Harness is engineered to adhere to strict resource efficiency standards:
 | `node scripts/cdp-injector.mjs install-native` | Install permanent zero-daemon cold-boot loader in `app.asar` |
 | `node scripts/cdp-injector.mjs uninstall-native` | Restore stock `app.asar` from automatic backup |
 | `node scripts/cdp-injector.mjs panic-remove` | Circuit breaker: remove all injected elements from DOM |
-| `node scripts/cdp-injector.mjs set-theme --preset=<name>` | Set pastel accent (`lavender`, `mint`, `peach`, `rose`, `sky`) |
-| `node scripts/cdp-injector.mjs set-theme --opacity=<0.0-0.25>` | Adjust Home canvas doodle opacity |
 
 ---
 
@@ -179,10 +171,10 @@ AGY-DSH Harness is engineered to adhere to strict resource efficiency standards:
 agy-dsh-harness/
 ├── .handoff/
 │   ├── STATE.md                 # Persistent session machine and progress tracking
-│   └── DECISIONS.md             # Architecture decisions (ADR-001 to ADR-018) & failure logs
+│   └── DECISIONS.md             # Architecture decisions (ADR-001 to ADR-020) & failure logs
 ├── dist/
-│   ├── custom-theme.css         # Matte theme rules, multi-color doodle, and drawer styles
-│   └── hud-overlay.js           # Client runtime overlay, context meter, and event drawer
+│   ├── custom-theme.css         # Matte theme rules, multi-color doodle, and pill styles
+│   └── hud-overlay.js           # Client runtime overlay, 2-pill dock, cost estimator
 ├── docs/
 │   ├── assets/                  # High-resolution showcase screenshots (01 to 06)
 │   ├── 01-ARCHITECTURE-SPEC.md  # Comprehensive technical specification
@@ -195,7 +187,6 @@ agy-dsh-harness/
 │   └── dsh-core-server.mjs      # Zero-dependency inspection utility
 ├── scripts/
 │   ├── cdp-injector.mjs         # Multi-platform CDP injection and native ASAR packager
-│   ├── lifecycle-logger.mjs     # Non-blocking lifecycle event logger with watchdog
 │   └── session-start-hook.mjs   # SessionStart hook runner with watchdog
 ├── tools/
 │   ├── showcase-preview.html    # Development showcase studio for pixel-perfect assets

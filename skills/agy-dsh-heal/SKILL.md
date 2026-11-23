@@ -9,8 +9,14 @@ This skill provides an automated, multi-tier diagnostic and self-healing procedu
 
 Use this skill whenever:
 1. Google Antigravity completes an official application update and reverts to the default stock blue theme (`#001B4C`).
-2. The HUD overlay (`#agy-dsh-pill-bar`, `#agy-mini-context-pill`, `≡ Events`, `🎨 Creator`) disappears or fails to mount.
+2. The HUD overlay (`#agy-dsh-pill-bar`, `#agy-mini-context-pill`, `⚡ Seal`) disappears or fails to mount.
 3. Cold start exhibits a blue/navy flash or fails to auto-load custom styling without manual CLI commands.
+
+---
+
+## Automated Lifecycle Self-Healing
+
+The AGY-DSH Harness plugin automatically monitors and heals Antigravity when updates occur. Whenever a new session starts (`SessionStart`), the lifecycle hook checks whether `resources/app.asar` has been overwritten by an official update. If detected, it executes `self-heal --silent` in the background and notifies the session.
 
 ---
 
@@ -19,12 +25,12 @@ Use this skill whenever:
 The repository provides a unified, single-door self-healing command that automatically resolves live CDP injection, DOM verification, and native Main Process binary patching:
 
 ```powershell
-node scripts/cdp-injector.mjs self-heal
+node "D:/WORK/agy dsh harness/scripts/cdp-injector.mjs" self-heal
 ```
 
 ### What `self-heal` Executes Under the Hood:
 1. **Live CDP Injection:** Reads active debugging port from `DevToolsActivePort`, connects via WebSocket, injects `dist/custom-theme.css`, mounts `dist/hud-overlay.js`, and syncs session events.
-2. **DOM Integrity Check:** Evaluates whether `themeApplied`, `miniPillActive`, `eventsDrawerActive`, and `doodlePatternActive` are true.
+2. **DOM Integrity Check:** Evaluates whether `themeApplied`, `miniPillActive`, `sealPillActive`, and `doodlePatternActive` are true.
 3. **Native ASAR Patch Verification:** Scans `resources/app.asar` for the `AGY-DSH` native loader marker. If missing (due to an official Google Antigravity update):
    - Refreshes `app.asar.backup` with the newly installed stock biner to prevent version mismatch or downgrade traps upon uninstall.
    - Extracts `app.asar`, patches `dist/main.js` and `dist/utils.js`, updates `app_storage.json`, and repacks directly using `@electron/asar`.

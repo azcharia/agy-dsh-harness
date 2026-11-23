@@ -147,30 +147,29 @@
     - Instalasi: `node scripts/cdp-injector.mjs install-native`
     - Penghapusan: `node scripts/cdp-injector.mjs uninstall-native`
 
-### 3.4 Dedicated Composer Status Strip (#agy-dsh-pill-bar) & Auto-Compact HUD (ADR-013)
-- **Target Container Selector:** `.surface-composer-card` (kontainer kartu composer obrolan).
-- **Metode Mount:** `composerCard.insertBefore(pillBarEl, composerFooter)` (diletakkan tepat di atas `.agy-composer-footer`, terpisah total dari baris toolbar model selector dan tombol aksi).
+### 3.4 Dedicated Composer Status Strip (#agy-dsh-pill-bar) & 2-Pill Bar (Phase 4.0)
+- **Target Container Selector:** `.surface-composer-card` (composer card container).
+- **Mount Method:** `composerCard.insertBefore(pillBarEl, composerFooter)` (positioned right above `.agy-composer-footer`, separated from toolbar buttons).
 - **Injected Host Element:** `<div id="agy-dsh-pill-bar" data-dsh-injected="true">`
-- **Styling Kontainer:** `display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; padding: 4px 10px 2px 10px; box-sizing: border-box; z-index: 10;`
-- **Struktur 3 Pill Terkunci:**
+- **Container Styling:** `display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; padding: 4px 10px 2px 10px; box-sizing: border-box; z-index: 10;`
+- **Locked 2-Pill Structure (Radical Zero-Bloat):**
   1. Mini Context Pill: `<div id="agy-mini-context-pill" class="agy-pill-btn">`
      - Status Dot: `<span class="pill-dot"></span>`
-     - Teks Full Mode (Lebar >= 440px): `Ctx: XX% (Xk/Yk) · Cache: XX%`
-     - Teks Compact Mode (Lebar < 440px): `XX% (Xk) · XX%`
-  2. Events Pill: `<div id="agy-events-pill" class="agy-pill-btn">`
-     - Full Mode: `≡ Events (N)`
-     - Compact Mode: `≡ N`
-  3. Creator Pill: `<div id="agy-creator-pill" class="agy-pill-btn">`
-     - Full Mode: `🎨 Creator`
-     - Compact Mode: `🎨`
+     - Full Mode (Width >= 440px): `Ctx: XX% (Xk/250k) · Cache: XX%`
+     - Compact Mode (Width < 440px): `XX% (Xk) · XX%`
+  2. 1-Click Seal Pill: `<div id="agy-seal-pill" class="agy-pill-btn">`
+     - Full Mode: `⚡ Seal` (or `⚡ Seal Now` if Ctx >= 80%)
+     - Compact Mode: `⚡` (or `⚡!` if Ctx >= 80%)
+     - Interactive Click Delegation: Draft Safety Guard checks non-empty input; if empty, inserts handoff seal prompt and auto-sends.
 - **Isolated Fixed Popover (#agy-ctx-popover):**
-  - Elemen mengambang terisolasi langsung pada `document.body` dengan fallback inline: `position: fixed; z-index: 2147483646; display: none;`.
+  - Floating element appended directly to `document.body` with inline fallback styling.
   - Viewport-boundary clamping:
     `left = Math.max(8, Math.min(rect.left, window.innerWidth - 302))`
     `top = Math.max(8, rect.top - popHeight - 8)`
+  - Live Breakdown Elements: Model, Compaction Budget, Turn Input/Output/Cache, Base Context, Session Total, Est. Session Cost (`.pop-cost`), and Saved via Cache (`.pop-saved`).
 - **Auto-Compact Engine (ResizeObserver):**
-  - Dipasang pada kontainer `.surface-composer-card` dengan ambang `440px`.
-  - Mengubah atribut `data-compact="true"` secara otomatis saat split-view / side panel review ditarik ke kiri.
+  - Attached to `.surface-composer-card` with 440px threshold.
+  - Updates `data-compact="true"` dynamically when split-view is narrowed.
 
 ---
 
@@ -189,6 +188,7 @@
 ---
 
 ## 5. Riwayat Perubahan (Changelog Self-Healing)
+- `2026-11-23`: (Phase 4.0) Radical Zero-Bloat Pruning, 1-Click ⚡ Seal Auto-Send, and Live Cost Estimator. Pruned legacy Events Drawer, Creator theme tuner, and lifecycle-logger.mjs. Reduced pill bar to exactly 2 locked pills (#agy-mini-context-pill and #agy-seal-pill). Added live Est. Session Cost and Saved via Cache metrics. Removed Stop hook from hooks.json, leaving only SessionStart for automatic recovery. Verified tick rate <= 1 and 0% CPU idle load (ADR-020).
 - `2026-11-10`: (Fase 3.9b) Decoupling Heuristic Compaction Tracker dan Workspace Cleanup. Menghapus pelacakan heuristik compaction counter (`🔄 Nx`) dari `hud-overlay.js` karena memicu false-positive parah dari pencarian teks chat history dan re-render slice, membersihkan key `agy_dsh_compaction_tracker` dari `localStorage`, memfilter keluar event palsu `SessionCompacted`, menghapus folder `scratch/`, dan mempertahankan batas operasional `EFFECTIVE_COMPACT_LIMIT = 250000` (250k) dengan tiga tier warna dot serta format pill yang bersih (ADR-017, FAIL-008).
 - `2026-11-10`: (Fase 3.9) Single-Layer Multi-Color Pastel Doodle, Glass-Border Removal, 250k Effective Compaction Ceiling, dan Session Compaction Tracker. Menghilangkan border dan box-shadow kotak kaca pada `.agy-sheet` layar Home, menonaktifkan pseudo-element sheet untuk mencegah double layer / ghosting doodle, memasang doodle 26 ikon pastel Catppuccin Mocha (Lavender, Peach, Mint, Sky, Mauve/Pink, Soft Yellow) hanya pada `.agy-home::before` dengan elliptical mask 240px 95px di sekitar logo 'A' dan greeting. Mengubah basis pembagi persentase konteks ke 250k effective compaction limit (`EFFECTIVE_COMPACT_LIMIT = 250000`) dengan indikator 3 warna (ADR-016).
 - `2026-11-10`: (Fase 3.8b) Slide-Over Drawer Inline Style Direct Override dan Home Screen Transparent Doodle Stacking. Mengatasi inline transform specificity collision pada `#agy-events-drawer` dengan mengubah langsung `style.cssText` inline via JavaScript (`transform: translateX(0) !important; display: flex !important; visibility: visible !important; z-index: 2147483646 !important;`), menambahkan dual listener `mousedown` dan `click`, memverifikasi koordinat bounding box riil (`getBoundingClientRect()`) via CDP, serta menghapus oklusi background solid pada elemen pembungkus anak `.agy-sheet:has(.agy-home)` dengan mengangkat pseudo-element doodle ke `z-index: 1 !important; pointer-events: none !important;` dan teks ke `z-index: 2` (ADR-015, FAIL-007).
@@ -201,10 +201,10 @@
 - `2026-11-09`: Inisialisasi baseline registry untuk Antigravity 2.0 Onyx.
 ---
 
-## Phase 3.10 Performance & Process Invariants
+## Phase 4.0 Performance & Process Invariants
 - **Idle Tick Budget:** `tickCount <= 1` per 3000ms idle window.
 - **DOM Write Invariant:** 0 DOM property writes / 0 attribute changes during idle.
 - **MutationObserver Filter:** All nodes matching `[data-dsh-injected="true"]` or `id.startsWith('agy-')` ignored.
 - **Plugin MCP Servers:** 0 background daemons declared in `plugin.json`.
-- **Active Lifecycle Hooks:** `SessionStart` and `Stop` only.
+- **Active Lifecycle Hooks:** `SessionStart` only (`scripts/session-start-hook.mjs`).
 - **Watchdog Timeout:** 2500ms hard unreferenced exit on hook scripts.

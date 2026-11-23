@@ -410,9 +410,7 @@ function buildStatusExpression() {
     const harness = window.__AGY_DSH_HARNESS__;
     const injectedElements = document.querySelectorAll('[data-dsh-injected="true"]').length;
     const miniPill = !!document.getElementById('agy-mini-context-pill');
-    const eventsPill = !!document.getElementById('agy-events-pill');
-    const eventsDrawer = !!document.getElementById('agy-events-drawer');
-    const eventsCount = harness?.events?.length || 0;
+    const sealPill = !!document.getElementById('agy-seal-pill');
     const contextCard = !!document.getElementById('agy-context-card');
     const tokenCounters = document.querySelectorAll('.agy-turn-tokens').length;
     const codeTools = document.querySelectorAll('.agy-code-tool').length;
@@ -426,9 +424,7 @@ function buildStatusExpression() {
       harnessActive: !!harness,
       injectedCount: injectedElements,
       miniPillActive: miniPill,
-      eventsPillActive: eventsPill,
-      eventsDrawerActive: eventsDrawer,
-      eventsCount: eventsCount,
+      sealPillActive: sealPill,
       contextCardActive: contextCard,
       turnTokensCount: tokenCounters,
       codeToolsCount: codeTools,
@@ -500,8 +496,7 @@ async function cmdStatus() {
     console.log(`  - Theme Applied:       ${r.value?.themeApplied ? 'YES' : 'NO'}`);
     console.log(`  - Harness Active:      ${r.value?.harnessActive ? 'YES' : 'NO'}`);
     console.log(`  - Mini Context Pill:   ${r.value?.miniPillActive ? 'ACTIVE' : 'NOT FOUND'}`);
-    console.log(`  - Events Pill:         ${r.value?.eventsPillActive ? 'ACTIVE' : 'NOT FOUND'} (${r.value?.eventsCount || 0} events)`);
-    console.log(`  - Events Audit Drawer: ${r.value?.eventsDrawerActive ? 'MOUNTED' : 'NOT FOUND'}`);
+    console.log(`  - Seal Pill:           ${r.value?.sealPillActive ? 'ACTIVE' : 'NOT FOUND'}`);
     console.log(`  - Glow Neutralized:    ${r.value?.homeGlowNeutralized ? 'YES (transparent)' : r.value?.homeGlowValue}`);
     console.log(`  - Doodle Pattern:      ${r.value?.doodlePatternActive ? 'ACTIVE' : 'N/A'}`);
     console.log(`  - Full Context Card:   ${r.value?.contextCardActive ? 'ACTIVE' : 'NOT FOUND'}`);
@@ -520,27 +515,6 @@ async function cmdPanicRemove() {
     console.log(`  * ${r.title}: ${r.value?.status || 'ok'}`);
   }
   return results;
-}
-
-async function cmdPushEvents() {
-  const eventsFile = path.resolve(ROOT_DIR, 'logs', 'session-events.jsonl');
-  if (!fs.existsSync(eventsFile)) return [];
-  const lines = fs.readFileSync(eventsFile, 'utf8').trim().split('\n').filter(Boolean).slice(-100);
-  const events = lines.map((l) => {
-    try { return JSON.parse(l); } catch { return null; }
-  }).filter(Boolean);
-
-  const expr = `(() => {
-    try {
-      if (window.__AGY_DSH_HARNESS__ && typeof window.__AGY_DSH_HARNESS__.updateEventsLog === 'function') {
-        window.__AGY_DSH_HARNESS__.updateEventsLog(${JSON.stringify(events)});
-        return true;
-      }
-    } catch (e) {}
-    return false;
-  })()`;
-
-  return await executeAcrossAntigravityPages(expr, false);
 }
 
 // Native Main Process Installation (Zero Background Process Mode via ASAR Repacking)
@@ -652,8 +626,7 @@ async function cmdInstallNative({ silent = false } = {}) {
     mainContent = mainContent.split(NATIVE_PATCH_MARKER)[0].trimEnd() + '\n';
   }
 
-  const eventsLogFile = path.resolve(ROOT_DIR, 'logs', 'session-events.jsonl');
-  const patchSnippet = `\n\n${NATIVE_PATCH_MARKER}\n(function() {\n  try {\n    const electron = require('electron');\n    const fs = require('fs');\n    const path = require('path');\n    const liveCss = ${JSON.stringify(DIST_CSS)};\n    const liveHud = ${JSON.stringify(DIST_HUD)};\n    const eventsLogFile = ${JSON.stringify(eventsLogFile)};\n    const fallbackBundle = path.join(__dirname, 'agy-dsh-bundle.js');\n\n    // Zero-flash startup in-memory cache\n    let cachedCssText = '';\n    let cachedHudText = '';\n    try {\n      if (fs.existsSync(liveCss) && fs.existsSync(liveHud)) {\n        cachedCssText = fs.readFileSync(liveCss, 'utf8');\n        cachedHudText = fs.readFileSync(liveHud, 'utf8');\n      } else if (fs.existsSync(fallbackBundle)) {\n        cachedHudText = fs.readFileSync(fallbackBundle, 'utf8');\n      }\n    } catch (e) {}\n\n    // Ensure all windows open with dark matte slate background immediately\n    electron.app.on('browser-window-created', function(_event, win) {\n      try {\n        win.setBackgroundColor('#111113');\n      } catch (e) {}\n    });\n\n    // Fix View -> Zoom In / Zoom Out / Reset Zoom application menu actions\n    function patchApplicationMenuZoom() {\n      try {\n        const appMenu = electron.Menu.getApplicationMenu();\n        if (!appMenu) return;\n        const viewMenu = appMenu.items.find(function(i) { return i.label === 'View' || i.role === 'viewmenu'; });\n        if (viewMenu && viewMenu.submenu) {\n          viewMenu.submenu.items.forEach(function(item) {\n            const lbl = (item.label || '').toLowerCase();\n            const r = (item.role || '').toLowerCase();\n            if (r === 'zoomin' || lbl.includes('zoom in')) {\n              delete item.role;\n              item.accelerator = 'CmdOrCtrl+=';\n              item.click = function() {\n                try {\n                  const allWc = electron.webContents.getAllWebContents();\n                  allWc.forEach(function(wc) {\n                    const u = wc.getURL() || '';\n                    if (u.startsWith('http://127.0.0.1') || u.startsWith('https://127.0.0.1') || u.startsWith('file://')) {\n                      const cur = wc.getZoomLevel() || 0;\n                      const next = cur + 0.5;\n                      wc.setZoomLevel(next);\n                      wc.executeJavaScript("try { localStorage.setItem('agy-dsh-zoom', '" + next + "'); } catch(e){}").catch(function() {});\n                    }\n                  });\n                } catch(e) {}\n              };\n            } else if (r === 'zoomout' || lbl.includes('zoom out')) {\n              delete item.role;\n              item.accelerator = 'CmdOrCtrl+-';\n              item.click = function() {\n                try {\n                  const allWc = electron.webContents.getAllWebContents();\n                  allWc.forEach(function(wc) {\n                    const u = wc.getURL() || '';\n                    if (u.startsWith('http://127.0.0.1') || u.startsWith('https://127.0.0.1') || u.startsWith('file://')) {\n                      const cur = wc.getZoomLevel() || 0;\n                      const next = cur - 0.5;\n                      wc.setZoomLevel(next);\n                      wc.executeJavaScript("try { localStorage.setItem('agy-dsh-zoom', '" + next + "'); } catch(e){}").catch(function() {});\n                    }\n                  });\n                } catch(e) {}\n              };\n            } else if (r === 'resetzoom' || lbl.includes('reset zoom') || lbl.includes('actual size')) {\n              delete item.role;\n              item.accelerator = 'CmdOrCtrl+0';\n              item.click = function() {\n                try {\n                  const allWc = electron.webContents.getAllWebContents();\n                  allWc.forEach(function(wc) {\n                    const u = wc.getURL() || '';\n                    if (u.startsWith('http://127.0.0.1') || u.startsWith('https://127.0.0.1') || u.startsWith('file://')) {\n                      wc.setZoomLevel(0);\n                      wc.executeJavaScript("try { localStorage.setItem('agy-dsh-zoom', '0'); } catch(e){}").catch(function() {});\n                    }\n                  });\n                } catch(e) {}\n              };\n            }\n          });\n          electron.Menu.setApplicationMenu(appMenu);\n        }\n      } catch(e) {}\n    }\n\n    electron.app.whenReady().then(function() {\n      setTimeout(patchApplicationMenuZoom, 500);\n      setTimeout(patchApplicationMenuZoom, 2000);\n    }).catch(function() {});\n\n    electron.app.on('web-contents-created', function(_event, contents) {\n      // Direct keyboard shortcut hook (Ctrl+=, Ctrl+-, Ctrl+0)\n      contents.on('before-input-event', function(inputEvent, input) {\n        if (input.type === 'keyDown' && (input.control || input.meta)) {\n          if (input.key === '=' || input.key === '+' || input.code === 'Equal' || input.code === 'NumpadAdd') {\n            inputEvent.preventDefault();\n            try {\n              const current = contents.getZoomLevel() || 0;\n              const next = current + 0.5;\n              contents.setZoomLevel(next);\n              contents.executeJavaScript("try { localStorage.setItem('agy-dsh-zoom', '" + next + "'); } catch(e){}").catch(function() {});\n            } catch(e) {}\n          } else if (input.key === '-' || input.code === 'Minus' || input.code === 'NumpadSubtract') {\n            inputEvent.preventDefault();\n            try {\n              const current = contents.getZoomLevel() || 0;\n              const next = current - 0.5;\n              contents.setZoomLevel(next);\n              contents.executeJavaScript("try { localStorage.setItem('agy-dsh-zoom', '" + next + "'); } catch(e){}").catch(function() {});\n            } catch(e) {}\n          } else if (input.key === '0' || input.code === 'Digit0' || input.code === 'Numpad0') {\n            inputEvent.preventDefault();\n            try {\n              contents.setZoomLevel(0);\n              contents.executeJavaScript("try { localStorage.setItem('agy-dsh-zoom', '0'); } catch(e){}").catch(function() {});\n            } catch(e) {}\n          }\n        }\n      });\n\n      contents.on('dom-ready', function() {\n        try {\n          const url = contents.getURL() || '';\n          if (url.startsWith('http://127.0.0.1') || url.startsWith('https://127.0.0.1') || url.startsWith('file://')) {\n            // Restore persistent zoom level if saved\n            contents.executeJavaScript("try { localStorage.getItem('agy-dsh-zoom'); } catch(e){ null; }").then(function(val) {\n              if (val !== null && typeof val === 'string') {\n                const lvl = parseFloat(val);\n                if (!isNaN(lvl)) { try { contents.setZoomLevel(lvl); } catch(e) {} }\n              }\n            }).catch(function() {});\n\n            let css = cachedCssText;\n            let hud = cachedHudText;\n            try {\n              if (fs.existsSync(liveCss) && fs.existsSync(liveHud)) {\n                css = fs.readFileSync(liveCss, 'utf8');\n                hud = fs.readFileSync(liveHud, 'utf8');\n              }\n            } catch (e) {}\n\n            let eventsJs = '';\n            try {\n              if (fs.existsSync(eventsLogFile)) {\n                const lines = fs.readFileSync(eventsLogFile, 'utf8').trim().split('\\\\n').filter(Boolean).slice(-100);\n                const evs = lines.map(function(l) { try { return JSON.parse(l); } catch(err) { return null; } }).filter(Boolean);\n                eventsJs = 'window.__AGY_DSH_EVENTS__ = ' + JSON.stringify(evs) + ';';\n              }\n            } catch (e) {}\n\n            if (css) {\n              contents.insertCSS(css).catch(function() {});\n            }\n            if (eventsJs) {\n              contents.executeJavaScript(eventsJs).catch(function() {});\n            }\n            if (hud) {\n              contents.executeJavaScript(hud).catch(function() {});\n            }\n          }\n        } catch (e) {}\n      });\n    });\n  } catch (e) {}\n})();\n`;
+  const patchSnippet = `\n\n${NATIVE_PATCH_MARKER}\n(function() {\n  try {\n    const electron = require('electron');\n    const fs = require('fs');\n    const path = require('path');\n    const liveCss = ${JSON.stringify(DIST_CSS)};\n    const liveHud = ${JSON.stringify(DIST_HUD)};\n    const fallbackBundle = path.join(__dirname, 'agy-dsh-bundle.js');\n\n    // Zero-flash startup in-memory cache\n    let cachedCssText = '';\n    let cachedHudText = '';\n    try {\n      if (fs.existsSync(liveCss) && fs.existsSync(liveHud)) {\n        cachedCssText = fs.readFileSync(liveCss, 'utf8');\n        cachedHudText = fs.readFileSync(liveHud, 'utf8');\n      } else if (fs.existsSync(fallbackBundle)) {\n        cachedHudText = fs.readFileSync(fallbackBundle, 'utf8');\n      }\n    } catch (e) {}\n\n    // Ensure all windows open with dark matte slate background immediately\n    electron.app.on('browser-window-created', function(_event, win) {\n      try {\n        win.setBackgroundColor('#111113');\n      } catch (e) {}\n    });\n\n    // Fix View -> Zoom In / Zoom Out / Reset Zoom application menu actions\n    function patchApplicationMenuZoom() {\n      try {\n        const appMenu = electron.Menu.getApplicationMenu();\n        if (!appMenu) return;\n        const viewMenu = appMenu.items.find(function(i) { return i.label === 'View' || i.role === 'viewmenu'; });\n        if (viewMenu && viewMenu.submenu) {\n          viewMenu.submenu.items.forEach(function(item) {\n            const lbl = (item.label || '').toLowerCase();\n            const r = (item.role || '').toLowerCase();\n            if (r === 'zoomin' || lbl.includes('zoom in')) {\n              delete item.role;\n              item.accelerator = 'CmdOrCtrl+=';\n              item.click = function() {\n                try {\n                  const allWc = electron.webContents.getAllWebContents();\n                  allWc.forEach(function(wc) {\n                    const u = wc.getURL() || '';\n                    if (u.startsWith('http://127.0.0.1') || u.startsWith('https://127.0.0.1') || u.startsWith('file://')) {\n                      const cur = wc.getZoomLevel() || 0;\n                      const next = cur + 0.5;\n                      wc.setZoomLevel(next);\n                      wc.executeJavaScript("try { localStorage.setItem('agy-dsh-zoom', '" + next + "'); } catch(e){}").catch(function() {});\n                    }\n                  });\n                } catch(e) {}\n              };\n            } else if (r === 'zoomout' || lbl.includes('zoom out')) {\n              delete item.role;\n              item.accelerator = 'CmdOrCtrl+-';\n              item.click = function() {\n                try {\n                  const allWc = electron.webContents.getAllWebContents();\n                  allWc.forEach(function(wc) {\n                    const u = wc.getURL() || '';\n                    if (u.startsWith('http://127.0.0.1') || u.startsWith('https://127.0.0.1') || u.startsWith('file://')) {\n                      const cur = wc.getZoomLevel() || 0;\n                      const next = cur - 0.5;\n                      wc.setZoomLevel(next);\n                      wc.executeJavaScript("try { localStorage.setItem('agy-dsh-zoom', '" + next + "'); } catch(e){}").catch(function() {});\n                    }\n                  });\n                } catch(e) {}\n              };\n            } else if (r === 'resetzoom' || lbl.includes('reset zoom') || lbl.includes('actual size')) {\n              delete item.role;\n              item.accelerator = 'CmdOrCtrl+0';\n              item.click = function() {\n                try {\n                  const allWc = electron.webContents.getAllWebContents();\n                  allWc.forEach(function(wc) {\n                    const u = wc.getURL() || '';\n                    if (u.startsWith('http://127.0.0.1') || u.startsWith('https://127.0.0.1') || u.startsWith('file://')) {\n                      wc.setZoomLevel(0);\n                      wc.executeJavaScript("try { localStorage.setItem('agy-dsh-zoom', '0'); } catch(e){}").catch(function() {});\n                    }\n                  });\n                } catch(e) {}\n              };\n            }\n          });\n          electron.Menu.setApplicationMenu(appMenu);\n        }\n      } catch(e) {}\n    }\n\n    electron.app.whenReady().then(function() {\n      setTimeout(patchApplicationMenuZoom, 500);\n      setTimeout(patchApplicationMenuZoom, 2000);\n    }).catch(function() {});\n\n    electron.app.on('web-contents-created', function(_event, contents) {\n      // Direct keyboard shortcut hook (Ctrl+=, Ctrl+-, Ctrl+0)\n      contents.on('before-input-event', function(inputEvent, input) {\n        if (input.type === 'keyDown' && (input.control || input.meta)) {\n          if (input.key === '=' || input.key === '+' || input.code === 'Equal' || input.code === 'NumpadAdd') {\n            inputEvent.preventDefault();\n            try {\n              const current = contents.getZoomLevel() || 0;\n              const next = current + 0.5;\n              contents.setZoomLevel(next);\n              contents.executeJavaScript("try { localStorage.setItem('agy-dsh-zoom', '" + next + "'); } catch(e){}").catch(function() {});\n            } catch(e) {}\n          } else if (input.key === '-' || input.code === 'Minus' || input.code === 'NumpadSubtract') {\n            inputEvent.preventDefault();\n            try {\n              const current = contents.getZoomLevel() || 0;\n              const next = current - 0.5;\n              contents.setZoomLevel(next);\n              contents.executeJavaScript("try { localStorage.setItem('agy-dsh-zoom', '" + next + "'); } catch(e){}").catch(function() {});\n            } catch(e) {}\n          } else if (input.key === '0' || input.code === 'Digit0' || input.code === 'Numpad0') {\n            inputEvent.preventDefault();\n            try {\n              contents.setZoomLevel(0);\n              contents.executeJavaScript("try { localStorage.setItem('agy-dsh-zoom', '0'); } catch(e){}").catch(function() {});\n            } catch(e) {}\n          }\n        }\n      });\n\n      contents.on('dom-ready', function() {\n        try {\n          const url = contents.getURL() || '';\n          if (url.startsWith('http://127.0.0.1') || url.startsWith('https://127.0.0.1') || url.startsWith('file://')) {\n            // Restore persistent zoom level if saved\n            contents.executeJavaScript("try { localStorage.getItem('agy-dsh-zoom'); } catch(e){ null; }").then(function(val) {\n              if (val !== null && typeof val === 'string') {\n                const lvl = parseFloat(val);\n                if (!isNaN(lvl)) { try { contents.setZoomLevel(lvl); } catch(e) {} }\n              }\n            }).catch(function() {});\n\n            let css = cachedCssText;\n            let hud = cachedHudText;\n            try {\n              if (fs.existsSync(liveCss) && fs.existsSync(liveHud)) {\n                css = fs.readFileSync(liveCss, 'utf8');\n                hud = fs.readFileSync(liveHud, 'utf8');\n              }\n            } catch (e) {}\n\n            if (css) {\n              contents.insertCSS(css).catch(function() {});\n            }\n            if (hud) {\n              contents.executeJavaScript(hud).catch(function() {});\n            }\n          }\n        } catch (e) {}\n      });\n    });\n  } catch (e) {}\n})();\n`;
 
   fs.writeFileSync(mainPath, mainContent + patchSnippet, 'utf8');
 
@@ -709,7 +682,6 @@ async function cmdSelfHeal({ silent = false } = {}) {
     if (portInfo) {
       if (!silent) console.log(`[AGY-DSH] Step 1/3: Connected to active Antigravity window via CDP port ${portInfo.port}...`);
       await cmdApply({ silent });
-      await cmdPushEvents();
       const statusResults = await cmdStatus();
       liveResult = statusResults[0]?.value;
     } else {
@@ -740,26 +712,10 @@ async function cmdSelfHeal({ silent = false } = {}) {
     if (liveResult) {
       console.log(`  - Live Theme Applied:      ${liveResult.themeApplied ? 'YES' : 'NO'}`);
       console.log(`  - Mini Context Pill:       ${liveResult.miniPillActive ? 'ACTIVE' : 'NOT FOUND'}`);
-      console.log(`  - Audit Drawer Mounted:    ${liveResult.eventsDrawerActive ? 'MOUNTED' : 'NOT FOUND'}`);
+      console.log(`  - Seal Pill:               ${liveResult.sealPillActive ? 'ACTIVE' : 'NOT FOUND'}`);
     }
     console.log('=== [AGY-DSH] Self-Healing Complete: All Systems Operational ===\n');
   }
-}
-
-async function cmdSetTheme(preset, opacity) {
-  const expr = `(() => {
-    if (window.__AGY_DSH_HARNESS__ && typeof window.__AGY_DSH_HARNESS__.setTheme === 'function') {
-      window.__AGY_DSH_HARNESS__.setTheme(${JSON.stringify(preset)}, ${opacity !== undefined ? Number(opacity) : 'undefined'});
-      return window.__AGY_DSH_HARNESS__.getTheme();
-    }
-    return null;
-  })()`;
-
-  const results = await executeAcrossAntigravityPages(expr, false);
-  console.log(`[AGY-DSH] Creator Mode Theme updated across ${results.length} window(s):`);
-  results.forEach((r) => {
-    console.log(`  * ${r.title}: ${JSON.stringify(r.value)}`);
-  });
 }
 
 async function cmdUninstallNative() {
@@ -794,9 +750,6 @@ async function main() {
     } else if (command === 'status') {
       await cmdStatus();
       process.exit(0);
-    } else if (command === 'push-events') {
-      await cmdPushEvents();
-      process.exit(0);
     } else if (command === 'panic-remove') {
       await cmdPanicRemove();
       process.exit(0);
@@ -806,23 +759,12 @@ async function main() {
     } else if (command === 'uninstall-native') {
       await cmdUninstallNative();
       process.exit(0);
-    } else if (command === 'set-theme') {
-      let preset = 'peach';
-      let opacity = undefined;
-      for (const arg of args.slice(1)) {
-        if (arg.startsWith('--preset=')) preset = arg.split('=')[1];
-        else if (arg.startsWith('--opacity=')) opacity = parseFloat(arg.split('=')[1]);
-        else if (['lavender', 'mint', 'peach', 'rose', 'sky'].includes(arg.toLowerCase())) preset = arg.toLowerCase();
-        else if (!isNaN(parseFloat(arg))) opacity = parseFloat(arg);
-      }
-      await cmdSetTheme(preset, opacity);
-      process.exit(0);
     } else if (command === 'self-heal') {
       await cmdSelfHeal({ silent });
       process.exit(0);
     } else {
       console.error(`Unknown command: ${command}`);
-      console.log('Usage: node scripts/cdp-injector.mjs [apply|status|self-heal|push-events|set-theme|panic-remove|install-native|uninstall-native]');
+      console.log('Usage: node scripts/cdp-injector.mjs [apply|status|self-heal|panic-remove|install-native|uninstall-native]');
       process.exit(1);
     }
   } catch (err) {
@@ -848,8 +790,8 @@ export {
   cmdApply,
   cmdStatus,
   cmdSelfHeal,
-  cmdPushEvents,
   cmdPanicRemove,
   cmdInstallNative,
   cmdUninstallNative,
+  isAsarPatched,
 };

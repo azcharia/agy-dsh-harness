@@ -140,6 +140,18 @@
   4. **Global Reusable Skill (`agy-dsh-heal`):** Author comprehensive diagnostic and recovery skill in `~/.gemini/config/skills/agy-dsh-heal/SKILL.md` and repository mirror `skills/agy-dsh-heal/SKILL.md` with 3-tier recovery protocols and failure trap summaries.
 - **Rationale:** Guarantees zero version downgrade risks during rollback, eliminates repetitive manual recovery steps after official updates, and equips agents across workspaces with an authoritative repair protocol.
 
+### [ADR-020] Radical Zero-Bloat Pruning, 1-Click Seal Auto-Send, and Live Cost Estimator (Phase 4.0)
+- **Context:** Dogfooding revealed two key usability bottlenecks: (1) The `🎨 Creator` button constantly reset on application restarts because webview random ports isolate `localStorage`, while `≡ Events` continuously accumulated global `STOP`/`SESSIONSTART` events across independent workspaces and triggered unnecessary Node.js child processes on every turn end. (2) Users frequently need an instant, friction-free way to seal their session into `.handoff/STATE.md` without manually typing handoff commands, as well as clear visibility into real-time API cost and dollar savings from prompt caching.
+- **Decision:**
+  1. **Radical Bloat Pruning:** Completely purged `#agy-events-pill`, `#agy-creator-pill`, `#agy-events-drawer`, `#agy-events-backdrop`, `openDrawer`, `closeDrawer`, `updateEventsLog`, audit log and creator tabs, `logs/session-events.jsonl`, and `scripts/lifecycle-logger.mjs`.
+  2. **Minimalist Lifecycle Hook:** Pruned the turn-end `Stop` hook from `hooks.json`, retaining strictly the single `SessionStart` hook (`scripts/session-start-hook.mjs`) for automated post-update recovery.
+  3. **Locked 2-Pill Bar:** Refactored `#agy-dsh-pill-bar` to hold strictly two clean pills:
+     - Left: `#agy-mini-context-pill` (`● Ctx: XX% (Xk/250k) · Cache: XX%`).
+     - Right: `#agy-seal-pill` (`⚡ Seal` or `⚡ Seal Now` if Ctx >= 80%).
+  4. **True 1-Click Auto-Send with Draft Safety Guard:** Built capture-phase click delegation that inspects the composer input editor (`div[contenteditable="true"]`). If non-empty, flashes `⚠️ Input not empty` for 2 seconds to protect user drafts. If empty, auto-inserts the standard handoff seal prompt and clicks the Send button automatically.
+  5. **Live Session Cost & Cache Savings Breakdown:** Integrated real-time API cost calculations into `#agy-ctx-popover` based on token rates per 1M tokens across model families (`flash`, `pro`, `sonnet`, `opus`, fallback), displaying `Est. Session Cost` and `Saved via Cache` with zero computational overhead.
+- **Rationale:** Restores pure zero-bloat performance, eliminates inter-session log pollution, prevents unnecessary background Node.js spawns, and gives the user instantaneous 1-click session continuity.
+
 <!-- [ADR_INSERTION_ANCHOR]: Insert all new [ADR-XXX] entries strictly ABOVE this line! -->
 ---
 

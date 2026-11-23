@@ -13,7 +13,7 @@
   }
 
   const harness = {
-    version: '1.3.0',
+    version: '1.4.0',
     observers: [],
     intervals: [],
     agentService: null,
@@ -26,42 +26,6 @@
     },
     setCompactMode(compact) {
       if (typeof setCompactMode === 'function') setCompactMode(compact);
-    },
-    events: window.__AGY_DSH_EVENTS__ || [],
-    updateEventsLog(newEvents) {
-      if (Array.isArray(newEvents)) {
-        this.events = newEvents;
-        window.__AGY_DSH_EVENTS__ = newEvents;
-        if (typeof updateEventsPill === 'function') updateEventsPill();
-        if (typeof renderEventsDrawer === 'function') renderEventsDrawer();
-      }
-    },
-    toggleEventsDrawer(force) {
-      if (typeof setDrawerVisibility === 'function') {
-        const next = typeof force === 'boolean' ? force : !isDrawerOpen;
-        setDrawerVisibility(next);
-      }
-    },
-    openDrawer(tab) {
-      if (typeof openDrawerTab === 'function') {
-        openDrawerTab(tab || 'events');
-      }
-    },
-    closeDrawer() {
-      if (typeof setDrawerVisibility === 'function') {
-        setDrawerVisibility(false);
-      }
-    },
-    setTheme(presetKey, opacityVal) {
-      if (typeof applyCreatorPreferences === 'function') {
-        applyCreatorPreferences(presetKey, opacityVal);
-      }
-    },
-    getTheme() {
-      if (typeof getCreatorPreferences === 'function') {
-        return getCreatorPreferences();
-      }
-      return { preset: 'peach', accent: '#fab387', opacity: 0.12 };
     },
     disconnectAll() {
       for (const obs of this.observers) {
@@ -95,13 +59,12 @@
       document.querySelectorAll('#agy-dsh-pill-bar').forEach((b) => {
         try { b.remove(); } catch {}
       });
-      document.querySelectorAll('#agy-mini-context-pill, #agy-events-pill, #agy-creator-pill').forEach((el) => {
+      document.querySelectorAll('#agy-mini-context-pill, #agy-seal-pill, #agy-events-pill, #agy-creator-pill').forEach((el) => {
         try { el.remove(); } catch {}
       });
       pillBarEl = null;
       miniPillEl = null;
-      eventsPillEl = null;
-      creatorPillEl = null;
+      sealPillEl = null;
       document.querySelectorAll('[data-dsh-injected="true"]').forEach((el) => {
         try {
           if (el.id !== 'agy-dsh-theme-css') el.remove();
@@ -311,12 +274,11 @@
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // 4. Single Locked Pill Bar (#agy-dsh-pill-bar) & Isolated Popover (F1, F2, F4)
+  // 4. Single Locked Pill Bar (#agy-dsh-pill-bar) & Isolated Popover
   // ─────────────────────────────────────────────────────────────────────────────
   let pillBarEl = null;
   let miniPillEl = null;
-  let eventsPillEl = null;
-  let creatorPillEl = null;
+  let sealPillEl = null;
   let ctxPopoverEl = null;
   let composerResizeObserver = null;
   let observedComposerTarget = null;
@@ -332,72 +294,10 @@
     level: 'normal',
   };
 
-  let eventsDrawerEl = null;
-  let eventsBackdropEl = null;
-  let isDrawerOpen = false;
-  let activeFilter = 'All'; // 'All' | 'Tools' | 'Session'
-  let searchQuery = '';
-  let activeDrawerTab = 'events'; // 'events' | 'creator'
-
-  const THEME_STORAGE_KEY_ACCENT = 'agy-dsh-accent-preset';
-  const THEME_STORAGE_KEY_OPACITY = 'agy-dsh-doodle-opacity';
-
-  const PRESETS = {
-    lavender: { name: 'Lavender', color: '#b4befe' },
-    mint: { name: 'Mint', color: '#a6e3a1' },
-    peach: { name: 'Peach', color: '#fab387' },
-    rose: { name: 'Rose', color: '#f38ba8' },
-    sky: { name: 'Sky', color: '#89b4fa' },
-  };
-
-  function applyCreatorPreferences(presetKey, opacityVal) {
-    const key = (presetKey || 'peach').toLowerCase();
-    const preset = PRESETS[key] || PRESETS.peach;
-    const opacity = typeof opacityVal === 'number' ? opacityVal : 0.12;
-
-    document.documentElement.style.setProperty('--dsh-accent', preset.color);
-    document.documentElement.style.setProperty('--dsh-doodle-opacity', String(opacity));
-
+  function initThemeVariables() {
     try {
-      localStorage.setItem(THEME_STORAGE_KEY_ACCENT, key);
-      localStorage.setItem(THEME_STORAGE_KEY_OPACITY, String(opacity));
-    } catch {}
-
-    if (eventsDrawerEl) {
-      const slider = eventsDrawerEl.querySelector('#agy-doodle-opacity-slider');
-      const valLabel = eventsDrawerEl.querySelector('#agy-doodle-opacity-val');
-      const nameLabel = eventsDrawerEl.querySelector('#agy-accent-name-val');
-      if (slider) slider.value = Math.round(opacity * 100);
-      if (valLabel) valLabel.textContent = `${Math.round(opacity * 100)}%`;
-      if (nameLabel) nameLabel.textContent = preset.name;
-
-      const presetBtns = eventsDrawerEl.querySelectorAll('.agy-preset-btn');
-      presetBtns.forEach((btn) => {
-        if (btn.getAttribute('data-preset') === key) btn.classList.add('active');
-        else btn.classList.remove('active');
-      });
-    }
-  }
-
-  function getCreatorPreferences() {
-    let presetKey = 'peach';
-    let opacity = 0.12;
-    try {
-      presetKey = localStorage.getItem(THEME_STORAGE_KEY_ACCENT) || 'peach';
-      const opStr = localStorage.getItem(THEME_STORAGE_KEY_OPACITY);
-      if (opStr !== null) {
-        const parsed = parseFloat(opStr);
-        if (!isNaN(parsed)) opacity = parsed;
-      }
-    } catch {}
-    const preset = PRESETS[presetKey.toLowerCase()] || PRESETS.peach;
-    return { preset: presetKey, name: preset.name, color: preset.color, opacity };
-  }
-
-  function initCreatorPreferences() {
-    try {
-      const prefs = getCreatorPreferences();
-      applyCreatorPreferences(prefs.preset, prefs.opacity);
+      document.documentElement.style.setProperty('--dsh-accent', '#fab387');
+      document.documentElement.style.setProperty('--dsh-doodle-opacity', '0.12');
     } catch {}
   }
 
@@ -422,6 +322,9 @@
         <div class="pop-divider" style="height:1px;background:rgba(255,255,255,0.06);margin:5px 0;"></div>
         <div class="pop-row" style="display:flex;justify-content:space-between;padding:2px 0;color:#86868c;"><span>Base Context</span><span class="pop-val pop-base" style="font-family:monospace;color:#dcdcde;">--</span></div>
         <div class="pop-row" style="display:flex;justify-content:space-between;padding:2px 0;color:#86868c;"><span>Session Total</span><span class="pop-val pop-total" style="font-family:monospace;color:#dcdcde;">--</span></div>
+        <div class="pop-divider" style="height:1px;background:rgba(255,255,255,0.06);margin:5px 0;"></div>
+        <div class="pop-row" style="display:flex;justify-content:space-between;padding:2px 0;color:#86868c;"><span>Est. Session Cost</span><span class="pop-val cost pop-cost" style="font-family:monospace;color:#89b4fa;">~$0.000</span></div>
+        <div class="pop-row" style="display:flex;justify-content:space-between;padding:2px 0;color:#86868c;"><span>Saved via Cache</span><span class="pop-val saved pop-saved" style="font-family:monospace;color:#a6e3a1;font-weight:600;">~$0.00</span></div>
       `;
     }
     if (!ctxPopoverEl.isConnected) {
@@ -458,22 +361,23 @@
         }
       }
 
-      // 2. Events Pill
-      if (eventsPillEl) {
-        const count = harness.events?.length ?? 0;
-        const nextHtml = isCompactHUD
-          ? `<span>≡</span> <span class="events-count">${count}</span>`
-          : `<span>≡ Events</span> <span class="events-count">(${count})</span>`;
-        if (eventsPillEl.innerHTML !== nextHtml) {
-          eventsPillEl.innerHTML = nextHtml;
+      // 2. 1-Click Seal Pill (#agy-seal-pill)
+      if (sealPillEl) {
+        const effRatio = lastUsageState.used / (EFFECTIVE_COMPACT_LIMIT || 250000);
+        const isAlert = lastUsageState.hasData && (effRatio >= 0.80 || lastUsageState.level === 'warn' || lastUsageState.level === 'critical');
+        if (isAlert) {
+          sealPillEl.classList.add('alert');
+        } else {
+          sealPillEl.classList.remove('alert');
         }
-      }
 
-      // 3. Creator Pill
-      if (creatorPillEl) {
-        const nextHtml = isCompactHUD ? '<span>🎨</span>' : '<span>🎨 Creator</span>';
-        if (creatorPillEl.innerHTML !== nextHtml) {
-          creatorPillEl.innerHTML = nextHtml;
+        if (!sealPillEl.hasAttribute('data-custom-status')) {
+          const nextHtml = isCompactHUD
+            ? (isAlert ? '<span>⚡!</span>' : '<span>⚡</span>')
+            : (isAlert ? '<span>⚡ Seal Now</span>' : '<span>⚡ Seal</span>');
+          if (sealPillEl.innerHTML !== nextHtml) {
+            sealPillEl.innerHTML = nextHtml;
+          }
         }
       }
     }
@@ -555,6 +459,79 @@
     checkComposerWidth();
   }
 
+  let sealFeedbackTimer = null;
+  function setSealFeedback(text, type = 'warn', durationMs = 2000) {
+    if (!sealPillEl) return;
+    if (sealFeedbackTimer) clearTimeout(sealFeedbackTimer);
+    sealPillEl.setAttribute('data-custom-status', 'true');
+    sealPillEl.innerHTML = `<span>${text}</span>`;
+    sealPillEl.classList.remove('status-active', 'status-warn');
+    sealPillEl.classList.add(type === 'active' ? 'status-active' : 'status-warn');
+
+    sealFeedbackTimer = setTimeout(() => {
+      if (sealPillEl) {
+        sealPillEl.removeAttribute('data-custom-status');
+        sealPillEl.classList.remove('status-active', 'status-warn');
+        applyHUDDensity();
+      }
+      sealFeedbackTimer = null;
+    }, durationMs);
+  }
+
+  function handleSealClick() {
+    const card = document.querySelector('.surface-composer-card');
+    if (!card) return;
+    const editor = card.querySelector('[contenteditable="true"]') || card.querySelector('textarea');
+    if (!editor) return;
+
+    // 1. Draft Safety Guard
+    const currentText = (editor.innerText || editor.textContent || editor.value || '').trim();
+    if (currentText.length > 0) {
+      setSealFeedback('⚠️ Input not empty', 'warn', 2000);
+      return;
+    }
+
+    // 2. Inject Handoff Prompt
+    const sealPrompt = 'Jalankan skill handoff untuk menyegel (seal) sesi ini ke .handoff/STATE.md dan .handoff/DECISIONS.md, lalu berikan Bootstrap Prompt yang bersih untuk sesi baru.';
+    setSealFeedback('✓ Sealing...', 'active', 2500);
+
+    editor.focus();
+    if (editor.isContentEditable) {
+      try {
+        const sel = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(editor);
+        range.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch {}
+      document.execCommand('insertText', false, sealPrompt);
+      editor.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    } else {
+      editor.value = sealPrompt;
+      editor.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    // 3. Auto-Send after 120ms
+    setTimeout(() => {
+      const sendBtn = card.querySelector('[data-testid="send-button"]') ||
+                      card.querySelector('button[aria-label*="Send"]') ||
+                      card.querySelector('.agy-send-button');
+      if (sendBtn && !sendBtn.disabled) {
+        sendBtn.click();
+      } else {
+        editor.dispatchEvent(new KeyboardEvent('keydown', {
+          key: 'Enter',
+          code: 'Enter',
+          keyCode: 13,
+          which: 13,
+          bubbles: true,
+          cancelable: true
+        }));
+      }
+    }, 120);
+  }
+
   function mountPillBar() {
     const trigger = document.querySelector('[data-testid="model-selector-trigger"]');
     if (!trigger) return false;
@@ -562,16 +539,15 @@
     // Prune any existing or duplicate pill bars from previous instances
     if (!pillBarEl || !pillBarEl.isConnected) {
       document.querySelectorAll('#agy-dsh-pill-bar').forEach((b) => b.remove());
-      document.querySelectorAll('#agy-mini-context-pill, #agy-events-pill, #agy-creator-pill').forEach((el) => el.remove());
+      document.querySelectorAll('#agy-mini-context-pill, #agy-seal-pill, #agy-events-pill, #agy-creator-pill').forEach((el) => el.remove());
       pillBarEl = null;
       miniPillEl = null;
-      eventsPillEl = null;
-      creatorPillEl = null;
+      sealPillEl = null;
     } else {
       document.querySelectorAll('#agy-dsh-pill-bar').forEach((b) => {
         if (b !== pillBarEl) b.remove();
       });
-      document.querySelectorAll('#agy-mini-context-pill, #agy-events-pill, #agy-creator-pill').forEach((el) => {
+      document.querySelectorAll('#agy-mini-context-pill, #agy-seal-pill, #agy-events-pill, #agy-creator-pill').forEach((el) => {
         if (!pillBarEl.contains(el)) el.remove();
       });
     }
@@ -595,7 +571,7 @@
         if (!pop) return;
         pop.style.display = 'block';
         const rect = miniPillEl.getBoundingClientRect();
-        const popHeight = pop.offsetHeight || 220;
+        const popHeight = pop.offsetHeight || 260;
         const left = Math.max(8, Math.min(rect.left, window.innerWidth - 302));
         const top = Math.max(8, rect.top - popHeight - 8);
         pop.style.left = `${left}px`;
@@ -606,46 +582,29 @@
         if (ctxPopoverEl) ctxPopoverEl.style.display = 'none';
       });
 
-      // 2. Events Pill
-      eventsPillEl = document.createElement('div');
-      eventsPillEl.id = 'agy-events-pill';
-      eventsPillEl.className = 'agy-pill-btn';
-      eventsPillEl.setAttribute('data-dsh-injected', 'true');
-      eventsPillEl.style.cssText = 'display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:9999px;font-size:11px;font-family:monospace;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);color:#86868c;cursor:pointer;user-select:none;white-space:nowrap;flex-shrink:0;transition:all 150ms ease;pointer-events:auto;position:relative;z-index:50;';
-      eventsPillEl.innerHTML = `<span>≡ Events</span> <span class="events-count">(0)</span>`;
-      const triggerEventsAction = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        mountEventsDrawer();
-        openDrawerTab('events');
-      };
-      eventsPillEl.addEventListener('click', triggerEventsAction);
-      eventsPillEl.addEventListener('mousedown', triggerEventsAction);
+      // 2. 1-Click Seal Pill (#agy-seal-pill)
+      sealPillEl = document.createElement('div');
+      sealPillEl.id = 'agy-seal-pill';
+      sealPillEl.className = 'agy-pill-btn';
+      sealPillEl.setAttribute('data-dsh-injected', 'true');
+      sealPillEl.setAttribute('title', '1-Click Seal Session & Generate Handoff Bootstrap Prompt');
+      sealPillEl.style.cssText = 'display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:9999px;font-size:11px;font-family:monospace;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);color:#dcdcde;cursor:pointer;user-select:none;white-space:nowrap;flex-shrink:0;transition:all 150ms ease;pointer-events:auto;position:relative;z-index:50;';
+      sealPillEl.innerHTML = `<span>⚡ Seal</span>`;
 
-      // 3. Creator Pill
-      creatorPillEl = document.createElement('div');
-      creatorPillEl.id = 'agy-creator-pill';
-      creatorPillEl.className = 'agy-pill-btn';
-      creatorPillEl.setAttribute('data-dsh-injected', 'true');
-      creatorPillEl.style.cssText = 'display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:9999px;font-size:11px;font-family:monospace;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);color:#86868c;cursor:pointer;user-select:none;white-space:nowrap;flex-shrink:0;transition:all 150ms ease;pointer-events:auto;position:relative;z-index:50;';
-      creatorPillEl.innerHTML = `<span>🎨 Creator</span>`;
-      const triggerCreatorAction = (e) => {
+      const triggerSealAction = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        mountEventsDrawer();
-        openDrawerTab('creator');
+        handleSealClick();
       };
-      creatorPillEl.addEventListener('click', triggerCreatorAction);
-      creatorPillEl.addEventListener('mousedown', triggerCreatorAction);
+      sealPillEl.addEventListener('click', triggerSealAction);
+      sealPillEl.addEventListener('mousedown', triggerSealAction);
 
       pillBarEl.appendChild(miniPillEl);
-      pillBarEl.appendChild(eventsPillEl);
-      pillBarEl.appendChild(creatorPillEl);
+      pillBarEl.appendChild(sealPillEl);
     } else {
       if (pillBarEl.children.length === 0) {
         if (miniPillEl) pillBarEl.appendChild(miniPillEl);
-        if (eventsPillEl) pillBarEl.appendChild(eventsPillEl);
-        if (creatorPillEl) pillBarEl.appendChild(creatorPillEl);
+        if (sealPillEl) pillBarEl.appendChild(sealPillEl);
       }
     }
 
@@ -728,256 +687,42 @@
       } else {
         setIfChanged('.pop-total', '0 in · 0 out');
       }
-    }
-  }
 
-  let lastEventsCount = -1;
-  function updateEventsPill() {
-    if (!mountPillBar() || !eventsPillEl) return;
-    const count = harness.events?.length ?? 0;
-    if (count === lastEventsCount) return;
-    lastEventsCount = count;
-    if (count > 0) {
-      eventsPillEl.classList.add('has-events');
-    } else {
-      eventsPillEl.classList.remove('has-events');
-    }
-    applyHUDDensity();
-  }
+      // Live Est. Session Cost & Cache Savings Estimation
+      const mLow = (modelName || '').toLowerCase();
+      let rate = { in: 0.15, out: 0.60, cacheRead: 0.075 }; // default fallback
+      if (mLow.includes('3.8') || mLow.includes('flash')) {
+        rate = { in: 0.75, out: 3.75, cacheRead: 0.075 };
+      } else if (mLow.includes('3.1') || mLow.includes('pro')) {
+        rate = { in: 2.00, out: 12.00, cacheRead: 0.20 };
+      } else if (mLow.includes('sonnet')) {
+        rate = { in: 3.00, out: 15.00, cacheRead: 0.30 };
+      } else if (mLow.includes('opus')) {
+        rate = { in: 5.00, out: 25.00, cacheRead: 0.50 };
+      }
 
-  function setDrawerVisibility(open) {
-    mountEventsDrawer();
-    isDrawerOpen = Boolean(open);
-    if (!eventsDrawerEl || !eventsBackdropEl) return;
-    if (isDrawerOpen) {
-      eventsBackdropEl.style.cssText = 'position:fixed !important; inset:0 !important; background:rgba(0,0,0,0.65) !important; z-index:2147483645 !important; display:block !important; opacity:1 !important; pointer-events:auto !important;';
-      eventsDrawerEl.style.cssText = 'position:fixed !important; top:0 !important; right:0 !important; bottom:0 !important; width:420px !important; max-width:92vw !important; background:#141417 !important; border-left:1px solid #2e2e36 !important; z-index:2147483646 !important; display:flex !important; flex-direction:column !important; transform:translateX(0) !important; visibility:visible !important; opacity:1 !important; pointer-events:auto !important; box-shadow:-12px 0 32px rgba(0,0,0,0.75) !important;';
-      eventsDrawerEl.classList.add('open');
-      eventsBackdropEl.classList.add('open');
-    } else {
-      eventsDrawerEl.classList.remove('open');
-      eventsBackdropEl.classList.remove('open');
-      eventsBackdropEl.style.cssText = 'position:fixed !important; inset:0 !important; display:none !important; opacity:0 !important; pointer-events:none !important; z-index:2147483645 !important;';
-      eventsDrawerEl.style.cssText = 'position:fixed !important; top:0 !important; right:0 !important; bottom:0 !important; width:420px !important; max-width:92vw !important; background:#141417 !important; border-left:1px solid #2e2e36 !important; z-index:2147483646 !important; display:none !important; transform:translateX(105%) !important; visibility:hidden !important; opacity:0 !important; pointer-events:none !important;';
-    }
-  }
+      const totalIn = convTotal?.input || usage?.inputTokens || 0;
+      const totalOut = convTotal?.output || usage?.outputTokens || 0;
+      const totalCache = convTotal?.cache || usage?.cacheReadTokens || 0;
 
-  function openDrawerTab(tabName) {
-    setDrawerVisibility(true);
-    switchDrawerTab(tabName);
-  }
+      const actualCost = (totalIn / 1e6) * rate.in + (totalOut / 1e6) * rate.out + (totalCache / 1e6) * rate.cacheRead;
+      const costWithoutCache = ((totalIn + totalCache) / 1e6) * rate.in + (totalOut / 1e6) * rate.out;
+      const savedViaCache = Math.max(0, costWithoutCache - actualCost);
 
-  function switchDrawerTab(tabName) {
-    if (!eventsDrawerEl) return;
-    activeDrawerTab = tabName === 'creator' ? 'creator' : 'events';
-    const tabEventsBtn = eventsDrawerEl.querySelector('#agy-tab-events-btn');
-    const tabCreatorBtn = eventsDrawerEl.querySelector('#agy-tab-creator-btn');
-    const eventsView = eventsDrawerEl.querySelector('#agy-drawer-events-view');
-    const creatorView = eventsDrawerEl.querySelector('#agy-drawer-creator-view');
-    const titleEl = eventsDrawerEl.querySelector('#agy-drawer-main-title');
-    const badgeEl = eventsDrawerEl.querySelector('#agy-drawer-total-badge');
-    const exportBtn = eventsDrawerEl.querySelector('#agy-export-jsonl-btn');
-
-    if (activeDrawerTab === 'events') {
-      tabEventsBtn?.classList.add('active');
-      tabCreatorBtn?.classList.remove('active');
-      if (eventsView) eventsView.style.display = 'block';
-      if (creatorView) creatorView.style.display = 'none';
-      if (titleEl) titleEl.textContent = 'Session Audit Log';
-      if (badgeEl) badgeEl.style.display = 'inline-block';
-      if (exportBtn) exportBtn.style.display = 'inline-block';
-      renderEventsDrawer();
-    } else {
-      tabCreatorBtn?.classList.add('active');
-      tabEventsBtn?.classList.remove('active');
-      if (eventsView) eventsView.style.display = 'none';
-      if (creatorView) creatorView.style.display = 'flex';
-      if (titleEl) titleEl.textContent = 'Creator / Theme Tuner';
-      if (badgeEl) badgeEl.style.display = 'none';
-      if (exportBtn) exportBtn.style.display = 'none';
-      const prefs = getCreatorPreferences();
-      applyCreatorPreferences(prefs.preset, prefs.opacity);
-    }
-  }
-
-  function mountEventsDrawer() {
-    if (eventsDrawerEl && eventsDrawerEl.isConnected && eventsBackdropEl && eventsBackdropEl.isConnected) return true;
-
-    if (!eventsBackdropEl) {
-      eventsBackdropEl = document.createElement('div');
-      eventsBackdropEl.id = 'agy-events-backdrop';
-      eventsBackdropEl.setAttribute('data-dsh-injected', 'true');
-      eventsBackdropEl.style.cssText = 'position:fixed !important; inset:0 !important; display:none !important; opacity:0 !important; pointer-events:none !important; z-index:2147483645 !important;';
-      const onBackdropClose = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setDrawerVisibility(false);
+      const fmtCost = (val) => {
+        if (!val || isNaN(val) || val <= 0) return '~$0.000';
+        if (val < 0.01) return `~$${val.toFixed(4)}`;
+        return `~$${val.toFixed(3)}`;
       };
-      eventsBackdropEl.addEventListener('click', onBackdropClose);
-      eventsBackdropEl.addEventListener('mousedown', onBackdropClose);
-    }
-    if (!eventsBackdropEl.isConnected && document.body) {
-      document.body.appendChild(eventsBackdropEl);
-    }
-
-    if (!eventsDrawerEl) {
-      eventsDrawerEl = document.createElement('div');
-      eventsDrawerEl.id = 'agy-events-drawer';
-      eventsDrawerEl.setAttribute('data-dsh-injected', 'true');
-      eventsDrawerEl.style.cssText = 'position:fixed !important; top:0 !important; right:0 !important; bottom:0 !important; width:420px !important; max-width:92vw !important; background:#141417 !important; border-left:1px solid #2e2e36 !important; z-index:2147483646 !important; display:none !important; transform:translateX(105%) !important; visibility:hidden !important; opacity:0 !important; pointer-events:none !important;';
-      eventsDrawerEl.innerHTML = `
-        <div class="agy-drawer-header">
-          <div class="agy-drawer-title-group">
-            <h3 class="agy-drawer-title" id="agy-drawer-main-title">Session Audit Log</h3>
-            <span class="agy-drawer-badge" id="agy-drawer-total-badge">0 events</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <button class="agy-filter-btn" id="agy-export-jsonl-btn" title="Export JSONL">Export</button>
-            <button class="agy-drawer-close" id="agy-drawer-close-btn" title="Close Drawer">✕</button>
-          </div>
-        </div>
-        <div class="agy-drawer-tabs">
-          <button class="agy-tab-btn active" id="agy-tab-events-btn">Audit Log</button>
-          <button class="agy-tab-btn" id="agy-tab-creator-btn">🎨 Creator / Theme</button>
-        </div>
-
-        <div id="agy-drawer-events-view">
-          <div class="agy-drawer-controls">
-            <input type="text" class="agy-drawer-search" id="agy-drawer-search-input" placeholder="Search events, tools, summary..." />
-            <div class="agy-drawer-filters">
-              <button class="agy-filter-btn active" data-filter="All">All</button>
-              <button class="agy-filter-btn" data-filter="Tools">Tools</button>
-              <button class="agy-filter-btn" data-filter="Session">Session</button>
-            </div>
-          </div>
-          <div class="agy-drawer-list" id="agy-drawer-event-list">
-            <div style="padding:24px;text-align:center;color:#71717a;font-size:12px;">No lifecycle events recorded yet.</div>
-          </div>
-        </div>
-
-        <div class="agy-creator-panel" id="agy-drawer-creator-view" style="display:none;">
-          <div class="agy-creator-section">
-            <div class="agy-creator-label">
-              <span>Home Doodle Opacity</span>
-              <span class="val" id="agy-doodle-opacity-val">12%</span>
-            </div>
-            <input type="range" class="agy-creator-slider" id="agy-doodle-opacity-slider" min="0" max="25" step="1" value="12" />
-            <span style="font-size:10px;color:#71717a;">Fine-tune vector doodle visibility on Home canvas in real time (0% - 25%).</span>
-          </div>
-
-          <div class="agy-creator-section">
-            <div class="agy-creator-label">
-              <span>Pastel Accent Palette</span>
-              <span class="val" id="agy-accent-name-val">Peach</span>
-            </div>
-            <div class="agy-presets-grid" id="agy-presets-grid">
-              <button class="agy-preset-btn" data-preset="lavender" data-color="#b4befe" data-name="Lavender">
-                <span class="agy-preset-swatch" style="background:#b4befe;"></span>
-                <span>Lavender</span>
-              </button>
-              <button class="agy-preset-btn" data-preset="mint" data-color="#a6e3a1" data-name="Mint">
-                <span class="agy-preset-swatch" style="background:#a6e3a1;"></span>
-                <span>Mint</span>
-              </button>
-              <button class="agy-preset-btn active" data-preset="peach" data-color="#fab387" data-name="Peach">
-                <span class="agy-preset-swatch" style="background:#fab387;"></span>
-                <span>Peach</span>
-              </button>
-              <button class="agy-preset-btn" data-preset="rose" data-color="#f38ba8" data-name="Rose">
-                <span class="agy-preset-swatch" style="background:#f38ba8;"></span>
-                <span>Rose</span>
-              </button>
-              <button class="agy-preset-btn" data-preset="sky" data-color="#89b4fa" data-name="Sky">
-                <span class="agy-preset-swatch" style="background:#89b4fa;"></span>
-                <span>Sky</span>
-              </button>
-            </div>
-            <span style="font-size:10px;color:#71717a;">Applies instant soft pastel accents to buttons, badges, and focus rings.</span>
-          </div>
-
-          <div class="agy-creator-section">
-            <div class="agy-creator-label">
-              <span>Quick Actions</span>
-            </div>
-            <div style="display:flex;gap:6px;margin-top:4px;">
-              <button class="agy-filter-btn" id="agy-reset-theme-btn" style="flex:1;padding:6px 0;text-align:center;">Reset to Defaults</button>
-            </div>
-          </div>
-        </div>
-      `;
-
-      const closeDrawerHandler = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setDrawerVisibility(false);
+      const fmtSaved = (val) => {
+        if (!val || isNaN(val) || val <= 0) return '~$0.00';
+        if (val < 0.01) return `~$${val.toFixed(3)}`;
+        return `~$${val.toFixed(2)}`;
       };
-      eventsDrawerEl.querySelector('#agy-drawer-close-btn')?.addEventListener('click', closeDrawerHandler);
-      eventsDrawerEl.querySelector('#agy-drawer-close-btn')?.addEventListener('mousedown', closeDrawerHandler);
 
-      const tabEventsBtn = eventsDrawerEl.querySelector('#agy-tab-events-btn');
-      const tabCreatorBtn = eventsDrawerEl.querySelector('#agy-tab-creator-btn');
-
-      tabEventsBtn?.addEventListener('click', () => switchDrawerTab('events'));
-      tabCreatorBtn?.addEventListener('click', () => switchDrawerTab('creator'));
-
-      const slider = eventsDrawerEl.querySelector('#agy-doodle-opacity-slider');
-      slider?.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value, 10) / 100;
-        const currentPrefs = getCreatorPreferences();
-        applyCreatorPreferences(currentPrefs.preset, val);
-      });
-
-      const presetBtns = eventsDrawerEl.querySelectorAll('.agy-preset-btn');
-      presetBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const presetKey = btn.getAttribute('data-preset');
-          const currentPrefs = getCreatorPreferences();
-          applyCreatorPreferences(presetKey, currentPrefs.opacity);
-        });
-      });
-
-      eventsDrawerEl.querySelector('#agy-reset-theme-btn')?.addEventListener('click', () => {
-        applyCreatorPreferences('peach', 0.12);
-      });
-
-      const searchInput = eventsDrawerEl.querySelector('#agy-drawer-search-input');
-      searchInput?.addEventListener('input', (e) => {
-        searchQuery = (e.target.value || '').toLowerCase();
-        renderEventsDrawer();
-      });
-
-      const filterBtns = eventsDrawerEl.querySelectorAll('.agy-filter-btn[data-filter]');
-      filterBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          filterBtns.forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          activeFilter = btn.getAttribute('data-filter') || 'All';
-          renderEventsDrawer();
-        });
-      });
-
-      eventsDrawerEl.querySelector('#agy-export-jsonl-btn')?.addEventListener('click', () => {
-        try {
-          const events = harness.events || [];
-          const text = events.map((e) => JSON.stringify(e)).join('\n');
-          const blob = new Blob([text], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `session-events-${Date.now()}.jsonl`;
-          a.click();
-          URL.revokeObjectURL(url);
-        } catch (err) {
-          console.error('[AGY-DSH] Export failed:', err);
-        }
-      });
-
-      document.body.appendChild(eventsDrawerEl);
+      setIfChanged('.pop-cost', fmtCost(actualCost));
+      setIfChanged('.pop-saved', fmtSaved(savedViaCache));
     }
-    if (!eventsDrawerEl.isConnected && document.body) {
-      document.body.appendChild(eventsDrawerEl);
-    }
-    return true;
   }
 
   function setupDocumentEventDelegation() {
@@ -988,92 +733,15 @@
       } catch {}
     }
     harness.docClickHandler = (e) => {
-      const eventsTarget = e.target.closest('#agy-events-pill');
-      if (eventsTarget) {
+      const sealTarget = e.target.closest('#agy-seal-pill');
+      if (sealTarget) {
         e.preventDefault();
         e.stopPropagation();
-        mountEventsDrawer();
-        openDrawerTab('events');
-        return;
-      }
-      const creatorTarget = e.target.closest('#agy-creator-pill');
-      if (creatorTarget) {
-        e.preventDefault();
-        e.stopPropagation();
-        mountEventsDrawer();
-        openDrawerTab('creator');
-        return;
-      }
-      const backdropTarget = e.target.closest('#agy-events-backdrop');
-      const closeTarget = e.target.closest('#agy-drawer-close-btn, .agy-drawer-close, [data-drawer-close]');
-      if (backdropTarget || closeTarget) {
-        e.preventDefault();
-        e.stopPropagation();
-        setDrawerVisibility(false);
+        handleSealClick(e);
       }
     };
     document.addEventListener('click', harness.docClickHandler, true);
     document.addEventListener('mousedown', harness.docClickHandler, true);
-  }
-
-  function renderEventsDrawer() {
-    if (!eventsDrawerEl) return;
-    const listEl = eventsDrawerEl.querySelector('#agy-drawer-event-list');
-    const badgeEl = eventsDrawerEl.querySelector('#agy-drawer-total-badge');
-    if (!listEl) return;
-
-    const events = harness.events || [];
-    if (badgeEl) badgeEl.textContent = `${events.length} event${events.length === 1 ? '' : 's'}`;
-
-    let filtered = events.slice().reverse(); // newest first
-    if (activeFilter === 'Tools') {
-      filtered = filtered.filter((e) => (e.event && e.event.includes('Tool')) || Boolean(e.toolName));
-    } else if (activeFilter === 'Session') {
-      filtered = filtered.filter((e) => (!e.event || !e.event.includes('Tool')) && !e.toolName);
-    }
-
-    if (searchQuery) {
-      filtered = filtered.filter((e) => {
-        const text = `${e.event || ''} ${e.toolName || ''} ${e.summary || ''} ${JSON.stringify(e.payload || '')}`.toLowerCase();
-        return text.includes(searchQuery);
-      });
-    }
-
-    if (filtered.length === 0) {
-      listEl.innerHTML = `<div style="padding:28px 14px;text-align:center;color:#71717a;font-size:12px;">No matching lifecycle events found.</div>`;
-      return;
-    }
-
-    listEl.innerHTML = '';
-    filtered.forEach((ev) => {
-      const card = document.createElement('div');
-      card.className = 'agy-event-card';
-      const timeStr = ev.timestamp ? new Date(ev.timestamp).toLocaleTimeString() : '--:--:--';
-      const isCacheWarn = ev.cacheWarning || (ev.summary && ev.summary.includes('[CACHE-WARN]'));
-
-      card.innerHTML = `
-        <div class="agy-event-meta">
-          <div style="display:flex;align-items:center;gap:4px;">
-            <span class="agy-event-type-badge" data-type="${escapeHtml(ev.event || 'Event')}">${escapeHtml(ev.event || 'Event')}</span>
-            ${isCacheWarn ? `<span class="agy-event-cache-warn-badge">⚠️ CACHE-WARN</span>` : ''}
-          </div>
-          <span class="agy-event-time">${escapeHtml(timeStr)}</span>
-        </div>
-        <div class="agy-event-summary">
-          ${ev.toolName ? `<span class="agy-event-tool-tag">${escapeHtml(ev.toolName)}</span> ` : ''}${escapeHtml(ev.summary || '')}
-        </div>
-        <div class="agy-event-details" style="display:none;">${escapeHtml(JSON.stringify(ev.payload || ev, null, 2))}</div>
-      `;
-
-      card.addEventListener('click', () => {
-        const det = card.querySelector('.agy-event-details');
-        if (det) {
-          det.style.display = det.style.display === 'none' ? 'block' : 'none';
-        }
-      });
-
-      listEl.appendChild(card);
-    });
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -1443,10 +1111,9 @@
       const modelName = readModelName(slice);
       const windowSize = readWindowSize(slice);
       const convTotal = countTotal(slice);
-      const eventsCount = harness.events?.length ?? 0;
 
       // Fingerprint to avoid any DOM operations if data has not changed
-      const currentFingerprint = `${slice?.messages?.length || 0}:${usage?.used || 0}:${usage?.inputTokens || 0}:${usage?.outputTokens || 0}:${usage?.cacheHitRate || 0}:${modelName || ''}:${windowSize || 0}:${convTotal?.input || 0}:${convTotal?.output || 0}:${eventsCount}:${isCompactHUD ? 1 : 0}`;
+      const currentFingerprint = `${slice?.messages?.length || 0}:${usage?.used || 0}:${usage?.inputTokens || 0}:${usage?.outputTokens || 0}:${usage?.cacheHitRate || 0}:${modelName || ''}:${windowSize || 0}:${convTotal?.input || 0}:${convTotal?.output || 0}:${isCompactHUD ? 1 : 0}`;
 
       if (!force && currentFingerprint === lastStateFingerprint) {
         return;
@@ -1454,12 +1121,10 @@
       lastStateFingerprint = currentFingerprint;
 
       updateMiniPill(usage, windowSize, modelName, convTotal, harness.cachedBase);
-      updateEventsPill();
 
       refreshBase(slice, (groups) => {
         renderContextCard(usage, windowSize, convTotal, groups);
         updateMiniPill(usage, windowSize, modelName, convTotal, groups);
-        updateEventsPill();
       });
       if (harness.cachedBase) {
         renderContextCard(usage, windowSize, convTotal, harness.cachedBase);
@@ -1497,11 +1162,9 @@
   // Initialize
   try { localStorage.removeItem('agy_dsh_compaction_tracker'); } catch {}
   applyCodePref();
-  initCreatorPreferences();
+  initThemeVariables();
   mountPillBar();
-  mountEventsDrawer();
   setupDocumentEventDelegation();
-  updateEventsPill();
   setupZoomShortcuts();
   reattachViewportObserver();
   setupRootLayoutObserver();
@@ -1511,5 +1174,5 @@
   const timer = setInterval(() => tick(false), 5000);
   harness.intervals.push(timer);
 
-  console.log('[AGY-DSH] HUD Overlay v1.2 initialized: Context Pill, Events Drawer & Subtle Cosmic Theme Active.');
+  console.log('[AGY-DSH] HUD Overlay v1.4.0 initialized: Context Pill, 1-Click Seal & Est Cost Active.');
 })();

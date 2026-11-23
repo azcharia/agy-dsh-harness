@@ -579,7 +579,6 @@ electron_1.app.on('activate', () => {
     const path = require('path');
     const liveCss = "D:\\WORK\\agy dsh harness\\dist\\custom-theme.css";
     const liveHud = "D:\\WORK\\agy dsh harness\\dist\\hud-overlay.js";
-    const eventsLogFile = "D:\\WORK\\agy dsh harness\\logs\\session-events.jsonl";
     const fallbackBundle = path.join(__dirname, 'agy-dsh-bundle.js');
 
     // Zero-flash startup in-memory cache
@@ -723,20 +722,8 @@ electron_1.app.on('activate', () => {
               }
             } catch (e) {}
 
-            let eventsJs = '';
-            try {
-              if (fs.existsSync(eventsLogFile)) {
-                const lines = fs.readFileSync(eventsLogFile, 'utf8').trim().split('\\n').filter(Boolean).slice(-100);
-                const evs = lines.map(function(l) { try { return JSON.parse(l); } catch(err) { return null; } }).filter(Boolean);
-                eventsJs = 'window.__AGY_DSH_EVENTS__ = ' + JSON.stringify(evs) + ';';
-              }
-            } catch (e) {}
-
             if (css) {
               contents.insertCSS(css).catch(function() {});
-            }
-            if (eventsJs) {
-              contents.executeJavaScript(eventsJs).catch(function() {});
             }
             if (hud) {
               contents.executeJavaScript(hud).catch(function() {});
