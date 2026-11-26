@@ -295,7 +295,8 @@ async function executeAcrossAntigravityPages(expression, persistOnReload = true)
       (t) =>
         (t.type === 'page' || t.type === 'app' || t.type === 'webview') &&
         t.webSocketDebuggerUrl &&
-        !String(t.url || '').startsWith('devtools://')
+        !String(t.url || '').startsWith('devtools://') &&
+        !String(t.url || '').startsWith('data:')
     );
   } catch {
     // Fall back to strategy 2
@@ -333,7 +334,8 @@ async function executeAcrossAntigravityPages(expression, persistOnReload = true)
     const pageTargets = targetInfos.filter(
       (t) =>
         (t.type === 'page' || t.type === 'app' || t.type === 'webview') &&
-        !String(t.url || '').startsWith('devtools://')
+        !String(t.url || '').startsWith('devtools://') &&
+        !String(t.url || '').startsWith('data:')
     );
 
     for (const target of pageTargets) {
@@ -407,11 +409,16 @@ function buildApplyExpression(cssText, hudJs) {
 function buildStatusExpression() {
   return `(() => {
     const styleEl = document.getElementById('agy-dsh-theme-css');
+    const bodyBg = document.body ? window.getComputedStyle(document.body).backgroundColor : '';
+    const themeActive = !!styleEl || bodyBg === 'rgb(17, 17, 19)';
     const harness = window.__AGY_DSH_HARNESS__;
+    const diag = harness && typeof harness.getDiagnostics === 'function' ? harness.getDiagnostics() : null;
     const injectedElements = document.querySelectorAll('[data-dsh-injected="true"]').length;
     const miniPill = !!document.getElementById('agy-mini-context-pill');
     const sealPill = !!document.getElementById('agy-seal-pill');
     const contextCard = !!document.getElementById('agy-context-card');
+    const astroCat = document.getElementById('agy-astro-cat');
+    const effortBadge = document.querySelector('[data-testid="model-selector-trigger"] .agy-effort-badge');
     const tokenCounters = document.querySelectorAll('.agy-turn-tokens').length;
     const codeTools = document.querySelectorAll('.agy-code-tool').length;
     const homeGlowVal = window.getComputedStyle(document.documentElement).getPropertyValue('--home-glow').trim();
@@ -420,12 +427,21 @@ function buildStatusExpression() {
 
     return {
       title: document.title,
-      themeApplied: !!styleEl,
+      themeApplied: themeActive,
       harnessActive: !!harness,
+      harnessVersion: harness?.version || null,
       injectedCount: injectedElements,
       miniPillActive: miniPill,
       sealPillActive: sealPill,
       contextCardActive: contextCard,
+      astroCatActive: !!astroCat,
+      astroCatState: diag?.astroCatState || astroCat?.getAttribute('data-state') || null,
+      effortBadgeReady: !!effortBadge,
+      modelName: diag?.modelName || null,
+      windowSize: diag?.windowSize || null,
+      effectiveLimit: diag?.effectiveLimit || null,
+      quotaLoaded: Boolean(diag?.quotaLoaded),
+      lastTickDurationMs: diag?.lastTickDurationMs ?? null,
       turnTokensCount: tokenCounters,
       codeToolsCount: codeTools,
       homeGlowValue: homeGlowVal,
@@ -447,6 +463,8 @@ function buildPanicRemoveExpression() {
       if (document.body) {
         document.body.removeAttribute('data-agy-theme');
       }
+      document.querySelectorAll('.agy-smooth-caret-host').forEach((el) => el.classList.remove('agy-smooth-caret-host'));
+      document.querySelectorAll('.agy-effort-badge').forEach((el) => el.classList.remove('agy-effort-badge'));
       document.documentElement.removeAttribute('data-agy-code-lines');
       document.documentElement.removeAttribute('data-agy-code-nowrap');
       delete window.__AGY_DSH_HARNESS__;
@@ -494,9 +512,13 @@ async function cmdStatus() {
   for (const r of results) {
     console.log(`\nWindow: "${r.title}"`);
     console.log(`  - Theme Applied:       ${r.value?.themeApplied ? 'YES' : 'NO'}`);
-    console.log(`  - Harness Active:      ${r.value?.harnessActive ? 'YES' : 'NO'}`);
+    console.log(`  - Harness Active:      ${r.value?.harnessActive ? `YES (v${r.value?.harnessVersion || '?'})` : 'NO'}`);
     console.log(`  - Mini Context Pill:   ${r.value?.miniPillActive ? 'ACTIVE' : 'NOT FOUND'}`);
     console.log(`  - Seal Pill:           ${r.value?.sealPillActive ? 'ACTIVE' : 'NOT FOUND'}`);
+    console.log(`  - Model & Limits:      ${r.value?.modelName || 'N/A'} (eff: ${r.value?.effectiveLimit || '?'} / raw: ${r.value?.windowSize || '?'})`);
+    console.log(`  - Astro Cat Buddy:     ${r.value?.astroCatActive ? `ACTIVE (${r.value?.astroCatState})` : 'NOT FOUND'}`);
+    console.log(`  - Effort Badge Ready:  ${r.value?.effortBadgeReady ? 'YES' : 'NO'}`);
+    console.log(`  - Last Tick Duration:  ${r.value?.lastTickDurationMs ?? 'N/A'} ms`);
     console.log(`  - Glow Neutralized:    ${r.value?.homeGlowNeutralized ? 'YES (transparent)' : r.value?.homeGlowValue}`);
     console.log(`  - Doodle Pattern:      ${r.value?.doodlePatternActive ? 'ACTIVE' : 'N/A'}`);
     console.log(`  - Full Context Card:   ${r.value?.contextCardActive ? 'ACTIVE' : 'NOT FOUND'}`);
@@ -641,8 +663,13 @@ async function cmdInstallNative({ silent = false } = {}) {
     if (!silent) console.log('[AGY-DSH] Patched dist/utils.js for zero-flash cold boot.');
   }
 
-  // 6.2 Update persistent app_storage.json surface color
-  const appStoragePath = path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Antigravity', 'app_storage.json');
+  // 6.2 Update persistent app_storage.json surface color (cross-platform)
+  const appDataDir = process.platform === 'darwin'
+    ? path.join(os.homedir(), 'Library', 'Application Support')
+    : process.platform === 'win32'
+      ? (process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'))
+      : (process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'));
+  const appStoragePath = path.join(appDataDir, 'Antigravity', 'app_storage.json');
   if (fs.existsSync(appStoragePath)) {
     try {
       const storageData = JSON.parse(fs.readFileSync(appStoragePath, 'utf8'));
@@ -737,6 +764,46 @@ async function cmdUninstallNative() {
   }
 }
 
+async function cmdBenchmark() {
+  const active = readDevToolsActivePort();
+  if (!active) throw new Error('DevToolsActivePort not found.');
+  const list = await httpGetJson(`http://127.0.0.1:${active.port}/json/list`);
+  const targets = list.filter(
+    (t) =>
+      (t.type === 'page' || t.type === 'app' || t.type === 'webview') &&
+      t.webSocketDebuggerUrl &&
+      !String(t.url || '').startsWith('devtools://') &&
+      !String(t.url || '').startsWith('data:')
+  );
+  const cssBytes = fs.existsSync(DIST_CSS) ? fs.statSync(DIST_CSS).size : 0;
+  const hudBytes = fs.existsSync(DIST_HUD) ? fs.statSync(DIST_HUD).size : 0;
+  console.log(`\n=== AGY-DSH Real-Time Device Compute Benchmark ===`);
+  console.log(`Payload Size: CSS=${cssBytes} B + HUD=${hudBytes} B = ${cssBytes + hudBytes} B (${((cssBytes + hudBytes) / 1024).toFixed(1)} KB)`);
+
+  for (const target of targets) {
+    const session = await createCdpSession(target.webSocketDebuggerUrl);
+    try {
+      await session.call('Performance.enable').catch(() => {});
+      const perf = await session.call('Performance.getMetrics');
+      const diagRes = await session.call('Runtime.evaluate', {
+        expression: `(() => window.__AGY_DSH_HARNESS__?.getDiagnostics?.() || null)()`,
+        returnByValue: true,
+      });
+      const pick = ['JSHeapUsedSize', 'JSHeapTotalSize', 'Nodes', 'LayoutCount', 'RecalcStyleCount', 'TaskDuration', 'ScriptDuration'];
+      const metrics = Object.fromEntries((perf.metrics || []).filter((m) => pick.includes(m.name)).map((m) => [m.name, m.value]));
+      const diag = diagRes?.result?.value;
+      console.log(`\nWindow: "${target.title || 'Antigravity'}"`);
+      console.log(`  - JSHeapUsedSize:  ${((metrics.JSHeapUsedSize || 0) / (1024 * 1024)).toFixed(2)} MB`);
+      console.log(`  - JSHeapTotalSize: ${((metrics.JSHeapTotalSize || 0) / (1024 * 1024)).toFixed(2)} MB`);
+      console.log(`  - DOM Nodes:       ${metrics.Nodes ?? 'N/A'}`);
+      console.log(`  - TaskDuration:    ${metrics.TaskDuration ?? 'N/A'} s`);
+      console.log(`  - Diagnostics:     ${JSON.stringify(diag)}`);
+    } finally {
+      session.close();
+    }
+  }
+}
+
 // CLI Entrypoint
 async function main() {
   const args = process.argv.slice(2);
@@ -749,6 +816,9 @@ async function main() {
       process.exit(0);
     } else if (command === 'status') {
       await cmdStatus();
+      process.exit(0);
+    } else if (command === 'benchmark') {
+      await cmdBenchmark();
       process.exit(0);
     } else if (command === 'panic-remove') {
       await cmdPanicRemove();
@@ -764,7 +834,7 @@ async function main() {
       process.exit(0);
     } else {
       console.error(`Unknown command: ${command}`);
-      console.log('Usage: node scripts/cdp-injector.mjs [apply|status|self-heal|panic-remove|install-native|uninstall-native]');
+      console.log('Usage: node scripts/cdp-injector.mjs [apply|status|benchmark|self-heal|panic-remove|install-native|uninstall-native]');
       process.exit(1);
     }
   } catch (err) {

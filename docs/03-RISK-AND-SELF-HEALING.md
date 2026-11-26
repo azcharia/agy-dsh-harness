@@ -70,11 +70,10 @@ Tema Matte dan HUD berfungsi normal saat sesi aktif, tetapi kembali ke default s
 3. Hook `SessionStart` hanya terpicu saat sesi chat dibuat, bukan saat pertama kali window aplikasi terbuka.
 
 ### Solusi Permanen 2 Lapis (Zero-Bloat & Zero-Daemon):
-1. **Lapisan 1 (Plugin Junction & Comprehensive Lifecycle Hooks):**
-   - Buat Directory Junction Windows:
-     `cmd /c mklink /J "%USERPROFILE%\.gemini\config\plugins\agy-dsh-harness" "D:\WORK\agy dsh harness"`
-   - Konfigurasikan `hooks.json` menggunakan absolute path dan daftarkan seluruh lifecycle event (`SessionStart`, `PreInvocation`, `PostInvocation`, `PreToolUse`, `PostToolUse`, `Stop`):
-     `node "D:/WORK/agy dsh harness/scripts/session-start-hook.mjs"`
+1. **Lapisan 1 (Plugin Junction & Minimal Lifecycle Hook):**
+   - Pastikan plugin dikenali Antigravity (via Antigravity Extensions/Customizations atau Directory Junction ke `%USERPROFILE%\.gemini\config\plugins\agy-dsh-harness`).
+   - Konfigurasikan `hooks.json` dengan satu hook `SessionStart`:
+     `node scripts/session-start-hook.mjs` (timeout `15`, watchdog `2500ms` unreferenced).
 2. **Lapisan 2 (Native Electron Main Process Hook di `dist/main.js`):**
    - Investigasi forensik membuktikan bahwa preload script renderer berjalan di bawah pembatasan sandbox (`contextIsolation: true`, `nodeIntegration: false`), sehingga pemanggilan `require('fs')` di dalam `preload.js` selalu gagal melempar error `Cannot find module 'fs'`.
    - Solusi definitif adalah memindahkan bootstrap loader ke level Main Process di `dist/main.js` di dalam `app.asar`. Main Process adalah runtime Node.js murni dengan hak akses penuh ke modul `fs`, `path`, dan API resmi Electron.
@@ -119,9 +118,9 @@ Sebelumnya `#agy-dsh-pill-bar` disisipkan ke dalam flex baris yang sama dengan t
    - Menggunakan flex-wrap aman: `display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; padding: 4px 10px 2px 10px; box-sizing: border-box;`.
    - Dengan pemisahan ini, pill tidak akan pernah menabrak toolbar bawah tombol tindakan.
 2. **ResizeObserver Auto-Compact Mode:**
-   - Dipasang ResizeObserver pasif pada kontainer composer dengan ambang batas `440px`.
-   - Lebar `>= 440px`: Full Mode (`● Ctx: 7.1% (74.8k/1M) · Cache: 97%`, `≡ Events (N)`, `🎨 Creator`).
-   - Lebar `< 440px`: Compact Mode (`● 7.1% (74.8k) · 97%`, `≡ N`, `🎨`).
+   - Dipasang ResizeObserver pasif pada kontainer composer dengan ambang batas `480px`.
+   - Lebar `>= 480px`: Full Mode (`● Ctx: 7.1% (74.8k/250k) · Cache: 97%`, `⚡ Seal`, dan **Astro Cat Buddy** terlihat).
+   - Lebar `< 480px`: Compact Mode (`● 7.1% (74.8k) · 97%`, `⚡`, dan **Astro Cat Buddy** auto-hide).
    - Referensi disimpan di `harness.composerResizeObserver` dan dibersihkan bersih via `disconnectAll()`.
 3. **Viewport-Boundary Clamping Popover:**
    - Koordinat `#agy-ctx-popover` dihitung dengan boundary clamping:
@@ -230,8 +229,8 @@ Sebelumnya `#agy-dsh-pill-bar` disisipkan ke dalam flex baris yang sama dengan t
 ### Solusi Self-Healing (ADR-019):
 1. **Single-Door Self-Healing Command:**
    - Perintah tunggal `node scripts/cdp-injector.mjs self-heal` mengotomatisasi seluruh alur pemulihan:
-     - Memeriksa koneksi CDP dan menyuntikkan live CSS/JS (`apply` dan `push-events`).
-     - Memverifikasi keberadaan elemen HUD di DOM.
+     - Memeriksa koneksi CDP dan menyuntikkan live CSS/JS (`apply`).
+     - Memverifikasi keberadaan elemen HUD di DOM (`status`).
      - Memeriksa biner `app.asar`. Jika biner belum dipatch (`!isAsarPatched()`), secara otomatis memperbarui `app.asar.backup` dengan biner versi baru, lalu memasang native Main Process hook.
 2. **Hardened Backup Synchronization di `cmdInstallNative()`:**
    - Sebelum melakukan patching, sistem memeriksa apakah `app.asar` yang sedang aktif mengandung marker patch `AGY-DSH`.
@@ -240,3 +239,26 @@ Sebelumnya `#agy-dsh-pill-bar` disisipkan ke dalam flex baris yang sama dengan t
    - File `scripts/session-start-hook.mjs` memicu `node scripts/cdp-injector.mjs self-heal --silent` pada proses latar belakang terpisah (detached, unref), sehingga pemulihan pasca-update berjalan secara transparan saat sesi percakapan pertama dimulai.
 4. **Global Reusable Skill (`agy-dsh-heal`):**
    - Menyediakan skill global di `~/.gemini/config/skills/agy-dsh-heal/SKILL.md` dan salinan lokal di `skills/agy-dsh-heal/SKILL.md` dengan protokol diagnosa 3 tingkat dan ringkasan guardrail `FAIL-001` hingga `FAIL-009`.
+
+---
+
+## SKENARIO L: Hybrid Module Edge Cases & Per-Model Limit Drift (Fase 5.0, ADR-021)
+
+### Gejala:
+1. Context percentage tidak akurat untuk model dengan batas non-1M (seperti Claude `200k` atau GPT-OSS `131k`) atau model baru yang tidak cocok dengan regex berawalan `^`.
+2. `Est. Session Cost` menghitung terlalu rendah pada model baru (fallback tarif murah) atau terpotong pada chat panjang karena `stepsInSlice` hanya memuat window virtual.
+3. **Astro Cat Buddy** terus berada di state `error` akibat `slice.lastStepError.isBenign === true` yang tertinggal, atau tersembunyi akibat elemen tersembunyi `0x0` dengan `role="listbox"`.
+4. `cdp-injector.mjs` menyuntikkan payload ke window splash `data:text/html`.
+
+### Solusi Permanen (ADR-021):
+1. **Dynamic Per-Model Limit & Clamping:**
+   - Resolusi kapasitas model dari `contextWindowUsage.maxContextTokens`, `contextWindowMetadata.maxContextTokens`, `clientModelConfigs`, dan regex tanpa `^` anchor (`gpt-oss`, `claude`, `gpt-5|codex`, `gemini`).
+   - `effectiveLimit = windowSize <= 250000 ? windowSize : 250000`.
+2. **Est. Session Cost v2:**
+   - Hidrasi riwayat penuh via `svc.getCascadeTrajectory` dengan LRU cache 15 sesi (ringkasan angka saja), persistensi `localStorage['agy-dsh-usage-v2']` (20 sesi), pemisahan `cacheWriteTokens`, serta tarif eksplisit untuk `opus`, `sonnet`, `gpt-oss`, `flash`/`3.8`, `hydrogen`/`gemini-4`, `pro`/`3.1`/`2.5-pro`.
+3. **Astro Cat Guard:**
+   - Mengabaikan `lastStepError.isBenign === true` kecuali step terakhir benar-benar memiliki `lastStep.error`.
+   - Memfilter popup hanya yang berdimensi nyata (`rect.width > 10 && rect.height > 10`).
+   - Memaksa tidur (`sleeping`) dan menghentikan seluruh timer setelah `ASTRO_CAT_SLEEP_MS = 30000` atau saat `document.hidden`.
+4. **CDP Target Filtering:**
+   - Menambahkan `!String(t.url || '').startsWith('data:')` di `executeAcrossAntigravityPages` dan `cmdBenchmark`.

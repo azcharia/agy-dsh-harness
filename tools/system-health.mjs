@@ -72,7 +72,7 @@ export async function execute(_params = {}) {
     cdpStatus = {
       connected: cdpCheck.ok,
       port: activePortInfo.port,
-      path: activePortInfo.path,
+      path: activePortInfo.filePath,
       browser: cdpCheck.ok ? (cdpCheck.info?.Browser || 'Chromium') : null,
       error: cdpCheck.ok ? null : cdpCheck.error,
     };

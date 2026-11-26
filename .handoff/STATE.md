@@ -1,38 +1,38 @@
 # Session State & Plan
 
-- **Session ID:** 20261123_164000
-- **Last Updated:** 2026-11-23T16:56:00+07:00
-- **Active Task:** Radical Zero-Bloat Pruning, 1-Click Seal Auto-Send, & Live Cost/Cache Savings Estimator (Phase 4.0 - Complete)
-- **Status:** MILESTONE_COMPLETE
+- **Session ID:** 20261126_135000
+- **Last Updated:** 2026-11-26T13:50:48+07:00
+- **Active Task:** Phase 5.1 Minimalist Classy Redesign Plan Ready for Execution
+- **Status:** IN_PROGRESS
 
 ## High-Level Goal
-Build a high-performance, zero-bloat custom theme, real-time context/token HUD harness, 1-Click Seal auto-send, and live API cost estimator for Google Antigravity 2.0 with permanent zero-flash cold-boot persistence.
+Deliver a minimalist, classy, zero-slop Operate UI redesign for AGY-DSH Harness (model-native circular context rings, click-to-pin View Usage popover in input box, unified segmented effort control, animated 42px Astro Cat + 24px Mini Cowork Buddy with 30s sleep, and ~6% subtle Cosmic Doodle) on top of native `app.asar` zero-flash persistence.
 
 ## Execution Plan & Progress
-- [x] Phase 1: Baseline Architecture & Core Harness (100% PASS - Ref: [ADR-001 to ADR-006])
-- [x] Phase 2: Visual Polish, Doodle Canvas & Zero-Flash Cold Boot (100% PASS - Ref: [ADR-007, ADR-008, ADR-010])
-- [x] Phase 3: Autonomous Expansion, 250k Budget, & Zero-Idle Optimization (100% PASS - Ref: [ADR-011 to ADR-019])
-- [x] Phase 4: Radical Zero-Bloat Pruning, 1-Click Seal Auto-Send, & Live Cost Estimator (100% PASS - Ref: [ADR-020])
-  - [x] Task 4.1: Radical Bloat Pruning (Purged `≡ Events` pill, `🎨 Creator` pill, drawer modal, backdrop, and `lifecycle-logger.mjs`; removed turn-end Stop hook from `hooks.json`, leaving strictly `SessionStart`).
-  - [x] Task 4.2: 1-Click `⚡ Seal` Auto-Send Button (Locked 2-pill strip `#agy-dsh-pill-bar`, dynamic alert when Ctx >= 80%, Draft Safety Guard, compatible Lexical contenteditable insertion, and auto-send).
-  - [x] Task 4.3: Live Est. Session Cost & Cache Savings in Hover Popover (Zero-overhead pricing calculator based on model rates per 1M tokens).
-  - [x] Task 4.4: Empirical Verification via CDP & Native `app.asar` Repack (Verified 2-pill layout, zero residual legacy DOM elements, valid cost/savings strings, Draft Safety Guard, and idle tick delta <= 1).
-  - [x] Task 4.5: Sync Documentation, Global Skill `agy-dsh-heal`, and Push to GitHub (100% PASS).
+- [x] Phase 1-4: Core Matte Harness, 1-Click Seal, & Native ASAR (100% PASS - Ref: [ADR-001]..[ADR-020])
+- [x] Phase 5.0: Audit Fixes, Cost v2, Quota Pool, & Compute Benchmark (100% PASS - Ref: [ADR-021])
+- [/] Phase 5.1: Minimalist Classy Redesign & Repo Maintenance (PLANNED - Ref: [ADR-022])
+  - [x] Task 5.1.0: Lock redesign spec & write implementation plan [PASS - Ref: [ADR-022]]
+  - [/] Task 5.1.1: Refine `#111113` + ~6% two-tone Home Cosmic Doodle CSS [CURRENT]
+  - [ ] Task 5.1.2: Implement circular context rings (`windowSize`) & classy `#agy-ctx-popover` + `View Usage` tab
+  - [ ] Task 5.1.3: Replace effort slider with unified 4-segment control (0 canvas, 0 RAF)
+  - [ ] Task 5.1.4: Build animated Duo Cowork Mascot (`42px` Astro Cat + `24px` Buddy, 30s sleep)
+  - [ ] Task 5.1.5: Repack `app.asar`, run real-time compute benchmark, & sync docs/skills/repo
 
 ## Working Context
-Phase 4.0 has streamlined AGY-DSH Harness into a lean, ultra-responsive operational tool. The bloated Events Drawer and ephemeral Creator tuner were completely purged, resolving cross-session log pollution and stopping unnecessary Node.js processes from firing at each turn end. The status dock is locked to exactly two elements: `#agy-mini-context-pill` (displaying context window utilization calibrated to 250k tokens) and `#agy-seal-pill` (delivering 1-click session sealing with automatic draft protection). The hover popover provides real-time API cost estimates and dollars saved through prompt cache hits with 0% extra compute. Native cold-boot persistence is repacked in `resources/app.asar` with hardened backup synchronization.
+Phase 5.0 live testing surfaced visual slop in `#agy-dsh-pill-bar`, `#agy-ctx-popover`, `#agy-effort-popover`, and static `#agy-astro-cat`, plus missing `View Usage` in the composer and the `250k` ceiling showing `173%` on 1M Gemini 4 Hydrogen. All redesign specs are locked in `[ADR-022]` and detailed in `C:\Users\user\.gemini\antigravity\brain\ce957285-c155-4770-b84f-8b4c75f7a8bf\implementation_plan.md`.
 
 ## Verification Target
 - **Active Target (Run on Resume):** `node scripts/cdp-injector.mjs status`
-- **Full Regression Suite (Run on Milestone Complete):** `node scripts/cdp-injector.mjs status && node --check scripts/cdp-injector.mjs && node --check scripts/session-start-hook.mjs && node --check dist/hud-overlay.js && node --check mcp/dsh-core-server.mjs && node --check tools/system-health.mjs`
+- **Full Regression Suite (Run on Milestone Complete):** `node scripts/cdp-injector.mjs status && node scripts/cdp-injector.mjs benchmark && node --check scripts/cdp-injector.mjs && node --check scripts/session-start-hook.mjs && node --check dist/hud-overlay.js && node --check mcp/dsh-core-server.mjs && node --check tools/system-health.mjs`
 
 ## Narrative & Domain Anchors
 - **Narrative Thread / Last Paragraph:** N/A (Coding Phase)
-- **Data & Citation Anchors:** None
-- **Already Covered (Do Not Repeat):** None
+- **Data & Citation Anchors:** `C:\Users\user\.gemini\antigravity\brain\ce957285-c155-4770-b84f-8b4c75f7a8bf\implementation_plan.md`, `dist/hud-overlay.js`, `dist/custom-theme.css`, `scripts/cdp-injector.mjs`
+- **Already Covered (Do Not Repeat):** Phase 5.0 audit fixes (`Est. Session Cost v2`, `localStorage['agy-dsh-usage-v2']`, `vpObserver`/`zoomKeyHandler` leak fixes, `tools/system-health.mjs` `filePath` fix, `data:` target filter) are already implemented and verified.
 
 ## Blockers & Critical Unknowns
 None.
 
 ## Immediate Next Action
-Phase 4.0 deliverables complete, empirically verified via CDP, repacked into native `app.asar`, synchronized across documentation, and pushed to remote repository.
+Read `C:\Users\user\.gemini\antigravity\brain\ce957285-c155-4770-b84f-8b4c75f7a8bf\implementation_plan.md` and execute Task 5.1.1 through Task 5.1.5 in `dist/custom-theme.css`, `dist/hud-overlay.js`, `scripts/cdp-injector.mjs`, `app.asar`, and documentation/skills.
