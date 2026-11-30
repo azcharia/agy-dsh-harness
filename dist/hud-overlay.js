@@ -2274,15 +2274,25 @@
   // 10. Duo Cowork Pixel Mascots (#agy-mascot-duo, 48px Cat + 28px Buddy)
   // ─────────────────────────────────────────────────────────────────────────────
   const MASCOT_MIN_DWELL_MS = 1200;
+  const MASCOT_BRIDGE_MS = {
+    wake: 750,
+    pokeWake: 450,
+    switch: 850,
+    windDown: 1750,
+  };
   const astroCatState = {
     mode: 'idle',
+    initialized: false,
     lastActivityAt: Date.now(),
     lastModeChangedAt: 0,
+    dwellUntil: 0,
+    bridgeTarget: null,
+    bridgeUntil: 0,
     happyUntil: 0,
     pokeUntil: 0,
     sleepTimer: null,
     syncTimer: null,
-    dwellTimer: null,
+    bridgeTimer: null,
     morphTimer: null,
     el: null,
     wasRunning: false,
@@ -2297,7 +2307,8 @@
   }
 
   function mascotPoseKey(mode) {
-    return (mode === 'idle' || mode === 'sleeping') ? 'sleep' : mode;
+    if (mode === 'idle' || mode === 'sleeping') return 'sleep';
+    return mode;
   }
 
   function buildAstroCatSvg(mode) {
@@ -2339,7 +2350,9 @@
       ? '<rect x="8" y="10" width="1" height="1" fill="#a6e3a1"/><rect x="9" y="9" width="1" height="1" fill="#a6e3a1"/><rect x="10" y="10" width="1" height="1" fill="#a6e3a1"/><rect x="13" y="10" width="1" height="1" fill="#a6e3a1"/><rect x="14" y="9" width="1" height="1" fill="#a6e3a1"/><rect x="15" y="10" width="1" height="1" fill="#a6e3a1"/><rect x="7" y="11" width="1" height="1" fill="#f38ba8"/><rect x="16" y="11" width="1" height="1" fill="#f38ba8"/>'
       : mode === 'error'
         ? '<rect x="8" y="9" width="1" height="1" fill="#f38ba8"/><rect x="10" y="9" width="1" height="1" fill="#f38ba8"/><rect x="9" y="10" width="1" height="1" fill="#f38ba8"/><rect x="8" y="11" width="1" height="1" fill="#f38ba8"/><rect x="10" y="11" width="1" height="1" fill="#f38ba8"/><rect x="13" y="9" width="1" height="1" fill="#f38ba8"/><rect x="15" y="9" width="1" height="1" fill="#f38ba8"/><rect x="14" y="10" width="1" height="1" fill="#f38ba8"/><rect x="13" y="11" width="1" height="1" fill="#f38ba8"/><rect x="15" y="11" width="1" height="1" fill="#f38ba8"/>'
-        : '<rect x="8" y="8" width="2" height="2" fill="#b4befe"/><rect x="14" y="8" width="2" height="2" fill="#b4befe"/>';
+        : mode === 'resting'
+          ? '<rect x="8" y="9" width="2" height="1" fill="#89dceb"/><rect x="14" y="9" width="2" height="1" fill="#89dceb"/>'
+          : '<rect x="8" y="8" width="2" height="2" fill="#b4befe"/><rect x="14" y="8" width="2" height="2" fill="#b4befe"/>';
 
     const arms = mode === 'working' || mode === 'happy'
       ? '<rect x="4" y="13" width="2" height="3" fill="#d4d4d8"/><rect x="18" y="13" width="2" height="3" fill="#d4d4d8"/><rect x="4" y="12" width="2" height="1" fill="#fab387"/><rect x="18" y="12" width="2" height="1" fill="#fab387"/>'
@@ -2407,7 +2420,9 @@
       ? '<rect x="5" y="7" width="1" height="1" fill="#a6e3a1"/><rect x="6" y="6" width="1" height="1" fill="#a6e3a1"/><rect x="9" y="6" width="1" height="1" fill="#a6e3a1"/><rect x="10" y="7" width="1" height="1" fill="#a6e3a1"/><rect x="5" y="8" width="1" height="1" fill="#fab387"/><rect x="10" y="8" width="1" height="1" fill="#fab387"/>'
       : mode === 'error'
         ? '<rect x="7" y="6" width="2" height="2" fill="#f38ba8"/><rect x="7" y="9" width="2" height="1" fill="#f38ba8"/>'
-        : '<rect x="5" y="7" width="1" height="1" fill="#b4befe"/><rect x="7" y="7" width="1" height="1" fill="#b4befe"/><rect x="9" y="7" width="1" height="1" fill="#b4befe"/>';
+        : mode === 'resting'
+          ? '<rect x="5" y="7" width="2" height="1" fill="#89dceb"/><rect x="9" y="7" width="2" height="1" fill="#89dceb"/>'
+          : '<rect x="5" y="7" width="1" height="1" fill="#b4befe"/><rect x="7" y="7" width="1" height="1" fill="#b4befe"/><rect x="9" y="7" width="1" height="1" fill="#b4befe"/>';
 
     return `<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <rect x="3" y="14" width="10" height="1" fill="rgba(148,163,184,0.16)"/>
@@ -2498,9 +2513,11 @@
         ? 'thinking (buffering)'
         : nextMode === 'working'
           ? 'playing cheerfully'
-          : (nextMode === 'idle' || nextMode === 'sleeping')
-            ? 'sleeping peacefully'
-            : nextMode;
+          : nextMode === 'resting'
+            ? 'breathing calmly (settling)'
+            : (nextMode === 'idle' || nextMode === 'sleeping')
+              ? 'sleeping peacefully'
+              : nextMode;
       astroCatState.el.setAttribute('title', `Astro Cat & Cowork Buddy (${label}) - Click to pat`);
     }
     if (prevPose !== nextPose || !catArt?.innerHTML || !buddyArt?.innerHTML) {
@@ -2515,11 +2532,97 @@
         astroCatState.morphTimer = setTimeout(() => {
           astroCatState.morphTimer = null;
           astroCatState.el?.classList.remove('agy-pose-morph');
-        }, 440);
+        }, 540);
       }
     }
     astroCatState.mode = nextMode;
     syncAstroCatVisibility(popupVisibleOverride);
+  }
+
+  function scheduleBridgeCheck(delayMs) {
+    if (astroCatState.bridgeTimer) {
+      clearTimeout(astroCatState.bridgeTimer);
+      astroCatState.bridgeTimer = null;
+    }
+    astroCatState.bridgeTimer = setTimeout(() => {
+      astroCatState.bridgeTimer = null;
+      const sl = readSlice();
+      updateAstroCatState(sl, readUsage(sl));
+    }, Math.max(40, delayMs));
+  }
+
+  function requestMascotTransition(next, popupVisibleOverride = null) {
+    const now = Date.now();
+    const curMode = astroCatState.mode;
+
+    if (!astroCatState.initialized) {
+      astroCatState.initialized = true;
+      astroCatState.bridgeTarget = null;
+      astroCatState.bridgeUntil = 0;
+      renderAstroCat(next, popupVisibleOverride);
+      return;
+    }
+
+    if (curMode === next) {
+      astroCatState.bridgeTarget = null;
+      astroCatState.bridgeUntil = 0;
+      if (astroCatState.bridgeTimer) {
+        clearTimeout(astroCatState.bridgeTimer);
+        astroCatState.bridgeTimer = null;
+      }
+      syncAstroCatVisibility(popupVisibleOverride);
+      return;
+    }
+
+    // Preserve same-pose sleep cutoff (idle <-> sleeping) seamlessly without bridge
+    if ((curMode === 'idle' && next === 'sleeping') || (curMode === 'sleeping' && next === 'idle')) {
+      astroCatState.bridgeTarget = null;
+      renderAstroCat(next, popupVisibleOverride);
+      return;
+    }
+
+    // Already inside the neutral resting/breathing bridge: wait out pause, then enter latest target
+    if (curMode === 'resting') {
+      astroCatState.bridgeTarget = next;
+      if (now >= astroCatState.bridgeUntil) {
+        astroCatState.bridgeTarget = null;
+        astroCatState.bridgeUntil = 0;
+        if (astroCatState.bridgeTimer) {
+          clearTimeout(astroCatState.bridgeTimer);
+          astroCatState.bridgeTimer = null;
+        }
+        renderAstroCat(next, popupVisibleOverride);
+        if (next === 'thinking' || next === 'working') {
+          astroCatState.dwellUntil = now + MASCOT_MIN_DWELL_MS;
+        }
+      } else {
+        scheduleBridgeCheck(astroCatState.bridgeUntil - now);
+        syncAstroCatVisibility(popupVisibleOverride);
+      }
+      return;
+    }
+
+    // Hold minimum dwell in active thinking/working before unwinding into resting bridge
+    if ((curMode === 'thinking' || curMode === 'working') &&
+        (next === 'thinking' || next === 'working' || next === 'idle') &&
+        now < astroCatState.dwellUntil) {
+      scheduleBridgeCheck(astroCatState.dwellUntil - now);
+      syncAstroCatVisibility(popupVisibleOverride);
+      return;
+    }
+
+    // Every cross-state transition routes smoothly through the neutral 'resting' breathing pose first
+    let bridgeMs = MASCOT_BRIDGE_MS.switch;
+    if (curMode === 'idle' || curMode === 'sleeping') {
+      bridgeMs = next === 'happy' ? MASCOT_BRIDGE_MS.pokeWake : MASCOT_BRIDGE_MS.wake;
+    } else if (next === 'idle' || next === 'sleeping') {
+      bridgeMs = MASCOT_BRIDGE_MS.windDown;
+    }
+
+    astroCatState.bridgeTarget = next;
+    astroCatState.bridgeUntil = now + bridgeMs;
+    renderAstroCat('resting', popupVisibleOverride);
+    scheduleBridgeCheck(bridgeMs);
   }
 
   function scheduleAstroSleepTimer() {
@@ -2550,10 +2653,10 @@
     const now = Date.now();
     astroCatState.lastActivityAt = now;
     if (isPoke) {
-      astroCatState.pokeUntil = now + 2200;
-      renderAstroCat('happy');
-      const t = setTimeout(() => updateAstroCatState(readSlice(), readUsage(readSlice())), 2250);
-      harness.timeouts.push(t);
+      const fromSleep = astroCatState.mode === 'idle' || astroCatState.mode === 'sleeping';
+      astroCatState.pokeUntil = now + (fromSleep ? MASCOT_BRIDGE_MS.pokeWake : MASCOT_BRIDGE_MS.switch) + 2000;
+      const sl = readSlice();
+      updateAstroCatState(sl, readUsage(sl));
     } else if (astroCatState.mode === 'sleeping') {
       renderAstroCat('idle');
     }
@@ -2562,10 +2665,12 @@
 
   function updateAstroCatState(slice, usage, popupVisibleOverride = null) {
     if (document.hidden) {
-      if (astroCatState.dwellTimer) {
-        clearTimeout(astroCatState.dwellTimer);
-        astroCatState.dwellTimer = null;
+      if (astroCatState.bridgeTimer) {
+        clearTimeout(astroCatState.bridgeTimer);
+        astroCatState.bridgeTimer = null;
       }
+      astroCatState.bridgeTarget = null;
+      astroCatState.bridgeUntil = 0;
       renderAstroCat('sleeping', popupVisibleOverride);
       return;
     }
@@ -2597,7 +2702,7 @@
       astroCatState.lastActivityAt = now;
     } else if (astroCatState.wasRunning) {
       astroCatState.wasRunning = false;
-      astroCatState.happyUntil = now + 2400;
+      astroCatState.happyUntil = now + MASCOT_BRIDGE_MS.switch + 2000;
       astroCatState.lastActivityAt = now;
     }
 
@@ -2608,31 +2713,11 @@
     else if (isRunning) next = 'working';
     else if (now - astroCatState.lastActivityAt >= ASTRO_CAT_SLEEP_MS) next = 'sleeping';
 
-    // Anti-flicker dwell hysteresis between active states (thinking <-> working)
-    const curMode = astroCatState.mode;
-    const isActiveFlip = (curMode === 'thinking' && next === 'working') || (curMode === 'working' && next === 'thinking');
-    const sinceChange = now - astroCatState.lastModeChangedAt;
-    if (isActiveFlip && sinceChange < MASCOT_MIN_DWELL_MS) {
-      const wait = MASCOT_MIN_DWELL_MS - sinceChange;
-      if (!astroCatState.dwellTimer) {
-        astroCatState.dwellTimer = setTimeout(() => {
-          astroCatState.dwellTimer = null;
-          const sl = readSlice();
-          updateAstroCatState(sl, readUsage(sl));
-        }, wait);
-      }
-      syncAstroCatVisibility(popupVisibleOverride);
-      return;
-    }
-    if (astroCatState.dwellTimer) {
-      clearTimeout(astroCatState.dwellTimer);
-      astroCatState.dwellTimer = null;
-    }
-
-    renderAstroCat(next, popupVisibleOverride);
-    if (next !== 'sleeping' && !isRunning) {
+    requestMascotTransition(next, popupVisibleOverride);
+    const activeAfter = astroCatState.mode;
+    if (activeAfter === 'happy' || activeAfter === 'idle') {
       scheduleAstroSleepTimer();
-    } else if (next === 'sleeping' && astroCatState.sleepTimer) {
+    } else if (activeAfter === 'sleeping' && astroCatState.sleepTimer) {
       clearTimeout(astroCatState.sleepTimer);
       astroCatState.sleepTimer = null;
     }
@@ -2647,9 +2732,9 @@
       clearTimeout(astroCatState.syncTimer);
       astroCatState.syncTimer = null;
     }
-    if (astroCatState.dwellTimer) {
-      clearTimeout(astroCatState.dwellTimer);
-      astroCatState.dwellTimer = null;
+    if (astroCatState.bridgeTimer) {
+      clearTimeout(astroCatState.bridgeTimer);
+      astroCatState.bridgeTimer = null;
     }
     if (astroCatState.morphTimer) {
       clearTimeout(astroCatState.morphTimer);

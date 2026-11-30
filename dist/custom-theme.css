@@ -1250,7 +1250,7 @@ code:not(pre code) {
 
 #agy-mascot-duo.agy-pose-morph .cat-art,
 #agy-mascot-duo.agy-pose-morph .buddy-art {
-  animation: agyPoseMorph 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: agyPoseMorph 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Thinking: Calm Above-Mascot Buffering Pill */
@@ -1430,8 +1430,14 @@ code:not(pre code) {
 
 /* Natural Organic Multi-Part Mascot Keyframes */
 @keyframes agyPoseMorph {
-  0% { opacity: 0.45; transform: translate3d(0, 3px, 0) scale(0.95); }
+  0% { opacity: 0.58; transform: translate3d(0, 2px, 0) scale(0.96); }
+  65% { opacity: 0.95; transform: translate3d(0, -0.5px, 0) scale(1.01); }
   100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes agyStayBreath {
+  0%, 100% { transform: scaleY(1) scaleX(1); }
+  50% { transform: scaleY(1.032) scaleX(0.992); }
 }
 
 @keyframes agyBufferSpin {
@@ -1556,6 +1562,15 @@ code:not(pre code) {
 
 #agy-mascot-duo[data-state="thinking"] #agy-cowork-buddy {
   animation: agyFloatCalm 3400ms ease-in-out 500ms infinite;
+}
+
+#agy-mascot-duo[data-state="resting"] #agy-astro-cat .cat-body,
+#agy-mascot-duo[data-state="resting"] #agy-cowork-buddy .buddy-body {
+  animation: agyStayBreath 2800ms ease-in-out infinite;
+}
+
+#agy-mascot-duo[data-state="resting"] #agy-astro-cat .cat-tail {
+  animation: agyCatTailSway 3400ms ease-in-out infinite;
 }
 
 #agy-mascot-duo[data-state="idle"] #agy-astro-cat,

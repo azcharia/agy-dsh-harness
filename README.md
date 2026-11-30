@@ -61,7 +61,8 @@ flowchart LR
 ![Segmented Effort and Duo Cowork Mascots](docs/assets/05-effort-and-duo-mascots.png)
 - **Thinking Effort Control (`#agy-effort-popover`):** Click the effort badge (`Low`, `Medium`, `High`, `Extra`/`XHigh`, etc.) inside `[data-testid="model-selector-trigger"]` to switch presets via one pure-CSS segmented control (`150ms` sliding indicator + 1-line descriptor, zero `<canvas>` or RAF).
 - **Smooth Typing Caret (`.agy-smooth-caret`):** Lexical-aware, IME-safe smooth cursor interpolation across Text nodes, `<br>` newlines, `Shift+Enter`, inline chips, arrows, and scroll bounds (`selectionchange` + coalesced post-commit `requestAnimationFrame`), with pre-paint snap on focus and immediate hide (`data-visible="false"`, `visibility: hidden`) on non-collapsed selection or blur.
-- **Duo Cowork Pixel Mascots (`#agy-mascot-duo`):** `48px` `#agy-astro-cat` + `28px` `#agy-cowork-buddy` crisp-pixel SVGs perched on `.surface-composer-card` with calm organic motion cycles (`1.15s` to `4.8s`), smooth stage-effect crossfades (`360ms-480ms`), `420ms` SVG pose morphing, and `1200ms` active dwell hysteresis to prevent state flicker:
+- **Duo Cowork Pixel Mascots (`#agy-mascot-duo`):** `48px` `#agy-astro-cat` + `28px` `#agy-cowork-buddy` crisp-pixel SVGs perched on `.surface-composer-card` with calm organic motion cycles (`1.15s` to `4.8s`), smooth stage-effect crossfades (`360ms-480ms`), `520ms` SVG pose morphing, `1200ms` active dwell hysteresis, and a **Neutral Resting/Breathing Transition Bridge (`resting`)**:
+  - `resting` (Transition Interlude): calm upright stance with soft chest breathing (`2.8s`) inserted automatically between distinct animation changes (`wake 750ms`, `switch 850ms`, `windDown 1750ms`) so transitions from `thinking` <-> `working` <-> `happy` <-> `idle` sleep never cut abruptly.
   - `thinking`: above-mascot buffering spinner + bouncing 3-dot pill (`.mascot-buffer`), gentle float (`3.4s`), and contemplative head tilt.
   - `working`: cheerful squash-and-stretch hops (`1.9s`), happy curved eyes, and gracefully arcing pixel star orb (`.mascot-play-orb`, `2.6s`).
   - `idle`: curled deep-sleep poses side-by-side (`data-pose="sleep"`) with tranquil breathing (`4.8s`) and drifting `Zzz` bubbles (`3.6s`).
@@ -136,7 +137,7 @@ agy-dsh-harness/
 │   ├── custom-theme.css                 # Matte theme, ~6% doodle, gauges, effort & duo mascot CSS
 │   └── hud-overlay.js                   # Client runtime v3.0.0 (fiber hooks, View Usage, caret, mascots)
 ├── docs/
-│   ├── assets/                          # Live Phase 6.1 UI screenshots (01..06)
+│   ├── assets/                          # Live 1:1 Antigravity 2.0 screenshots (01..06)
 │   ├── 01-ARCHITECTURE-SPEC.md          # End-to-end architecture, compute budget & data flow
 │   ├── 02-FEATURE-MAP-ROADMAP.md        # Feature matrix (F1..F10) and milestone timeline
 │   ├── 03-RISK-AND-SELF-HEALING.md      # Recovery protocols & scenario catalog (SKENARIO A..N)

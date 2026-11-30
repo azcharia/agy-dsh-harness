@@ -26,12 +26,12 @@ Before modifying, adding, or deleting any file in this repository, read the spec
 - `main.js`, `preload.js`, `utils.js`: Reference snapshots of patched Electron Antigravity `resources/app/dist/` startup files (note: production installs live in `resources/app.asar`).
 - `mcp/dsh-core-server.mjs` & `tools/system-health.mjs`: Zero-dependency hot-swap MCP gateway (optional on-demand stdio invocation) and host process/CDP health checker.
 - `rules/AGENTS.md` & `skills/agy-dsh-heal/SKILL.md`: Workspace operating rules and 3-tier self-healing skill (mirrored identically to `~/.gemini/config/skills/agy-dsh-heal/SKILL.md`).
-- `tools/showcase-preview.html` & `docs/assets/`: Interactive Phase 6.1 visual studio and live-captured PNG reference assets (`01`..`06`).
+- `tools/showcase-preview.html` & `docs/assets/`: Local offline preview sandbox and genuine 1:1 live screenshots captured directly from Antigravity 2.0 (`01`..`06`).
 
 ## Key Operational Invariants
 
 - **Zero Unrequested Daemons:** Never introduce background daemons, persistent file watchers, or long-running polling timers outside active window state.
 - **Fire-and-Forget CDP Injection:** CLI/hook scripts connect via CDP WebSocket, execute cleanly, and exit (`process.exit(0)`).
 - **Targeted MutationObserver:** Bind only to specific containers (`#root`, `[data-testid="autoscroll-viewport"]`), ignoring `[data-dsh-injected="true"]` and `id.startsWith('agy-')`.
-- **Natural Motion & Zero-Idle Compute:** Keep Duo Mascot transitions gentle (`1200ms` dwell hysteresis between `thinking` and `working`, `420ms` SVG pose crossfade, no synchronous layout reflow) and force `animation: none !important; transition: none !important;` after `30s` idle (`sleeping`).
+- **Natural Motion, Resting Bridge, & Zero-Idle Compute:** Route every Duo Mascot transition cleanly through the neutral `resting` breathing interlude (`wake 750ms`, `switch 850ms`, `windDown 1750ms`, `MASCOT_MIN_DWELL_MS = 1200`, `520ms` async RAF pose morph) without synchronous layout reflows, and force `animation: none !important; transition: none !important;` after `30s` idle (`sleeping`).
 - **Lexical Post-Commit Caret & Circuit Breaker:** Always measure Smooth Caret inside coalesced post-commit `requestAnimationFrame` (`selectionchange`, `input`, `focus`, `scroll`), snap before reveal, hide immediately (`data-visible="false"`) on range selection or blur, and register all cleanup hooks on `window.__AGY_DSH_HARNESS__`.

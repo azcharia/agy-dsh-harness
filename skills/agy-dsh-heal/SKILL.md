@@ -57,7 +57,7 @@ node "D:/WORK/agy dsh harness/scripts/cdp-injector.mjs" self-heal
      ```
   2. Cross-check failing surfaces against `docs/04-DOM-AND-PORT-REGISTRY.md`:
      - Composer micro-strip & Duo Mascots host: `.surface-composer-card`
-     - Duo Mascots & Stage FX: `#agy-mascot-duo` (`48px` `#agy-astro-cat` + `28px` `#agy-cowork-buddy`, `.mascot-buffer`, `.mascot-play-orb`, `.mascot-zzz-wrap`); verify `trajectorySummaries.summaries[convId].status === 2` (`RUNNING`) and `lastStep.step.case === 'plannerResponse'`.
+     - Duo Mascots & Stage FX: `#agy-mascot-duo` (`48px` `#agy-astro-cat` + `28px` `#agy-cowork-buddy`, `.mascot-buffer`, `.mascot-play-orb`, `.mascot-zzz-wrap`, plus neutral `resting` transition bridge); verify `trajectorySummaries.summaries[convId].status === 2` (`RUNNING`) and `lastStep.step.case === 'plannerResponse'`.
      - Lexical Smooth Caret: `.surface-composer-card [contenteditable="true"]` (`data-lexical-editor="true"`), `.agy-smooth-caret` (`data-visible="true|false"`), `.agy-smooth-caret-host`.
      - Viewport & Transcript Store: `[data-testid="autoscroll-viewport"]`, `memoizedProps.trajectorySlice`.
      - Home Doodle Canvas: `.agy-home` and `.agy-sheet:has(.agy-home)`.
@@ -95,5 +95,5 @@ Strictly adhere to `.handoff/DECISIONS.md` (`FAIL-001`..`FAIL-010`) and architec
 6. **FAIL-006 (Capture-Phase Click Delegation):** Bind HUD clicks in capture phase (`document.addEventListener('click', handler, true)`) above React handlers.
 7. **FAIL-007 (Transparent Home Wrappers):** Keep `.agy-sheet:has(.agy-home)` wrappers transparent so `.agy-home::before` (`~6%` two-tone doodle) stays visible.
 8. **FAIL-008 (Real-Window Context Metering):** Never scan DOM for `"Compacting"`; compute gauges strictly against true model `windowSize` (`1M`, `200k`, `131k`, `272k`).
-9. **FAIL-009 (Zero-Idle Compute & Dwell Stability):** Filter internal mutations (`data-dsh-injected="true"`), enforce Read-Before-Write in `tick()`, avoid forced synchronous layout reflows (`offsetWidth`), keep `MASCOT_MIN_DWELL_MS = 1200` anti-flicker hysteresis, stop smooth-caret RAF on settle/blur, and force `animation: none !important; transition: none !important;` on `#agy-mascot-duo` after 30s idle (`sleeping`).
+9. **FAIL-009 (Zero-Idle Compute & Dwell Stability):** Filter internal mutations (`data-dsh-injected="true"`), enforce Read-Before-Write in `tick()`, avoid forced synchronous layout reflows (`offsetWidth`), route mascot transitions through `resting` (`MASCOT_BRIDGE_MS`, `MASCOT_MIN_DWELL_MS = 1200`), stop smooth-caret RAF on settle/blur, and force `animation: none !important; transition: none !important;` on `#agy-mascot-duo` after 30s idle (`sleeping`).
 10. **FAIL-010 (Step Status 3, Benign Errors, & Hidden Popups):** Distinguish `CortexStepStatus = 3` (`DONE`) from `lastStep.error`, ignore `lastStepError.isBenign === true` unless error step active, and ignore zero-dimension `role="listbox"` elements (`rect.width > 10 && rect.height > 10`).
