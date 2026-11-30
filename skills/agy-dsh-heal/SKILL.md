@@ -1,28 +1,28 @@
 ---
 name: agy-dsh-heal
-description: Diagnose, restore, and verify AGY-DSH Harness (Matte Slate theme, subtle Home doodles, HUD micro-strip, View Usage, Quota, Segmented Effort Control, Smooth Caret, and Duo Cowork Mascots) when Antigravity reverts to default blue styling after an official application update.
+description: Diagnose, restore, and verify AGY-DSH Harness (Matte Slate theme, subtle Home doodles, HUD micro-strip, View Usage, Quota, Segmented Effort Control, Lexical Smooth Caret, and Duo Cowork Mascots) when Antigravity reverts to default blue styling after an official application update.
 ---
 
 # AGY-DSH Self-Healing Protocol
 
-This skill provides an automated, multi-tier diagnostic and self-healing procedure for the **AGY-DSH Harness (v3.0.0)** in Google Antigravity 2.0.
+This skill provides an automated, multi-tier diagnostic and self-healing procedure for **AGY-DSH Harness (Phase 6.1 / v3.0.0)** in Google Antigravity 2.0.
 
 Use this skill whenever:
-1. Google Antigravity completes an official application update and reverts to the default stock blue theme (`#001B4C`).
-2. The HUD overlay (`#agy-dsh-pill-bar`, `#agy-mini-context-pill`, `#agy-seal-pill`, `#agy-mascot-duo`, `#agy-astro-cat`, `#agy-cowork-buddy`) disappears or fails to mount.
-3. Cold start exhibits a blue/navy flash or fails to auto-load custom styling without manual CLI commands.
+1. Google Antigravity completes an official application update and reverts to stock styling (`#001B4C`) or exhibits a cold-boot flash.
+2. Any HUD component fails to mount or animate properly: `#agy-dsh-pill-bar`, `#agy-mini-context-pill`, `#agy-seal-pill`, `#agy-ctx-popover`, `#agy-effort-popover`, `.agy-smooth-caret`, or Duo Cowork Mascots (`#agy-mascot-duo`, `#agy-astro-cat` `48px`, `#agy-cowork-buddy` `28px`, `.mascot-stage-fx`).
+3. Live DOM behavior drifts after an Antigravity UI/Lexical/Protobuf schema update (e.g., inaccurate Smooth Caret offsets, stuck mascot states, or missing `View Usage` model data).
 
 ---
 
-## Automated Lifecycle Self-Healing
+## Automated End-to-End Lifecycle Self-Healing
 
-The AGY-DSH Harness plugin automatically monitors and heals Antigravity when updates occur. Whenever a new session starts (`SessionStart`), `scripts/session-start-hook.mjs` triggers `self-heal --silent` in the background (detached, unreferenced, 2500ms watchdog) to check `resources/app.asar` and restore live/native persistence if overwritten.
+1. **Cold Boot:** Patched `resources/app.asar` (`dist/main.js` + `dist/utils.js` + `app_storage.json`) sets `#111113` background prior to window show and loads `dist/custom-theme.css` and `dist/hud-overlay.js` on `dom-ready`.
+2. **Post-Update Hook:** When an official Antigravity update overwrites `app.asar`, `hooks.json` executes `scripts/session-start-hook.mjs` on `SessionStart`, spawning `node scripts/cdp-injector.mjs self-heal --silent` in the background (detached, unreferenced, 2500ms watchdog).
+3. **Recovery:** `self-heal` synchronizes `app.asar.backup` with the new stock binary, repacks the Main Process loader into `app.asar`, and pushes live CSS/JS to open windows via CDP (`DevToolsActivePort`).
 
 ---
 
 ## The Single-Door Recovery Command
-
-The repository provides a unified, single-door self-healing command that automatically resolves live CDP injection, DOM verification, and native Main Process binary patching:
 
 ```powershell
 node "D:/WORK/agy dsh harness/scripts/cdp-injector.mjs" self-heal
@@ -30,51 +30,53 @@ node "D:/WORK/agy dsh harness/scripts/cdp-injector.mjs" self-heal
 
 ### What `self-heal` Executes Under the Hood:
 1. **Live CDP Injection:** Reads active debugging port from `DevToolsActivePort`, connects via WebSocket (skipping `devtools://` and `data:` targets), injects `dist/custom-theme.css`, and executes `dist/hud-overlay.js`.
-2. **DOM Integrity Check:** Evaluates whether `themeApplied`, `miniPillActive`, `ctxRingActive`, `viewUsageReady`, `sealPillActive`, `mascotDuoActive`, `effortBadgeReady`, and `doodlePatternActive` are active.
-3. **Native ASAR Patch Verification:** Scans `resources/app.asar` for the `AGY-DSH` native loader marker. If missing (due to an official Google Antigravity update):
-   - Refreshes `app.asar.backup` with the newly installed stock binary to prevent version mismatch or downgrade traps upon uninstall.
+2. **DOM Integrity Check:** Evaluates `themeApplied`, `miniPillActive`, `ctxRingActive`, `viewUsageReady`, `sealPillActive`, `mascotDuoActive`, `effortBadgeReady`, and `lastTickDurationMs`.
+3. **Native ASAR Patch Verification:** Scans `resources/app.asar` for the `AGY-DSH` native loader marker. If missing:
+   - Refreshes `app.asar.backup` with the newly installed stock binary (preventing downgrade mismatch).
    - Extracts `app.asar`, patches `dist/main.js` and `dist/utils.js`, updates `app_storage.json`, and repacks directly using `@electron/asar`.
-   - Restores cold-start zero-flash persistence immediately.
 
 ---
 
 ## 3-Tier Diagnostic & Recovery Protocol
 
 ### Tier 1: Post-Update Binary Overwrite Recovery (Most Common)
-- **Symptom:** Antigravity updated in background. The UI shows stock blue background and lacks HUD pills on cold boot.
+- **Symptom:** Antigravity updated in background; UI shows stock blue styling or lacks HUD controls after restart.
 - **Cause:** Official Antigravity updater replaced `resources/app.asar` with fresh unpatched binaries.
 - **Action:**
   1. Run `node scripts/cdp-injector.mjs self-heal`.
   2. Verify output confirms `Native app.asar Patch: VERIFIED` and `Live Theme Applied: YES`.
-  3. Run `node scripts/cdp-injector.mjs status` and `node scripts/cdp-injector.mjs benchmark` to inspect active windows and real-time compute metrics.
+  3. Run `node scripts/cdp-injector.mjs status` and `node scripts/cdp-injector.mjs benchmark` to confirm healthy injection, heap, and `< 5 ms` idle tick duration.
 
-### Tier 2: DOM & CSS Selector Drift Diagnostics
-- **Symptom:** Native patch is verified (`INSTALLED`), but specific HUD components do not render or respond.
-- **Cause:** Upstream Antigravity update altered React component hierarchy, CSS class names, or test IDs.
+### Tier 2: DOM, Lexical Caret, & Mascot Selector Drift Diagnostics
+- **Symptom:** Native patch is `INSTALLED`, but a component misaligns, stops animating, or misses click handlers.
+- **Cause:** Upstream Antigravity update altered React component hierarchy, Lexical editor structure, store fields, or CSS classes.
 - **Action:**
-  1. Inspect active DOM via CDP status:
+  1. Check active status and diagnostics (`window.__AGY_DSH_HARNESS__.getDiagnostics()`):
      ```powershell
      node scripts/cdp-injector.mjs status
      ```
-  2. Verify mount targets against `docs/04-DOM-AND-PORT-REGISTRY.md`:
+  2. Cross-check failing surfaces against `docs/04-DOM-AND-PORT-REGISTRY.md`:
      - Composer micro-strip & Duo Mascots host: `.surface-composer-card`
-     - Viewport container: `[data-testid="autoscroll-viewport"]`
-     - Home canvas: `.agy-home` or `.agy-sheet:has(.agy-home)`
-     - Model selector trigger & Effort badge: `[data-testid="model-selector-trigger"]`
-  3. If selectors changed, update `dist/hud-overlay.js` with fallback selectors and re-run `node scripts/cdp-injector.mjs apply`.
+     - Duo Mascots & Stage FX: `#agy-mascot-duo` (`48px` `#agy-astro-cat` + `28px` `#agy-cowork-buddy`, `.mascot-buffer`, `.mascot-play-orb`, `.mascot-zzz-wrap`); verify `trajectorySummaries.summaries[convId].status === 2` (`RUNNING`) and `lastStep.step.case === 'plannerResponse'`.
+     - Lexical Smooth Caret: `.surface-composer-card [contenteditable="true"]` (`data-lexical-editor="true"`), `.agy-smooth-caret` (`data-visible="true|false"`), `.agy-smooth-caret-host`.
+     - Viewport & Transcript Store: `[data-testid="autoscroll-viewport"]`, `memoizedProps.trajectorySlice`.
+     - Home Doodle Canvas: `.agy-home` and `.agy-sheet:has(.agy-home)`.
+     - Model Selector & Effort Control: `[data-testid="model-selector-trigger"]`, `.agy-effort-badge`, `#agy-effort-popover`.
+     - Context & Usage Popover: `#agy-ctx-popover` (`[data-pop-tab="session"]`, `[data-pop-tab="usage"]`).
+  3. Update `dist/hud-overlay.js` / `dist/custom-theme.css`, repack (`node scripts/cdp-injector.mjs install-native`), run `node scripts/cdp-injector.mjs apply`, and document changes in `docs/04-DOM-AND-PORT-REGISTRY.md`.
 
 ### Tier 3: Emergency Safe Rollback (Panic & Uninstall)
-- **Symptom:** Unrecoverable UI error, layout corruption, or debugging requirement.
+- **Symptom:** Unrecoverable UI conflict or clean-baseline debugging needed.
 - **Action:**
-  1. Clear live DOM immediately (clears all injected elements, listeners, and stylesheets without restarting):
+  1. Clear live DOM immediately (removes injected styles, listeners, caret, popovers, and mascots without closing windows):
      ```powershell
      node scripts/cdp-injector.mjs panic-remove
      ```
-  2. Restore original stock binary from safety backup:
+  2. Restore original stock `resources/app.asar` from backup:
      ```powershell
      node scripts/cdp-injector.mjs uninstall-native
      ```
-  3. Confirm clean uninstallation:
+  3. Confirm clean stock status:
      ```powershell
      node scripts/cdp-injector.mjs status
      ```
@@ -83,15 +85,15 @@ node "D:/WORK/agy dsh harness/scripts/cdp-injector.mjs" self-heal
 
 ## Critical Guardrails & Negative Knowledge
 
-When maintaining or updating self-healing logic, you MUST strictly adhere to the negative knowledge rules established in `.handoff/DECISIONS.md`:
+Strictly adhere to `.handoff/DECISIONS.md` (`FAIL-001`..`FAIL-010`) and architectural ADRs (`ADR-001`..`ADR-024`):
 
-1. **FAIL-001 (Renderer Preload Sandbox):** Never attempt `require('fs')` or `require('path')` inside renderer preloads (`dist/preload.js`). Window preloads are sandboxed (`contextIsolation: true`). Inject from Electron Main Process (`dist/main.js`) via `web-contents-created` and `contents.insertCSS()` / `contents.executeJavaScript()`.
-2. **FAIL-002 (Unpacked Directory Bypass):** Never rely on unpacking to `resources/app`. `Antigravity.exe` is explicitly launched with `--app-path=".../resources/app.asar"`. Always pack directly into `app.asar`.
-3. **FAIL-003 (SessionStart Timing):** Do not rely on `hooks.json` for initial window startup. Hooks fire during agent conversation turns, not window creation. Window cold boot requires the native Main Process hook.
-4. **FAIL-004 (Stylesheet Preservation):** In `disconnectAll()`, guard `if (el.id !== 'agy-dsh-theme-css') el.remove()` to prevent accidental styling drops.
-5. **FAIL-005 (Decoupled Popovers):** Never embed complex floating popovers inside inline flex pills. Always attach popovers directly to `document.body` with `position: fixed` and calculate coordinates dynamically.
-6. **FAIL-006 (Capture-Phase Click Delegation):** React composer components intercept bubbling click events. Always bind button click listeners at the `document` level in the capture phase (`document.addEventListener('click', handler, true)`).
-7. **FAIL-007 (Direct Inline Style Overrides):** Ensure solid child wrappers inside `.agy-sheet:has(.agy-home)` remain transparent so single-layer `.agy-home::before` doodle stays visible, and position popovers cleanly on `document.body`.
-8. **FAIL-008 (Deterministic Real-Window Context Metering):** Never scan DOM text for `"Compacting"` or use token delta heuristics. Resolve actual model window size from host metadata/configs (`1M` Gemini, `200k` Claude, `131k` GPT-OSS, `272k` GPT-5/Codex) without static `250k` ceiling clamping.
-9. **FAIL-009 (Zero Idle Compute):** Filter internal mutations (`data-dsh-injected="true"`) in MutationObservers, use strict equality guards before DOM writes, cancel RAFs when smooth caret settles, and halt Duo Mascots timers and CSS animations (`animation: none !important`) after 30s idle (`sleeping`).
-10. **FAIL-010 (Protobuf Step Status 3 & Hidden Listbox):** Check `lastStep?.error` (not `status === 3`, which is `DONE`), ignore `lastStepError.isBenign === true` unless `lastStepType === 'CORTEX_STEP_TYPE_ERROR_MESSAGE'`, and filter popups by `rect.width > 10 && rect.height > 10`.
+1. **FAIL-001 (Renderer Preload Sandbox):** Never use `require('fs')` or `require('path')` inside `dist/preload.js`. Inject from Main Process (`dist/main.js`) via `web-contents-created` and `contents.insertCSS()` / `contents.executeJavaScript()`.
+2. **FAIL-002 (Unpacked Directory Bypass):** Never unpack to `resources/app`; `Antigravity.exe` launches with `--app-path=".../resources/app.asar"`. Always repack `app.asar`.
+3. **FAIL-003 (SessionStart Timing):** Hooks fire during LS conversation turns, not window creation. Native cold-boot relies on Main Process `app.asar`.
+4. **FAIL-004 (Stylesheet Preservation):** Guard `disconnectAll()` so hot reloads cleanly reset runtime state while preserving injected theme consistency.
+5. **FAIL-005 (Decoupled Popovers):** Mount floating popovers (`#agy-ctx-popover`, `#agy-effort-popover`) on `document.body` (`position: fixed`), never inside clipped flex pills.
+6. **FAIL-006 (Capture-Phase Click Delegation):** Bind HUD clicks in capture phase (`document.addEventListener('click', handler, true)`) above React handlers.
+7. **FAIL-007 (Transparent Home Wrappers):** Keep `.agy-sheet:has(.agy-home)` wrappers transparent so `.agy-home::before` (`~6%` two-tone doodle) stays visible.
+8. **FAIL-008 (Real-Window Context Metering):** Never scan DOM for `"Compacting"`; compute gauges strictly against true model `windowSize` (`1M`, `200k`, `131k`, `272k`).
+9. **FAIL-009 (Zero-Idle Compute & Dwell Stability):** Filter internal mutations (`data-dsh-injected="true"`), enforce Read-Before-Write in `tick()`, avoid forced synchronous layout reflows (`offsetWidth`), keep `MASCOT_MIN_DWELL_MS = 1200` anti-flicker hysteresis, stop smooth-caret RAF on settle/blur, and force `animation: none !important; transition: none !important;` on `#agy-mascot-duo` after 30s idle (`sleeping`).
+10. **FAIL-010 (Step Status 3, Benign Errors, & Hidden Popups):** Distinguish `CortexStepStatus = 3` (`DONE`) from `lastStep.error`, ignore `lastStepError.isBenign === true` unless error step active, and ignore zero-dimension `role="listbox"` elements (`rect.width > 10 && rect.height > 10`).

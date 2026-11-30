@@ -1,14 +1,14 @@
 {
   "name": "agy-dsh-harness",
   "displayName": "AGY-DSH Harness",
-  "description": "Ultra-fast theme engine, real-time Context HUD overlay, and automatic self-healing recovery against Antigravity update overwrites.",
-  "version": "0.2.0",
+  "description": "Zero-bloat Matte #111113 theme engine, real-window HUD micro-strip, View Usage analytics, Unified Segmented Effort Control, Lexical Smooth Caret, Duo Cowork Pixel Mascots (30s sleep), and automatic native ASAR self-healing for Google Antigravity 2.0.",
+  "version": "3.0.0",
   "author": {
     "name": "AGY-DSH Team"
   },
   "suggestedPrompts": [
     "Diagnose and heal AGY-DSH Harness after an Antigravity update",
-    "Show AGY-DSH Harness injection status and context stats",
+    "Show AGY-DSH Harness injection status, Duo Mascot state, and real-time benchmark",
     "Inject AGY-DSH Harness theme and HUD overlay into Antigravity"
   ]
 }

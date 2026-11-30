@@ -12,7 +12,7 @@
 | **F7** | **On-Demand Model Quota Pool Telemetry** | `svc.retrieveUserQuotaSummary` (TTL 60s) menampilkan bar kuota `5h` & `Weekly` + reset ETA di tab `Session` (`#agy-ctx-popover`). | 0% idle CPU | **Production Active** |
 | **F8** | **Unified Segmented Effort Control** | Popover `#agy-effort-popover` dengan 1 segmented bar CSS (`150ms` indicator, nol `<canvas>`/RAF) terikat ke `setSelectedModel` via Fiber (termasuk deteksi `Extra` -> `XHigh`). | 0 DOM saat tertutup | **Production Active** |
 | **F9** | **Smooth Typing Caret (IME-Safe)** | Interpolasi `translate3d` lewat RAF terkoalesi (`selectionchange`, `input`, `focus`, `scroll`) dengan resolusi Lexical Text/`<br>`/leaf, pre-paint snap, serta auto-hide instan saat seleksi/blur. | 0% idle CPU | **Production Active** |
-| **F10** | **Duo Cowork Pixel Mascots (`#agy-mascot-duo`)** | `48px` `#agy-astro-cat` + `28px` `#agy-cowork-buddy` di `.surface-composer-card` (`top: -46px`): `thinking` buffering spinner+dots, `working` joyful hops + star orb, `idle` curled sleep + `Zzz`, `animation: none` setelah **30s** idle. | 0% CPU saat sleep | **Production Active** |
+| **F10** | **Duo Cowork Pixel Mascots (`#agy-mascot-duo`)** | `48px` `#agy-astro-cat` + `28px` `#agy-cowork-buddy` di `.surface-composer-card` (`top: -46px`): ritme santai `1.15s-4.8s`, crossfade `360ms-480ms`, `1200ms` active dwell hysteresis, `thinking` buffering spinner+dots, `working` joyful hops + star orb, `idle` curled sleep + `Zzz`, `animation: none` setelah **30s** idle. | 0% CPU saat sleep | **Production Active** |
 
 ## Evolution & Milestones
 - **Phase 1.0 (Foundation & Styling):** Windows CDP injector, Onyx theme override, basic context meter.
@@ -25,6 +25,7 @@
   - Eliminated static `250k` ceiling and emoji chrome; switched all gauges (`16px`/`40px` SVG rings) to real `windowSize` (`1M`/`200k`/`131k`/`272k`).
   - Redesigned `#agy-ctx-popover` (`340px`, hover-preview + click-to-pin) with `Session` and on-demand `View Usage` multi-session analytics tabs (`generatorMetadata` model backfill).
   - Replaced `Claude`/`Codex` canvas effort slider with unified CSS Segmented Control + `Extra` (`XHigh`) badge detection; softened Home doodle to `~6%` two-tone slate-lavender; upgraded mascot to active **Duo Cowork Pixel Mascots** (`42px` -> `48px` Astro Cat + `24px` -> `28px` Mini Cowork Buddy).
-- **Phase 6.1 (Lexical Smooth Caret Precision & Expressive Duo Mascots):**
+- **Phase 6.1 (Lexical Smooth Caret Precision, Natural Mascot Timing & Full Repo Sync):**
   - Rewrote `setupSmoothCaret()` for exact Lexical Text/`<br>`/element/chip coordinate resolution across `selectionchange`, `input`, `focus`, `mouseup`, and `scroll`, added instant pre-paint snap and immediate `data-visible="false"` hide on selection/blur.
-  - Replaced rigid 2px mascot ticks with expressive state choreography (`thinking` buffering spinner+dots, `working` cheerful hops + arcing star orb via `CascadeRunStatus === 2` and `step.case`, `idle` curled deep sleep + `Zzz`, `sleeping` 30s `animation: none` cutoff).
+  - Calibrated Duo Mascots (`48px` + `28px`) to calm organic cadence (`1.15s-4.8s` keyframes), added `360ms-480ms` stage-fx crossfades, async `requestAnimationFrame` SVG morph (`420ms` zero-reflow), and `MASCOT_MIN_DWELL_MS = 1200` hysteresis between `thinking` and `working`.
+  - Refreshed `tools/showcase-preview.html` and replaced legacy Nov-11 PNGs in `docs/assets/` with crisp Phase 6.1 visuals (`01`..`06`), plus synced `plugin.json`, `SKILL.md`, `rules/AGENTS.md`, `skills/agy-dsh-heal/`, `README.md`, and `docs/01..04`.
