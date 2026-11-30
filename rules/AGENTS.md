@@ -1,12 +1,12 @@
 # AGY-DSH Harness Operating Rules
 
 ## Overview
-This environment is enhanced with the **AGY-DSH Harness (Phase 5.0)** plugin for Google Antigravity 2.0:
-- Custom `#111113` Matte Dark UI theme with single-layer multi-color Catppuccin Mocha pastel cosmic doodle canvas
-- Real-time Context Window & Token HUD dock (`#agy-dsh-pill-bar`, `#agy-mini-context-pill`, `#agy-seal-pill`) with dynamic per-model window limits and `localStorage` session cost/cache estimator
-- On-demand Model Quota Pool breakdown (`5h` and `Weekly` remaining % + reset ETA inside `#agy-ctx-popover`)
-- Interactive Thinking Effort Slider (`#agy-effort-popover`, Claude / Codex styles) and IME-safe Smooth Caret (`.agy-smooth-caret`)
-- AGY-native pixel mascot **Astro Cat Buddy** (`#agy-astro-cat`) with 30-second idle-to-sleep zero-compute shutdown
+This environment is enhanced with the **AGY-DSH Harness (Phase 6.0 / v3.0.0)** plugin for Google Antigravity 2.0:
+- Custom `#111113` Matte Dark UI theme with subtle two-tone slate-lavender (`~6%` opacity) 26-icon cosmic doodle canvas on Home
+- Minimalist Context Window micro-strip (`#agy-dsh-pill-bar`, `#agy-mini-context-pill` `16px` circular SVG gauge, `#agy-seal-pill` 1-Click `Seal`) calibrated strictly to real per-model context limits (`1M` Gemini, `200k` Claude, `131k` GPT-OSS)
+- Hover-preview and click-to-pin `#agy-ctx-popover` with `Session` (`40px` ring, Cost v2, 5h/Weekly Quota Pool) and on-demand multi-session `View Usage` analytics
+- Unified Segmented Thinking Effort Control (`#agy-effort-popover`, zero canvas/RAF) and Lexical-accurate, IME-safe Smooth Caret (`.agy-smooth-caret`)
+- Expressive **Duo Cowork Pixel Mascots** (`#agy-mascot-duo`: `48px` `#agy-astro-cat` + `28px` `#agy-cowork-buddy`) with above-mascot `thinking` buffering, cheerful `working` play orb, curled `idle` deep sleep (`Zzz`), and 30-second zero-compute shutdown (`sleeping`, `animation: none`)
 - Native cold-boot zero-flash persistence in `resources/app.asar`
 
 ## Automatic Update Self-Healing

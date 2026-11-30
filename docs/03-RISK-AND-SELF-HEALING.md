@@ -119,12 +119,12 @@ Sebelumnya `#agy-dsh-pill-bar` disisipkan ke dalam flex baris yang sama dengan t
    - Dengan pemisahan ini, pill tidak akan pernah menabrak toolbar bawah tombol tindakan.
 2. **ResizeObserver Auto-Compact Mode:**
    - Dipasang ResizeObserver pasif pada kontainer composer dengan ambang batas `480px`.
-   - Lebar `>= 480px`: Full Mode (`● Ctx: 7.1% (74.8k/250k) · Cache: 97%`, `⚡ Seal`, dan **Astro Cat Buddy** terlihat).
-   - Lebar `< 480px`: Compact Mode (`● 7.1% (74.8k) · 97%`, `⚡`, dan **Astro Cat Buddy** auto-hide).
+   - Lebar `>= 480px`: Full Mode (`XX% · Xk / Y · ZZ%` dengan ring `16px`, tombol `Seal`, dan **Duo Cowork Pixel Mascots** `#agy-mascot-duo` terlihat).
+   - Lebar `< 480px`: Compact Mode (`XX% · Xk`, tombol `Seal`, dan `#agy-mascot-duo` auto-hide).
    - Referensi disimpan di `harness.composerResizeObserver` dan dibersihkan bersih via `disconnectAll()`.
 3. **Viewport-Boundary Clamping Popover:**
-   - Koordinat `#agy-ctx-popover` dihitung dengan boundary clamping:
-     `left = Math.max(8, Math.min(rect.left, window.innerWidth - 302))`
+   - Koordinat `#agy-ctx-popover` (`340px`) dihitung dengan boundary clamping:
+     `left = Math.max(8, Math.min(rect.left, window.innerWidth - popWidth - 8))`
      `top = Math.max(8, rect.top - popHeight - 8)`
    - Popover dijamin 100% utuh di dalam viewport meskipun kolom chat ditarik ekstrem.
 
@@ -262,3 +262,34 @@ Sebelumnya `#agy-dsh-pill-bar` disisipkan ke dalam flex baris yang sama dengan t
    - Memaksa tidur (`sleeping`) dan menghentikan seluruh timer setelah `ASTRO_CAT_SLEEP_MS = 30000` atau saat `document.hidden`.
 4. **CDP Target Filtering:**
    - Menambahkan `!String(t.url || '').startsWith('data:')` di `executeAcrossAntigravityPages` dan `cmdBenchmark`.
+
+---
+
+## SKENARIO M: Minimalist Operate UI, Real Window Basis, Extra Effort Span, & View Usage Backfill (Fase 6.0, ADR-022 / ADR-023)
+
+### Gejala:
+1. Pembagi statis `250k` menyebabkan persentase palsu `> 100%` (`165%`/`173%`) pada model `gemini-4-hydrogen` (`1M`), sementara emoji chrome (`⚠️`, `⚡`, `★`), neon glow, dan toggle `Claude`/`Codex` di `#agy-effort-popover` mengganggu kebersihan visual.
+2. Antigravity 2.0 merender sub-span `" Extra"` pada `[data-testid="model-selector-trigger"]` untuk varian `XHigh`, sehingga regex `tagEffortBadge()` sebelumnya gagal menandai badge.
+3. Rekor lama di `localStorage['agy-dsh-usage-v2']` tidak menyimpan `model` dan beberapa langkah histori `getCascadeTrajectory` memiliki `responseModel` kosong sehingga tab `View Usage` mengelompokkan sesi lama ke `Prior / Mixed`.
+
+### Solusi Permanen (ADR-022 / ADR-023):
+1. **Real Model Window Basis:** Menghapus `EFFECTIVE_COMPACT_LIMIT = 250000` dan mengkalibrasi seluruh circular gauge (`16px`/`40px`), popover, dan `#agy-context-card` langsung ke `windowSize` asli model.
+2. **Extra Effort Badge Detection & Segmented Control:** Menambahkan `Extra` / `Med` ke regex `tagEffortBadge()` dan `EFFORT_RANK`, serta mengganti dual-style `<canvas>` slider menjadi satu CSS Segmented Control (`.agy-effort-seg`).
+3. **On-Demand View Usage Model Backfill:** Memperluas `summarizeFullSteps(steps, traj)` untuk membaca `traj.generatorMetadata[].plannerConfig.modelName` saat tab `View Usage` dibuka (dibatasi `modelV3Checked`), menghasilkan breakdown model akurat tanpa beban idle.
+4. **Zero-Compute Duo Mascot Sleep:** `#agy-mascot-duo` menonaktifkan seluruh animasi CSS via `#agy-mascot-duo[data-state="sleeping"] * { animation: none !important; }` setelah 30 detik idle.
+
+---
+
+## SKENARIO N: Lexical Smooth Caret Drift & Mascot State Choreography (Fase 6.1, ADR-024)
+
+### Gejala:
+1. Smooth typing caret (`.agy-smooth-caret`) melompat ke koordinat acak saat editor Lexical (`data-lexical-editor="true"`) baru difokuskan, sesudah `Shift+Enter` (`<br>`), atau tertinggal sesudah mutasi Lexical karena pengukuran berjalan di `keydown` sebelum commit DOM, serta meninggalkan frame awal `(0, 0)` atau bayangan saat seleksi rentang / blur.
+2. Maskot `#agy-mascot-duo` terlalu kecil dan kaku (hanya geser 2px), status `thinking` jarang aktif karena mengandalkan `thinkingTokens` pada langkah selesai, dan status `idle` tidak langsung masuk pose tidur lelap sebelum cutoff 30 detik.
+
+### Solusi Permanen (ADR-024):
+1. **Lexical Post-Commit Caret Resolver (`setupSmoothCaret`):**
+   - Menyatukan pengukuran pada satu `requestAnimationFrame` terkoalesi untuk event `selectionchange`, `input`, `keydown`, `keyup`, `click`, `mouseup`, `focus`, dan `scroll`.
+   - Menambahkan resolusi eksplisit Element node `<p>`/`<br>` (`childNodes[off]` dan `prev === 'BR'`), text range sub-offset, chip inline, boundary clamping ke `editor.getBoundingClientRect()`, `applyCaretDOM()` sebelum reveal, serta sembunyi instan `data-visible="false"` (`visibility: hidden`) saat non-collapsed selection atau blur.
+2. **Expressive Multi-Part Duo Mascots & Live Thinking Detection:**
+   - Memperbesar `#agy-astro-cat` ke `48px` dan `#agy-cowork-buddy` ke `28px` dengan multi-group SVG terpisah (`.cat-head`, `.cat-tail`, `.cat-body`, `.buddy-antenna`, `.buddy-body`) dan `.mascot-stage-fx`: `thinking` menampilkan buffering spinner+3 dots, `working` memicu hops + arcing star orb, dan `idle` langsung masuk pose tidur melingkar (`data-pose="sleep"`, `.mascot-zzz-wrap`) sebelum cutoff total `animation: none !important` di `30000 ms`.
+   - Menggunakan status run langsung (`trajectorySummaries.summaries[id].status === 2`) dan fase `step.case === 'plannerResponse'` (tanpa `response`/`toolCalls`) agar state `thinking` dan `working` sinkron real-time serta tetap di-debounced via `scheduleMascotSync()` saat mutasi `vpObs`.

@@ -1,6 +1,6 @@
 # AGY-DSH Harness for Google Antigravity 2.0
 
-> Zero-bloat matte `#111113` theme engine, dynamic per-model Context/Token HUD, Est. Session Cost v2, on-demand Model Quota Pool, 1-Click `⚡ Seal`, Interactive Thinking Effort Slider, Smooth Caret, **Astro Cat Buddy** (30s idle sleep), and native cold-boot persistence for Google Antigravity 2.0.
+> Zero-bloat matte `#111113` theme engine, minimalist Operate UI (`v3.0.0`), real per-model Context/Token circular gauges, in-composer `View Usage` analytics, 1-Click `Seal`, Unified Segmented Effort Control, Smooth Caret, **Duo Cowork Pixel Mascots** (30s idle sleep), and native cold-boot persistence for Google Antigravity 2.0.
 
 ![Hero Home Screen Banner](docs/assets/01-home-cosmic-doodle.png)
 
@@ -8,42 +8,39 @@
 
 ## Overview
 
-**AGY-DSH Harness (Phase 5.0)** is an agentic engineering framework and Antigravity plugin built specifically for Google Antigravity 2.0. It transforms the default Onyx dark navy interface (`#001B4C`) into a `#111113` matte dark surface with a single-layer 26-icon pastel cosmic doodle canvas, embeds an always-visible Context Window & 1-Click `⚡ Seal` HUD dock, computes live session cost and cache savings across full trajectory histories, inspects 5h/weekly model quota pools on demand, adds an interactive Thinking Effort Slider and IME-safe Smooth Caret, features the AGY-native **Astro Cat Buddy** pixel mascot, and persists natively on cold boot inside `resources/app.asar` with zero background daemons.
+**AGY-DSH Harness (Phase 6.1)** is an agentic engineering framework and Antigravity plugin built specifically for Google Antigravity 2.0. It transforms the default Onyx dark navy interface (`#001B4C`) into a `#111113` matte dark surface with a subtle two-tone slate-lavender (`~6%` opacity) 26-icon cosmic doodle canvas, embeds a minimalist Context Window micro-strip (`16px` circular SVG gauge) and 1-Click `Seal` button, provides a hover-preview / click-to-pin popover with `Session` (`40px` ring, Cost v2, 5h/Weekly Quota) and on-demand multi-session `View Usage` analytics, offers a unified segmented Thinking Effort control and Lexical-accurate Smooth Caret, features expressive **Duo Cowork Pixel Mascots** (`48px` Astro Cat + `28px` Mini Cowork Buddy), and persists natively on cold boot inside `resources/app.asar` with zero background daemons.
 
 ---
 
 ## Feature Showcase
 
-### 1. Single-Layer Multi-Color Pastel Cosmic Doodle
+### 1. Subtle Two-Tone Slate-Lavender Cosmic Doodle (~6% Opacity)
 ![Hero Home Screen Canvas](docs/assets/01-home-cosmic-doodle.png)
-- **Home Screen Canvas Art**: Inline SVG pattern featuring 26 astronomical and engineering icons (planets, rockets, AI chips, code brackets, constellation graphs, and star fields).
-- **Catppuccin Mocha Soft Pastels**: Lavender (`#b4befe`), Peach (`#fab387`), Mint (`#a6e3a1`), Sky (`#89dceb`), Mauve (`#cba6f7`), and Soft Yellow (`#f9e2af`).
+- **Home Screen Canvas Art**: Single-layer inline SVG pattern featuring 26 astronomical and engineering icons (planets, rockets, AI chips, code brackets, constellation graphs, and star fields).
+- **Subtle Two-Tone Palette**: Muted Slate (`#94a3b8`) and Soft Lavender (`#b4befe`) at `--dsh-doodle-opacity: 0.06` for distraction-free focus on `#111113`.
 - **Hollow Elliptical Mask**: Radial cutout around the Antigravity "A" logo and greeting text (`ellipse 240px 95px at 50% 42%`).
 
-### 2. Real-Time Dynamic Context & 1-Click `⚡ Seal` HUD Dock
+### 2. Minimalist Composer Micro-Strip & 1-Click `Seal`
 ![Chat HUD Dock](docs/assets/02-chat-hud-dock.png)
-- **Dedicated Composer Status Strip**: `#agy-dsh-pill-bar` anchored directly above `.agy-composer-footer`, locked to 2 buttons:
-  1. **Mini Context Pill (`#agy-mini-context-pill`)**: Displays dynamic compaction budget usage (`Ctx: XX% (Xk/Y) · Cache: XX%`) calibrated per model (`effectiveLimit = min(250k, windowSize)`).
-  2. **1-Click `⚡ Seal` Pill (`#agy-seal-pill`)**: Instant session handoff with Draft Safety Guard (`⚠️ Input not empty` when editor is non-empty; auto-inject + auto-send when empty) and automatic alert highlight at `>= 80%`.
-- **Responsive Auto-Compact Mode**: `ResizeObserver` switches to compact labels and politely hides Astro Cat Buddy when composer width drops below `480px`.
+- **Dedicated Composer Micro-Strip**: `#agy-dsh-pill-bar` anchored directly above `.agy-composer-footer`, locked to 2 zero-emoji controls (`6px` radius):
+  1. **Context Circular Gauge (`#agy-mini-context-pill`)**: `16px` inline SVG ring + compact readout (`XX% · Xk / Y · ZZ%`) scaled strictly against real per-model capacity (`1M` Gemini, `200k` Claude, `131k` GPT-OSS, `272k` GPT-5/Codex).
+  2. **1-Click `Seal` Button (`#agy-seal-pill`)**: Clean checkpoint SVG + `Seal` (`Seal Now` at `>= 80%`) with Draft Safety Guard (`Input not empty` when editor has unsent text; auto-inject + auto-send when empty).
+- **Responsive Auto-Compact Mode**: `ResizeObserver` switches to compact labels and politely hides `#agy-mascot-duo` when composer width drops below `480px`.
 
-### 3. Interactive Context Breakdown, Cost v2 & Model Quota Pool
+### 3. Interactive Context Popover (`Session` & `View Usage`)
 ![Context Breakdown Popover](docs/assets/03-context-popover-breakdown.png)
-- Hovering `#agy-mini-context-pill` opens `#agy-ctx-popover` displaying:
-  - Model Identity, Compaction Budget (`effectiveLimit`), and Model Raw Limit (`windowSize`)
-  - Turn Input/Output, Cache Read, Cache Write, and Cache Hit Rate
-  - Base Context summary and Session Total (hydrated from full `getCascadeTrajectory` LRU cache + `localStorage['agy-dsh-usage-v2']`)
-  - **Est. Session Cost** & **Saved via Cache** (per-model pricing with separate `cacheWriteTokens` handling)
-  - **Quota (5h) & Quota (Weekly)** with reset countdown ETA via on-demand `retrieveUserQuotaSummary` (60s TTL, zero idle polling)
+- Hovering `#agy-mini-context-pill` opens a quick preview of `#agy-ctx-popover` (`340px`); clicking pins it (`data-pinned="true"`) to switch tabs or scroll; clicking outside or pressing `Esc` closes it:
+  - **Tab `Session`**: `40px` circular gauge + model identity + `used / windowSize` header, 2-column metric grid (`Turn In / Out`, `Cache Hit Rate`, `Est. Session Cost`, `Saved via Cache`), crisp single-line `Base Context` / `Session Total` rows, and `Quota (5h)` / `Quota (Weekly)` progress bars (`retrieveUserQuotaSummary`, 60s TTL on-demand).
+  - **Tab `View Usage`**: Computed on-demand from `localStorage['agy-dsh-usage-v2']` (up to 50 sessions) + `rootStore.getState().trajectorySummaries.summaries`, showing total tracked/host sessions, cumulative spend & cache savings, proportional model-family bars, and recent session rows.
 
-### 4. Interactive Thinking Effort Slider, Smooth Caret & Astro Cat Buddy
-- **Thinking Effort Slider (`#agy-effort-popover`)**: Click the effort badge (`Low`, `Medium`, `High`, `XHigh`, etc.) inside `[data-testid="model-selector-trigger"]` to switch effort presets via a lightweight **Claude** (dot-matrix) or **Codex** (gradient track) slider.
-- **Smooth Typing Caret (`.agy-smooth-caret`)**: IME-safe smooth cursor interpolation inside the composer editor that cancels its `requestAnimationFrame` loop immediately after settling.
-- **Astro Cat Buddy (`#agy-astro-cat`)**: Crisp-pixel `32x32` astronaut cat with Antigravity "A" visor badge perched on the composer card. Reacts to `idle`, `thinking`, `working`, `happy`, `error`, and enters `sleeping` after **30 seconds** of inactivity (halting all timers for 0% idle compute).
+### 4. Unified Segmented Effort Control, Smooth Caret & Duo Cowork Mascots
+- **Thinking Effort Control (`#agy-effort-popover`)**: Click the host-integrated effort badge (`Low`, `Medium`, `High`, `Extra`/`XHigh`, etc.) inside `[data-testid="model-selector-trigger"]` to switch presets via a single clean CSS segmented control (`150ms` sliding indicator + 1-line descriptor, zero `<canvas>` or RAF).
+- **Smooth Typing Caret (`.agy-smooth-caret`)**: Lexical-aware, IME-safe smooth cursor interpolation across text nodes, `<br>` newlines, inline chips, arrows, and scroll bounds (`selectionchange` + coalesced post-commit `requestAnimationFrame`), with instant pre-paint snap and instant hide on non-collapsed selection or blur.
+- **Duo Cowork Pixel Mascots (`#agy-mascot-duo`)**: `48px` `#agy-astro-cat` + `28px` `#agy-cowork-buddy` crisp-pixel SVGs perched on `.surface-composer-card` with distinct state choreography: above-mascot buffering spinner+dots when `thinking`, playful squash-and-stretch hops + arcing star orb when `working`, curled deep sleep with slow breathing and drifting `Zzz` bubbles when `idle`, click/completion celebration (`happy`), alert shake (`error`), and total zero-compute shutdown (`animation: none`) after **30 seconds** idle (`sleeping`).
 
 ### 5. Responsive Turn Token Metrics & Code Block Tools
 ![Turn Token Counter](docs/assets/06-turn-token-counter.png)
-- Injects live token consumption stats (`in · out (think) · cache`) into `[data-testid="cascade-system-message-toolbar"]`.
+- Injects clean tabular token consumption stats (`in · out (think) · cache` in full mode; `Xk↓ Yk↑ Z%` in compact mode) into `[data-testid="cascade-system-message-toolbar"]`.
 - Adds Line Wrap and Line Numbers toggles (`.agy-code-tool`) to code blocks, persisted in cookie `agy-code`.
 
 ---
@@ -91,7 +88,7 @@ node scripts/cdp-injector.mjs self-heal
 |---|---|
 | `node scripts/cdp-injector.mjs self-heal` | Single-door recovery: live injection, backup sync, and native ASAR repack |
 | `node scripts/cdp-injector.mjs apply` | Inject theme and HUD into all running non-data Antigravity windows |
-| `node scripts/cdp-injector.mjs status` | Inspect injection status, model limits, Astro Cat state, and active windows |
+| `node scripts/cdp-injector.mjs status` | Inspect injection status, real model window, Duo Mascot state, and active windows |
 | `node scripts/cdp-injector.mjs benchmark` | Measure payload size, renderer JS heap, DOM node count, and tick timing |
 | `node scripts/cdp-injector.mjs install-native` | Install permanent zero-daemon cold-boot loader in `app.asar` |
 | `node scripts/cdp-injector.mjs uninstall-native` | Restore stock `app.asar` from automatic backup |
@@ -105,14 +102,14 @@ node scripts/cdp-injector.mjs self-heal
 agy-dsh-harness/
 ├── .handoff/
 │   ├── STATE.md                  # Persistent session state and progress tracking
-│   └── DECISIONS.md              # Architecture decisions (ADR-001 to ADR-021) & failure logs
+│   └── DECISIONS.md              # Architecture decisions (ADR-001 to ADR-024) & failure logs
 ├── dist/
-│   ├── custom-theme.css          # Matte theme, pastel cosmic doodle, effort slider & Astro Cat CSS
-│   └── hud-overlay.js            # Client runtime v2.0.0 (HUD, Cost v2, Quota, Effort, Caret, Astro Cat)
+│   ├── custom-theme.css          # Matte theme, subtle two-tone doodle, gauges, effort & duo mascot CSS
+│   └── hud-overlay.js            # Client runtime v3.0.0 (Real limits, View Usage, Segmented Effort, Duo Mascots)
 ├── docs/
-│   ├── assets/                   # Showcase screenshots
+│   ├── assets/                   # Reference screenshots
 │   ├── 01-ARCHITECTURE-SPEC.md   # Technical specification & zero-idle compute budget
-│   ├── 02-FEATURE-MAP-ROADMAP.md # Feature matrix and milestones (Phase 1.0 - 5.0)
+│   ├── 02-FEATURE-MAP-ROADMAP.md # Feature matrix and milestones (Phase 1.0 - 6.0)
 │   ├── 03-RISK-AND-SELF-HEALING.md # Recovery protocols and diagnostic SOPs
 │   └── 04-DOM-AND-PORT-REGISTRY.md # DOM selectors, ports, and performance invariants
 ├── logs/

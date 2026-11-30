@@ -1,6 +1,6 @@
 # 04 - DOM Selectors, CSS Variables & Port Registry
 
-*Status Terakhir: Antigravity 2.0 (Design System: Onyx) - Diperbarui Phase 5.0 (2026-11-26)*
+*Status Terakhir: Antigravity 2.0 (Design System: Onyx) - Diperbarui Phase 6.0 (2026-11-26)*
 
 ## 1. Lokasi `DevToolsActivePort` (Multi-Platform)
 - **Windows Primary Path:** `%APPDATA%\Antigravity\DevToolsActivePort`
@@ -46,45 +46,48 @@
 
 ---
 
-## 3. Mount Points & Telemetry Engine (`dist/hud-overlay.js` v2.0.0)
+## 3. Mount Points & Telemetry Engine (`dist/hud-overlay.js` v3.0.0)
 
 ### 3.1 React Fiber & Store Hooks (`ensureHostHooks`)
 - **Viewport Slice Traversal:** Dari `[data-testid="autoscroll-viewport"]` naik hingga 40 fiber mencari `memoizedProps.trajectorySlice`.
 - **Single Capped Root DFS (30,000 node max):** Dari `#root` (`__reactContainer$`) untuk menangkap:
   - `harness.agentService`: `getTokenBase`, `getCascadeTrajectory`, `retrieveUserQuotaSummary`.
-  - `harness.rootStore`: store dengan `userStatus` (`cascadeModelConfigData.clientModelConfigs`).
-- **Dynamic Context Window & Ceiling:**
+  - `harness.rootStore`: store dengan `userStatus` (`cascadeModelConfigData.clientModelConfigs`) dan `trajectorySummaries.summaries`.
+- **Real Per-Model Context Window (`resolveModelLimits`):**
   - Urutan resolusi `windowSize`: `slice.contextWindowUsage.maxContextTokens` -> `contextWindowMetadata.maxContextTokens` / `modelInfo.maxTokens` -> `clientModelConfigs` -> unanchored regex (`/gpt-oss/i` `131072`, `/claude/i` `200000`, `/gpt-5|codex/i` `272000`, `/gemini/i` `1048576`).
-  - `effectiveLimit = windowSize <= 250000 ? windowSize : 250000`.
-- **Session Accumulation & Cost v2:**
+  - Seluruh persentase dan gauge memakai kapasitas asli model (`effectiveLimit = windowSize`, tanpa pembagi statis `250000`).
+- **Session Accumulation, Cost v2 & Model Backfill:**
   - ID Sesi: `slice.conversationId || slice.cascadeId || slice.trajectoryId`.
-  - Full-History Hydration: `svc.getCascadeTrajectory({ cascadeId })` dengan *in-memory LRU cache* (maks 15 sesi).
-  - Persistensi: `localStorage['agy-dsh-usage-v2']` (maks 20 sesi, migrasi sekali dari cookie `agy-usage`).
+  - Full-History Hydration: `svc.getCascadeTrajectory({ cascadeId })` dengan *in-memory LRU cache* (maks 15 sesi), mengekstrak `responseModel` serta `traj.generatorMetadata[].plannerConfig.modelName`.
+  - Persistensi: `localStorage['agy-dsh-usage-v2']` (maks 50 sesi, menyimpan `model` & `updatedAt`, migrasi sekali dari cookie `agy-usage`).
   - Tarif eksplisit memisahkan `inputTokens`, `outputTokens`, `cacheReadTokens`, dan `cacheWriteTokens`.
 
-### 3.2 Dedicated Composer Status Strip (`#agy-dsh-pill-bar`) & Hover Popover (`#agy-ctx-popover`)
+### 3.2 Dedicated Composer Micro-Strip (`#agy-dsh-pill-bar`) & Dual-Tab Popover (`#agy-ctx-popover`)
 - **Mount Method:** `container.insertBefore(pillBarEl, footer || trigger)` di atas `.agy-composer-footer`.
-- **Locked 2-Pill Structure:**
-  1. `#agy-mini-context-pill`: Full (`>= 480px`) `Ctx: XX% (Xk/Y) · Cache: ZZ%`; Compact (`< 480px`) `XX% (Xk) · ZZ%`.
-  2. `#agy-seal-pill`: Full `⚡ Seal` (atau `⚡ Seal Now` bila ratio >= `0.80`); Compact `⚡` / `⚡!`.
+- **Locked 2-Control Structure (`6px` radius, zero emoji):**
+  1. `#agy-mini-context-pill`: `16px` circular SVG gauge (`.agy-ring-svg`) + Full (`>= 480px`) `XX% · Xk / Y · ZZ%`; Compact (`< 480px`) `XX% · Xk`. Hover memicu preview, klik mem-pin popover (`data-pinned="true"`).
+  2. `#agy-seal-pill`: Checkpoint SVG `12px` + Full `Seal` (atau `Seal Now` bila ratio >= `0.80`); Compact `Seal` / `Seal!`.
 - **Auto-Compact Engine:** `ResizeObserver` pada parent container dengan ambang batas `480px`.
-- **Isolated Hover Popover (`#agy-ctx-popover`):**
-  - Terpasang di `document.body` (`position: fixed`, viewport-clamped).
-  - Menampilkan Model, Compaction Budget, Model Raw Limit, Turn Input/Output, Cache Read/Write/Hit Rate, Base Context, Session Total, `Est. Session Cost` (`.pop-cost`), `Saved via Cache` (`.pop-saved`), dan `Quota (5h)` / `Quota (Weekly)` (`.pop-quota-5h`, `.pop-quota-wk`, TTL `60s` on-demand).
+- **Isolated Hover/Pinned Popover (`#agy-ctx-popover`, `340px`):**
+  - Terpasang di `document.body` (`position: fixed`, viewport-clamped, tertutup oleh klik luar atau `Esc`).
+  - **Tab `Session` (`[data-pop-tab="session"]`):** `40px` ring gauge + model display name, grid metrik 2-kolom (`Turn In / Out`, `Cache Hit Rate`, `Est. Session Cost`, `Saved via Cache`), baris `Model Window`, `Cache R / W`, `Base Context`, `Session Total`, serta bar `Quota (5h)` & `Quota (Weekly)` (`TTL 60s` on-demand).
+  - **Tab `View Usage` (`[data-pop-tab="usage"]`):** Dihitung on-demand dari `localStorage['agy-dsh-usage-v2']` + `trajectorySummaries.summaries`, menampilkan total sesi, total biaya/hemat, bar breakdown per keluarga model (`.agy-model-bars`), dan daftar sesi terbaru (`.agy-usage-list`).
 
 ### 3.3 Overview Panel Card, Turn Counter & Code Block Tools
-- **Overview Context Card:** `#agy-context-card` (Shadow DOM `open`) pada `[data-testid="overview-panel"] > .overflow-y-auto`.
-- **Turn Token Counter:** `.agy-turn-tokens` di `[data-testid="cascade-system-message-toolbar"] > div > div.ml-auto` (mendukung `thinkingOutputTokens` dan mode compact `< 480px`).
+- **Overview Context Card:** `#agy-context-card` (Shadow DOM `open`) pada `[data-testid="overview-panel"] > .overflow-y-auto`, terkalibrasi penuh ke `windowSize` asli.
+- **Turn Token Counter:** `.agy-turn-tokens` di `[data-testid="cascade-system-message-toolbar"] > div > div.ml-auto` (format compact bersih `Xk↓ Yk↑ Z%` tanpa emoji).
 - **Code Block Tools:** `.agy-code-tool[data-tool="wrap|lines"]` sebelum `button[aria-label="Copy code"]`, tersimpan di cookie `agy-code`.
 
-### 3.4 Hybrid Interactive Modules (Phase 5.0)
-- **Thinking Effort Slider:**
-  - Badge tag `.agy-effort-badge` pada sub-span effort di `[data-testid="model-selector-trigger"]`.
-  - Capture-phase click membuka `#agy-effort-popover` pada `document.body`; membaca `modelOptions` dan `setSelectedModel` dari Fiber trigger; gaya `claude` / `chatgpt` tersimpan di `localStorage['agy-dsh-prefs']`.
+### 3.4 Interactive Modules (Phase 6.0)
+- **Unified Segmented Effort Control:**
+  - Badge tag `.agy-effort-badge` pada sub-span effort di `[data-testid="model-selector-trigger"]` (mencocokkan `Minimal|Low|Medium|Med|High|XHigh|Extra|Max|Thinking`).
+  - Capture-phase click membuka `#agy-effort-popover` (`300px`) pada `document.body`; merender `.agy-effort-seg` dengan indikator geser CSS `150ms` dan deskripsi 1-baris, terikat ke `modelOptions` / `setSelectedModel` via Fiber (nol `<canvas>`, nol RAF, nol toggle `Claude`/`Codex`).
 - **Smooth Typing Caret:**
-  - `.agy-smooth-caret` pada `document.body` (`transform: translate3d`, IME-safe, RAF berhenti otomatis saat settled).
-- **Astro Cat Buddy:**
-  - `#agy-astro-cat` pada `.surface-composer-card` (`top: -30px; right: 12px;`), crisp `32x32` inline SVG, 6 state (`idle`, `thinking`, `working`, `happy`, `error`, `sleeping`), tidur dan berhenti total setelah `30000 ms` idle (`ASTRO_CAT_SLEEP_MS = 30000`), serta auto-hide saat `< 480px` atau ada popup visible.
+  - `.agy-smooth-caret` pada `document.body` (`transform: translate3d`, IME-safe) menggunakan coalesced post-commit RAF pada event `selectionchange`, `input`, `keydown`, `keyup`, `click`, `mouseup`, `focus`, dan `scroll`.
+  - Resolusi koordinat mendukung Lexical Text node, `<br>`/Element node (`<p><br></p>`, `Shift+Enter`), inline chip, serta boundary clamp terhadap `editor.getBoundingClientRect()`. Pre-paint snap saat muncul pertama dan `data-visible="false"` instan (`visibility: hidden`) saat blur atau seleksi rentang.
+- **Duo Cowork Pixel Mascots (`#agy-mascot-duo`):**
+  - Terpasang di `.surface-composer-card` (`top: -46px; right: 14px; gap: 6px;`), berisi `#agy-astro-cat` (`48x48` pixel SVG) dan `#agy-cowork-buddy` (`28x28` pixel SVG) beserta `.mascot-stage-fx`.
+  - 6 state (`thinking` buffering spinner+dots + deteksi `plannerResponse` sebelum response/toolCalls, `working` hops + `.mascot-play-orb` arc via `trajectorySummaries.summaries[id].status === 2`, `idle` pose tidur melingkar `data-pose="sleep"` + `.mascot-zzz-wrap`, `happy` bounce + sparkles, `error` alert `!`, `sleeping` cutoff `animation: none !important` setelah `ASTRO_CAT_SLEEP_MS = 30000` atau `document.hidden`), plus auto-hide `< 480px` atau saat ada popup.
 
 ---
 
@@ -97,8 +100,9 @@
 
 ---
 
-## 5. Phase 5.0 Performance & Process Invariants
+## 5. Phase 6.0 Performance & Process Invariants
 - **Idle Tick Budget:** Interval `5000ms` dengan cooldown `500ms` dan fingerprint early-exit (`< 1ms` saat idle).
 - **MutationObserver Filter:** Semua mutasi `[data-dsh-injected="true"]` dan `id.startsWith('agy-')` diabaikan; referensi tunggal `harness.vpObserver` & `harness.rootObserver` mencegah akumulasi observer saat pindah chat.
-- **Astro Cat Idle Cutoff:** `30000ms` inactivity atau `document.hidden` menghentikan seluruh timer/animasi.
+- **Duo Mascots Idle Cutoff:** `30000ms` inactivity atau `document.hidden` menghentikan seluruh timer dan menonaktifkan animasi CSS (`animation: none !important`).
+- **Home Doodle Subtlety:** `--dsh-doodle-opacity: 0.06` dengan dua nada `#94a3b8` / `#b4befe` pada `.agy-home::before`.
 - **Plugin MCP Servers:** 0 daemon di `plugin.json`.

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AGY-DSH Harness: Zero-Bloat Matte Theme (v1.1)
+   AGY-DSH Harness: Zero-Bloat Matte Theme (v3.0 - Phase 6.0 Minimalist)
    Designed for Antigravity 2.0 (Design System: Onyx)
    Zero backdrop blur, zero heavy shadows, high readability, sub-millisecond paint.
    ========================================================================== */
@@ -41,9 +41,9 @@ body.theme-dark[data-agy-theme="dsh-matte"][data-newux-theme="onyx"] {
 
   --foreground: #dcdcde !important;
 
-  /* Accent: Soft Pastel Peach (Default) & Live Creator Variable */
+  /* Accent: Soft Pastel Peach (Default) & Subtle Doodle Opacity */
   --dsh-accent: #fab387;
-  --dsh-doodle-opacity: 0.12;
+  --dsh-doodle-opacity: 0.06;
 
   --primary: var(--dsh-accent, #fab387) !important;
   --primary-foreground: #111113 !important;
@@ -231,17 +231,17 @@ body[data-agy-home-glow] .agy-sheet:has(.agy-home)::after,
   display: none !important;
 }
 
-/* Single-Layer Crisp Multi-Color Soft Pastel Cosmic Doodle Canvas on Home */
+/* Single-Layer Subtle Two-Tone Slate-Lavender Cosmic Doodle Canvas on Home (~6%) */
 .agy-home::before {
   content: "" !important;
   position: absolute !important;
   inset: 0 !important;
   pointer-events: none !important;
   z-index: 1 !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='380' height='380' viewBox='0 0 380 380' fill='none' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3C!-- 1. Ringed Planet (Lavender) --%3E%3Cg transform='translate(55, 55) rotate(-18) scale(0.95)' stroke='%23b4befe'%3E%3Ccircle cx='0' cy='0' r='14'/%3E%3Cellipse cx='0' cy='0' rx='25' ry='6' transform='rotate(-20)'/%3E%3C/g%3E%3C!-- 2. Rocket (Peach) --%3E%3Cg transform='translate(170, 48) rotate(38) scale(0.85)' stroke='%23fab387'%3E%3Cpath d='M0 -16 C5 -10 6 6 4 14 L-4 14 C-6 6 -5 -10 0 -16 Z'/%3E%3Cpath d='M-4 8 L-10 16 L-4 14 M4 8 L10 16 L4 14'/%3E%3Ccircle cx='0' cy='-2' r='3'/%3E%3Cpath d='M-2 16 L0 22 L2 16'/%3E%3C/g%3E%3C!-- 3. Satellite (Sky) --%3E%3Cg transform='translate(295, 50) rotate(-22) scale(0.8)' stroke='%2389dceb'%3E%3Crect x='-8' y='-6' width='16' height='12' rx='2'/%3E%3Cline x1='-20' y1='0' x2='-8' y2='0'/%3E%3Cline x1='8' y1='0' x2='20' y2='0'/%3E%3Crect x='-26' y='-5' width='6' height='10' rx='1'/%3E%3Crect x='20' y='-5' width='6' height='10' rx='1'/%3E%3Cline x1='0' y1='-6' x2='0' y2='-14'/%3E%3Ccircle cx='0' cy='-14' r='2' fill='%2389dceb'/%3E%3C/g%3E%3C!-- 4. Lambda Symbol (Mauve) --%3E%3Cg transform='translate(115, 75) rotate(-15) scale(0.85)' stroke='%23cba6f7'%3E%3Cpath d='M-8 12 L4 -12 M-1 1 L-10 -7'/%3E%3C/g%3E%3C!-- 5. Sigma Symbol (Mauve) --%3E%3Cg transform='translate(235, 75) rotate(10) scale(0.8)' stroke='%23cba6f7'%3E%3Cpath d='M8 -10 L-6 -10 L2 0 L-6 10 L8 10'/%3E%3C/g%3E%3C!-- 6. Crescent Moon (Soft Yellow) --%3E%3Cg transform='translate(345, 80) rotate(-20) scale(0.8)' stroke='%23f9e2af'%3E%3Cpath d='M0 -12 C7 -12 12 -7 12 0 C12 7 7 12 0 12 C4 8 5 -2 0 -12 Z'/%3E%3C/g%3E%3C!-- 7. Comet (Lavender) --%3E%3Cg transform='translate(40, 115) rotate(-35) scale(0.8)' stroke='%23b4befe'%3E%3Ccircle cx='0' cy='0' r='5' fill='%23b4befe'/%3E%3Cline x1='0' y1='0' x2='24' y2='-4'/%3E%3Cline x1='0' y1='2' x2='20' y2='4'/%3E%3Cline x1='0' y1='-2' x2='16' y2='-8'/%3E%3C/g%3E%3C!-- 8. Atom Orbit (Sky) --%3E%3Cg transform='translate(60, 185) rotate(25) scale(0.9)' stroke='%2389dceb'%3E%3Ccircle cx='0' cy='0' r='3.5' fill='%2389dceb'/%3E%3Cellipse cx='0' cy='0' rx='18' ry='6' transform='rotate(0)'/%3E%3Cellipse cx='0' cy='0' rx='18' ry='6' transform='rotate(60)'/%3E%3Cellipse cx='0' cy='0' rx='18' ry='6' transform='rotate(120)'/%3E%3C/g%3E%3C!-- 9. Sparkle 4-point Star Large (Peach) --%3E%3Cg transform='translate(130, 25) scale(1.1)' stroke='%23fab387'%3E%3Cpath d='M0 -12 C0 -3 3 0 12 0 C3 0 0 3 0 12 C0 3 -3 0 -12 0 C-3 0 0 -3 0 -12 Z'/%3E%3C/g%3E%3C!-- 10. AI Chip (Mint) --%3E%3Cg transform='translate(330, 150) rotate(-10) scale(0.85)' stroke='%23a6e3a1'%3E%3Crect x='-11' y='-11' width='22' height='22' rx='3'/%3E%3Crect x='-6' y='-6' width='12' height='12' rx='1'/%3E%3Cline x1='-16' y1='-5' x2='-11' y2='-5'/%3E%3Cline x1='-16' y1='5' x2='-11' y2='5'/%3E%3Cline x1='11' y1='-5' x2='16' y2='-5'/%3E%3Cline x1='11' y1='5' x2='16' y2='5'/%3E%3Cline x1='-5' y1='-16' x2='-5' y2='-11'/%3E%3Cline x1='5' y1='-16' x2='5' y2='-11'/%3E%3Cline x1='-5' y1='11' x2='-5' y2='16'/%3E%3Cline x1='5' y1='11' x2='5' y2='16'/%3E%3C/g%3E%3C!-- 11. Code Brackets (Mint) --%3E%3Cg transform='translate(50, 260) rotate(-12) scale(0.9)' stroke='%23a6e3a1'%3E%3Cpath d='M-10 -7 L-16 0 L-10 7'/%3E%3Cpath d='M10 -7 L16 0 L10 7'/%3E%3Cline x1='3' y1='-8' x2='-3' y2='8'/%3E%3C/g%3E%3C!-- 12. Curly Braces (Mint) --%3E%3Cg transform='translate(325, 235) rotate(15) scale(0.85)' stroke='%23a6e3a1'%3E%3Cpath d='M-6 -10 C-3 -10 -2 -8 -2 -4 C-2 -1 0 0 3 0 C0 0 -2 1 -2 4 C-2 8 -3 10 -6 10'/%3E%3Cpath d='M6 -10 C3 -10 2 -8 2 -4 C2 -1 0 0 -3 0 C0 0 2 1 2 4 C2 8 3 10 6 10'/%3E%3C/g%3E%3C!-- 13. Terminal Prompt (Mint) --%3E%3Cg transform='translate(175, 230) rotate(-6) scale(0.85)' stroke='%23a6e3a1'%3E%3Cpath d='M-10 -6 L-4 0 L-10 6'/%3E%3Cline x1='-1' y1='6' x2='8' y2='6'/%3E%3C/g%3E%3C!-- 14. 3D Wireframe Cube (Soft Yellow) --%3E%3Cg transform='translate(75, 330) rotate(-14) scale(0.9)' stroke='%23f9e2af'%3E%3Cpath d='M0 -14 L12 -7 L12 7 L0 14 L-12 7 L-12 -7 Z'/%3E%3Cline x1='0' y1='0' x2='0' y2='14'/%3E%3Cline x1='0' y1='0' x2='12' y2='-7'/%3E%3Cline x1='0' y1='0' x2='-12' y2='-7'/%3E%3C/g%3E%3C!-- 15. Gear (Soft Yellow) --%3E%3Cg transform='translate(305, 320) rotate(32) scale(0.9)' stroke='%23f9e2af'%3E%3Ccircle cx='0' cy='0' r='7'/%3E%3Ccircle cx='0' cy='0' r='3.5'/%3E%3Cpath d='M-2 -11 L2 -11 L1 -7 L-1 -7 Z'/%3E%3Cpath d='M-2 11 L2 11 L1 7 L-1 7 Z'/%3E%3Cpath d='M-11 -2 L-11 2 L-7 1 L-7 -1 Z'/%3E%3Cpath d='M11 -2 L11 2 L7 1 L7 -1 Z'/%3E%3C/g%3E%3C!-- 16. Radio / Signal Waves (Sky) --%3E%3Cg transform='translate(185, 325) rotate(-12) scale(0.9)' stroke='%2389dceb'%3E%3Ccircle cx='0' cy='6' r='2' fill='%2389dceb'/%3E%3Cpath d='M-7 2 C-4 -1 4 -1 7 2'/%3E%3Cpath d='M-12 -3 C-7 -7 7 -7 12 -3'/%3E%3C/g%3E%3C!-- 17. Neural Network (Pink) --%3E%3Cg transform='translate(250, 175) rotate(20) scale(0.8)' stroke='%23f5c2e7'%3E%3Ccircle cx='-12' cy='-8' r='3' fill='%23f5c2e7'/%3E%3Ccircle cx='-12' cy='8' r='3' fill='%23f5c2e7'/%3E%3Ccircle cx='12' cy='0' r='3' fill='%23f5c2e7'/%3E%3Cline x1='-12' y1='-8' x2='12' y2='0'/%3E%3Cline x1='-12' y1='8' x2='12' y2='0'/%3E%3C/g%3E%3C!-- 18. Sparkle 4-point Star Medium (Peach) --%3E%3Cg transform='translate(355, 30) scale(0.75)' stroke='%23fab387'%3E%3Cpath d='M0 -9 C0 -2 2 0 9 0 C2 0 0 2 0 9 C0 2 -2 0 -9 0 C-2 0 0 -2 0 -9 Z'/%3E%3C/g%3E%3C!-- 19. Sparkle 4-point Star Small (Peach) --%3E%3Cg transform='translate(125, 140) scale(0.65)' stroke='%23fab387'%3E%3Cpath d='M0 -8 C0 -2 2 0 8 0 C2 0 0 2 0 8 C0 2 -2 0 -8 0 C-2 0 0 -2 0 -8 Z'/%3E%3C/g%3E%3C!-- 20. Diamond Constellation (Pink) --%3E%3Cg transform='translate(230, 260) rotate(28) scale(0.75)' stroke='%23f5c2e7'%3E%3Ccircle cx='-10' cy='0' r='2' fill='%23f5c2e7'/%3E%3Ccircle cx='0' cy='-12' r='2' fill='%23f5c2e7'/%3E%3Ccircle cx='10' cy='0' r='2' fill='%23f5c2e7'/%3E%3Ccircle cx='0' cy='12' r='2' fill='%23f5c2e7'/%3E%3Cline x1='-10' y1='0' x2='0' y2='-12'/%3E%3Cline x1='0' y1='-12' x2='10' y2='0'/%3E%3Cline x1='10' y1='0' x2='0' y2='12'/%3E%3Cline x1='0' y1='12' x2='-10' y2='0'/%3E%3C/g%3E%3C!-- 21. Hexagon Node (Mauve) --%3E%3Cg transform='translate(120, 275) rotate(-18) scale(0.75)' stroke='%23cba6f7'%3E%3Cpolygon points='0,-10 9,-5 9,5 0,10 -9,5 -9,-5'/%3E%3Ccircle cx='0' cy='0' r='2' fill='%23cba6f7'/%3E%3C/g%3E%3C!-- 22. Infinity Symbol (Mauve) --%3E%3Cg transform='translate(340, 335) rotate(12) scale(0.75)' stroke='%23cba6f7'%3E%3Cpath d='M-8 0 C-8 -4 -4 -4 0 0 C4 4 8 4 8 0 C8 -4 4 -4 0 0 C-4 4 -8 4 -8 0 Z'/%3E%3C/g%3E%3C!-- 23. Database Cylinders (Sky) --%3E%3Cg transform='translate(35, 360) rotate(5) scale(0.7)' stroke='%2389dceb'%3E%3Cellipse cx='0' cy='-6' rx='9' ry='3'/%3E%3Cpath d='M-9 -6 L-9 6 C-9 8 9 8 9 6 L9 -6'/%3E%3Cpath d='M-9 0 C-9 2 9 2 9 0'/%3E%3C/g%3E%3C!-- 24. Binary Bits 0 1 (Mint) --%3E%3Cg transform='translate(225, 28) rotate(-4) scale(0.7)' stroke='%23a6e3a1'%3E%3Cellipse cx='-8' cy='0' rx='3' ry='5'/%3E%3Cline x1='4' y1='-5' x2='4' y2='5'/%3E%3Cellipse cx='14' cy='0' rx='3' ry='5'/%3E%3C/g%3E%3C!-- 25. Compass / Asterisk (Lavender) --%3E%3Cg transform='translate(130, 200) rotate(35) scale(0.65)' stroke='%23b4befe'%3E%3Cline x1='0' y1='-9' x2='0' y2='9'/%3E%3Cline x1='-9' y1='0' x2='9' y2='0'/%3E%3Cline x1='-6' y1='-6' x2='6' y2='6'/%3E%3Cline x1='-6' y1='6' x2='6' y2='-6'/%3E%3C/g%3E%3C!-- 26. Star Dots Field (Multi-Pastel) --%3E%3Ccircle cx='20' cy='40' r='1.2' fill='%23b4befe'/%3E%3Ccircle cx='95' cy='120' r='1.4' fill='%23fab387'/%3E%3Ccircle cx='185' cy='105' r='1' fill='%23f9e2af'/%3E%3Ccircle cx='270' cy='115' r='1.2' fill='%23a6e3a1'/%3E%3Ccircle cx='360' cy='195' r='1.5' fill='%2389dceb'/%3E%3Ccircle cx='210' cy='180' r='1' fill='%23cba6f7'/%3E%3Ccircle cx='25' cy='220' r='1.4' fill='%23f5c2e7'/%3E%3Ccircle cx='160' cy='270' r='1.2' fill='%23f9e2af'/%3E%3Ccircle cx='275' cy='225' r='1.3' fill='%23b4befe'/%3E%3Ccircle cx='365' cy='280' r='1' fill='%23fab387'/%3E%3Ccircle cx='20' cy='310' r='1.3' fill='%23a6e3a1'/%3E%3Ccircle cx='135' cy='350' r='1.2' fill='%2389dceb'/%3E%3Ccircle cx='245' cy='340' r='1.5' fill='%23f5c2e7'/%3E%3Ccircle cx='360' cy='370' r='1.2' fill='%23f9e2af'/%3E%3C/svg%3E") !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='380' height='380' viewBox='0 0 380 380' fill='none' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3C!-- 1. Ringed Planet (Lavender) --%3E%3Cg transform='translate(55, 55) rotate(-18) scale(0.95)' stroke='%23b4befe'%3E%3Ccircle cx='0' cy='0' r='14'/%3E%3Cellipse cx='0' cy='0' rx='25' ry='6' transform='rotate(-20)'/%3E%3C/g%3E%3C!-- 2. Rocket (Slate) --%3E%3Cg transform='translate(170, 48) rotate(38) scale(0.85)' stroke='%2394a3b8'%3E%3Cpath d='M0 -16 C5 -10 6 6 4 14 L-4 14 C-6 6 -5 -10 0 -16 Z'/%3E%3Cpath d='M-4 8 L-10 16 L-4 14 M4 8 L10 16 L4 14'/%3E%3Ccircle cx='0' cy='-2' r='3'/%3E%3Cpath d='M-2 16 L0 22 L2 16'/%3E%3C/g%3E%3C!-- 3. Satellite (Slate) --%3E%3Cg transform='translate(295, 50) rotate(-22) scale(0.8)' stroke='%2394a3b8'%3E%3Crect x='-8' y='-6' width='16' height='12' rx='2'/%3E%3Cline x1='-20' y1='0' x2='-8' y2='0'/%3E%3Cline x1='8' y1='0' x2='20' y2='0'/%3E%3Crect x='-26' y='-5' width='6' height='10' rx='1'/%3E%3Crect x='20' y='-5' width='6' height='10' rx='1'/%3E%3Cline x1='0' y1='-6' x2='0' y2='-14'/%3E%3Ccircle cx='0' cy='-14' r='2' fill='%2394a3b8'/%3E%3C/g%3E%3C!-- 4. Lambda Symbol (Lavender) --%3E%3Cg transform='translate(115, 75) rotate(-15) scale(0.85)' stroke='%23b4befe'%3E%3Cpath d='M-8 12 L4 -12 M-1 1 L-10 -7'/%3E%3C/g%3E%3C!-- 5. Sigma Symbol (Slate) --%3E%3Cg transform='translate(235, 75) rotate(10) scale(0.8)' stroke='%2394a3b8'%3E%3Cpath d='M8 -10 L-6 -10 L2 0 L-6 10 L8 10'/%3E%3C/g%3E%3C!-- 6. Crescent Moon (Lavender) --%3E%3Cg transform='translate(345, 80) rotate(-20) scale(0.8)' stroke='%23b4befe'%3E%3Cpath d='M0 -12 C7 -12 12 -7 12 0 C12 7 7 12 0 12 C4 8 5 -2 0 -12 Z'/%3E%3C/g%3E%3C!-- 7. Comet (Slate) --%3E%3Cg transform='translate(40, 115) rotate(-35) scale(0.8)' stroke='%2394a3b8'%3E%3Ccircle cx='0' cy='0' r='5' fill='%2394a3b8'/%3E%3Cline x1='0' y1='0' x2='24' y2='-4'/%3E%3Cline x1='0' y1='2' x2='20' y2='4'/%3E%3Cline x1='0' y1='-2' x2='16' y2='-8'/%3E%3C/g%3E%3C!-- 8. Atom Orbit (Lavender) --%3E%3Cg transform='translate(60, 185) rotate(25) scale(0.9)' stroke='%23b4befe'%3E%3Ccircle cx='0' cy='0' r='3.5' fill='%23b4befe'/%3E%3Cellipse cx='0' cy='0' rx='18' ry='6' transform='rotate(0)'/%3E%3Cellipse cx='0' cy='0' rx='18' ry='6' transform='rotate(60)'/%3E%3Cellipse cx='0' cy='0' rx='18' ry='6' transform='rotate(120)'/%3E%3C/g%3E%3C!-- 9. Sparkle 4-point Star Large (Lavender) --%3E%3Cg transform='translate(130, 25) scale(1.1)' stroke='%23b4befe'%3E%3Cpath d='M0 -12 C0 -3 3 0 12 0 C3 0 0 3 0 12 C0 3 -3 0 -12 0 C-3 0 0 -3 0 -12 Z'/%3E%3C/g%3E%3C!-- 10. AI Chip (Slate) --%3E%3Cg transform='translate(330, 150) rotate(-10) scale(0.85)' stroke='%2394a3b8'%3E%3Crect x='-11' y='-11' width='22' height='22' rx='3'/%3E%3Crect x='-6' y='-6' width='12' height='12' rx='1'/%3E%3Cline x1='-16' y1='-5' x2='-11' y2='-5'/%3E%3Cline x1='-16' y1='5' x2='-11' y2='5'/%3E%3Cline x1='11' y1='-5' x2='16' y2='-5'/%3E%3Cline x1='11' y1='5' x2='16' y2='5'/%3E%3Cline x1='-5' y1='-16' x2='-5' y2='-11'/%3E%3Cline x1='5' y1='-16' x2='5' y2='-11'/%3E%3Cline x1='-5' y1='11' x2='-5' y2='16'/%3E%3Cline x1='5' y1='11' x2='5' y2='16'/%3E%3C/g%3E%3C!-- 11. Code Brackets (Slate) --%3E%3Cg transform='translate(50, 260) rotate(-12) scale(0.9)' stroke='%2394a3b8'%3E%3Cpath d='M-10 -7 L-16 0 L-10 7'/%3E%3Cpath d='M10 -7 L16 0 L10 7'/%3E%3Cline x1='3' y1='-8' x2='-3' y2='8'/%3E%3C/g%3E%3C!-- 12. Curly Braces (Lavender) --%3E%3Cg transform='translate(325, 235) rotate(15) scale(0.85)' stroke='%23b4befe'%3E%3Cpath d='M-6 -10 C-3 -10 -2 -8 -2 -4 C-2 -1 0 0 3 0 C0 0 -2 1 -2 4 C-2 8 -3 10 -6 10'/%3E%3Cpath d='M6 -10 C3 -10 2 -8 2 -4 C2 -1 0 0 -3 0 C0 0 2 1 2 4 C2 8 3 10 6 10'/%3E%3C/g%3E%3C!-- 13. Terminal Prompt (Slate) --%3E%3Cg transform='translate(175, 230) rotate(-6) scale(0.85)' stroke='%2394a3b8'%3E%3Cpath d='M-10 -6 L-4 0 L-10 6'/%3E%3Cline x1='-1' y1='6' x2='8' y2='6'/%3E%3C/g%3E%3C!-- 14. 3D Wireframe Cube (Slate) --%3E%3Cg transform='translate(75, 330) rotate(-14) scale(0.9)' stroke='%2394a3b8'%3E%3Cpath d='M0 -14 L12 -7 L12 7 L0 14 L-12 7 L-12 -7 Z'/%3E%3Cline x1='0' y1='0' x2='0' y2='14'/%3E%3Cline x1='0' y1='0' x2='12' y2='-7'/%3E%3Cline x1='0' y1='0' x2='-12' y2='-7'/%3E%3C/g%3E%3C!-- 15. Gear (Slate) --%3E%3Cg transform='translate(305, 320) rotate(32) scale(0.9)' stroke='%2394a3b8'%3E%3Ccircle cx='0' cy='0' r='7'/%3E%3Ccircle cx='0' cy='0' r='3.5'/%3E%3Cpath d='M-2 -11 L2 -11 L1 -7 L-1 -7 Z'/%3E%3Cpath d='M-2 11 L2 11 L1 7 L-1 7 Z'/%3E%3Cpath d='M-11 -2 L-11 2 L-7 1 L-7 -1 Z'/%3E%3Cpath d='M11 -2 L11 2 L7 1 L7 -1 Z'/%3E%3C/g%3E%3C!-- 16. Radio / Signal Waves (Lavender) --%3E%3Cg transform='translate(185, 325) rotate(-12) scale(0.9)' stroke='%23b4befe'%3E%3Ccircle cx='0' cy='6' r='2' fill='%23b4befe'/%3E%3Cpath d='M-7 2 C-4 -1 4 -1 7 2'/%3E%3Cpath d='M-12 -3 C-7 -7 7 -7 12 -3'/%3E%3C/g%3E%3C!-- 17. Neural Network (Lavender) --%3E%3Cg transform='translate(250, 175) rotate(20) scale(0.8)' stroke='%23b4befe'%3E%3Ccircle cx='-12' cy='-8' r='3' fill='%23b4befe'/%3E%3Ccircle cx='-12' cy='8' r='3' fill='%23b4befe'/%3E%3Ccircle cx='12' cy='0' r='3' fill='%23b4befe'/%3E%3Cline x1='-12' y1='-8' x2='12' y2='0'/%3E%3Cline x1='-12' y1='8' x2='12' y2='0'/%3E%3C/g%3E%3C!-- 18. Sparkle 4-point Star Medium (Slate) --%3E%3Cg transform='translate(355, 30) scale(0.75)' stroke='%2394a3b8'%3E%3Cpath d='M0 -9 C0 -2 2 0 9 0 C2 0 0 2 0 9 C0 2 -2 0 -9 0 C-2 0 0 -2 0 -9 Z'/%3E%3C/g%3E%3C!-- 19. Sparkle 4-point Star Small (Slate) --%3E%3Cg transform='translate(125, 140) scale(0.65)' stroke='%2394a3b8'%3E%3Cpath d='M0 -8 C0 -2 2 0 8 0 C2 0 0 2 0 8 C0 2 -2 0 -8 0 C-2 0 0 -2 0 -8 Z'/%3E%3C/g%3E%3C!-- 20. Diamond Constellation (Slate) --%3E%3Cg transform='translate(230, 260) rotate(28) scale(0.75)' stroke='%2394a3b8'%3E%3Ccircle cx='-10' cy='0' r='2' fill='%2394a3b8'/%3E%3Ccircle cx='0' cy='-12' r='2' fill='%2394a3b8'/%3E%3Ccircle cx='10' cy='0' r='2' fill='%2394a3b8'/%3E%3Ccircle cx='0' cy='12' r='2' fill='%2394a3b8'/%3E%3Cline x1='-10' y1='0' x2='0' y2='-12'/%3E%3Cline x1='0' y1='-12' x2='10' y2='0'/%3E%3Cline x1='10' y1='0' x2='0' y2='12'/%3E%3Cline x1='0' y1='12' x2='-10' y2='0'/%3E%3C/g%3E%3C!-- 21. Hexagon Node (Lavender) --%3E%3Cg transform='translate(120, 275) rotate(-18) scale(0.75)' stroke='%23b4befe'%3E%3Cpolygon points='0,-10 9,-5 9,5 0,10 -9,5 -9,-5'/%3E%3Ccircle cx='0' cy='0' r='2' fill='%23b4befe'/%3E%3C/g%3E%3C!-- 22. Infinity Symbol (Slate) --%3E%3Cg transform='translate(340, 335) rotate(12) scale(0.75)' stroke='%2394a3b8'%3E%3Cpath d='M-8 0 C-8 -4 -4 -4 0 0 C4 4 8 4 8 0 C8 -4 4 -4 0 0 C-4 4 -8 4 -8 0 Z'/%3E%3C/g%3E%3C!-- 23. Database Cylinders (Slate) --%3E%3Cg transform='translate(35, 360) rotate(5) scale(0.7)' stroke='%2394a3b8'%3E%3Cellipse cx='0' cy='-6' rx='9' ry='3'/%3E%3Cpath d='M-9 -6 L-9 6 C-9 8 9 8 9 6 L9 -6'/%3E%3Cpath d='M-9 0 C-9 2 9 2 9 0'/%3E%3C/g%3E%3C!-- 24. Binary Bits 0 1 (Slate) --%3E%3Cg transform='translate(225, 28) rotate(-4) scale(0.7)' stroke='%2394a3b8'%3E%3Cellipse cx='-8' cy='0' rx='3' ry='5'/%3E%3Cline x1='4' y1='-5' x2='4' y2='5'/%3E%3Cellipse cx='14' cy='0' rx='3' ry='5'/%3E%3C/g%3E%3C!-- 25. Compass / Asterisk (Lavender) --%3E%3Cg transform='translate(130, 200) rotate(35) scale(0.65)' stroke='%23b4befe'%3E%3Cline x1='0' y1='-9' x2='0' y2='9'/%3E%3Cline x1='-9' y1='0' x2='9' y2='0'/%3E%3Cline x1='-6' y1='-6' x2='6' y2='6'/%3E%3Cline x1='-6' y1='6' x2='6' y2='-6'/%3E%3C/g%3E%3C!-- 26. Star Dots Field (Two-Tone Slate & Lavender) --%3E%3Ccircle cx='20' cy='40' r='1.1' fill='%23b4befe'/%3E%3Ccircle cx='95' cy='120' r='1.3' fill='%2394a3b8'/%3E%3Ccircle cx='185' cy='105' r='1' fill='%2394a3b8'/%3E%3Ccircle cx='270' cy='115' r='1.1' fill='%23b4befe'/%3E%3Ccircle cx='360' cy='195' r='1.4' fill='%2394a3b8'/%3E%3Ccircle cx='210' cy='180' r='1' fill='%23b4befe'/%3E%3Ccircle cx='25' cy='220' r='1.2' fill='%2394a3b8'/%3E%3Ccircle cx='160' cy='270' r='1.1' fill='%23b4befe'/%3E%3Ccircle cx='275' cy='225' r='1.2' fill='%2394a3b8'/%3E%3Ccircle cx='365' cy='280' r='1' fill='%2394a3b8'/%3E%3Ccircle cx='20' cy='310' r='1.2' fill='%23b4befe'/%3E%3Ccircle cx='135' cy='350' r='1.1' fill='%2394a3b8'/%3E%3Ccircle cx='245' cy='340' r='1.4' fill='%2394a3b8'/%3E%3Ccircle cx='360' cy='370' r='1.1' fill='%23b4befe'/%3E%3C/svg%3E") !important;
   background-size: 420px 420px !important;
   background-repeat: repeat !important;
-  opacity: var(--dsh-doodle-opacity, 0.12) !important;
+  opacity: var(--dsh-doodle-opacity, 0.06) !important;
   mask-image: radial-gradient(ellipse 240px 95px at 50% 42%, transparent 0%, transparent 60%, black 100%) !important;
   -webkit-mask-image: radial-gradient(ellipse 240px 95px at 50% 42%, transparent 0%, transparent 60%, black 100%) !important;
 }
@@ -324,14 +324,14 @@ body * {
   word-break: normal !important;
 }
 
-/* 5. Dedicated Composer Status Strip (#agy-dsh-pill-bar), Pills & Isolated Popover */
+/* 5. Dedicated Composer Micro-Strip (#agy-dsh-pill-bar), Circular Gauges & Isolated Popover */
 #agy-dsh-pill-bar {
   display: flex !important;
   flex-wrap: wrap !important;
   align-items: center !important;
   gap: 6px !important;
   width: 100% !important;
-  padding: 4px 10px 2px 10px !important;
+  padding: 5px 10px 3px 10px !important;
   box-sizing: border-box !important;
   margin: 0 !important;
   z-index: 50 !important;
@@ -342,182 +342,578 @@ body * {
 .agy-pill-btn {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 5px !important;
-  height: 22px !important;
+  gap: 6px !important;
+  height: 24px !important;
   padding: 0 8px !important;
-  border-radius: 9999px !important;
+  border-radius: 6px !important;
   font-size: 11px !important;
-  font-family: var(--font-mono, monospace) !important;
-  font-variant-numeric: tabular-nums !important;
-  background: rgba(255, 255, 255, 0.06) !important;
+  line-height: 1 !important;
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif) !important;
+  font-weight: 500 !important;
+  background: rgba(255, 255, 255, 0.04) !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  color: var(--muted-foreground, #86868c) !important;
+  color: #a1a1aa !important;
   user-select: none !important;
   cursor: pointer !important;
-  transition: all 150ms ease !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease !important;
   white-space: nowrap !important;
   flex-shrink: 0 !important;
   pointer-events: auto !important;
   position: relative !important;
   z-index: 50 !important;
+  outline: none !important;
 }
 
 .agy-pill-btn:hover {
-  background: rgba(255, 255, 255, 0.12) !important;
-  color: var(--foreground, #dcdcde) !important;
-  border-color: rgba(255, 255, 255, 0.18) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f4f4f5 !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
 }
 
-#agy-mini-context-pill[data-level="warn"] {
-  border-color: rgba(250, 179, 135, 0.45) !important;
-  color: #fab387 !important;
-  background: rgba(250, 179, 135, 0.12) !important;
+.agy-pill-btn:focus-visible {
+  border-color: rgba(250, 179, 135, 0.55) !important;
+  box-shadow: 0 0 0 2px rgba(250, 179, 135, 0.18) !important;
 }
 
-#agy-mini-context-pill[data-level="critical"] {
-  border-color: rgba(243, 139, 168, 0.5) !important;
-  color: #f38ba8 !important;
-  background: rgba(243, 139, 168, 0.15) !important;
-  font-weight: 600 !important;
+.agy-pill-btn:active {
+  transform: scale(0.98) !important;
 }
 
-#agy-mini-context-pill .pill-dot {
-  width: 6px !important;
-  height: 6px !important;
-  border-radius: 50% !important;
-  background: #a6e3a1 !important; /* Soft Pastel Mint normal dot */
-  box-shadow: 0 0 6px rgba(166, 227, 161, 0.4) !important;
-  transition: background-color 180ms ease, box-shadow 180ms ease !important;
+.agy-pill-num {
+  font-family: var(--font-mono, ui-monospace, monospace) !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: -0.01em !important;
+}
+
+.agy-ring-wrap {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  position: relative !important;
   flex-shrink: 0 !important;
 }
 
-#agy-mini-context-pill[data-level="warn"] .pill-dot {
-  background: #fab387 !important; /* Soft Pastel Peach */
-  box-shadow: 0 0 6px rgba(250, 179, 135, 0.5) !important;
+.agy-ring-svg {
+  display: block !important;
 }
 
-#agy-mini-context-pill[data-level="critical"] .pill-dot {
-  background: #f38ba8 !important; /* Soft Pastel Rose */
-  box-shadow: 0 0 6px rgba(243, 139, 168, 0.5) !important;
+.agy-ring-track {
+  fill: none !important;
+  stroke: rgba(255, 255, 255, 0.11) !important;
+}
+
+.agy-ring-arc {
+  fill: none !important;
+  stroke: #a6e3a1;
+  stroke-linecap: round !important;
+  transition: stroke-dashoffset 240ms cubic-bezier(0.22, 1, 0.36, 1), stroke 180ms ease !important;
+}
+
+#agy-mini-context-pill[data-level="normal"] .agy-ring-arc {
+  stroke: #a6e3a1 !important;
+}
+
+#agy-mini-context-pill[data-level="warn"] {
+  border-color: rgba(250, 179, 135, 0.34) !important;
+  color: #fab387 !important;
+  background: rgba(250, 179, 135, 0.08) !important;
+}
+
+#agy-mini-context-pill[data-level="warn"] .agy-ring-arc {
+  stroke: #fab387 !important;
+}
+
+#agy-mini-context-pill[data-level="critical"] {
+  border-color: rgba(243, 139, 168, 0.42) !important;
+  color: #f38ba8 !important;
+  background: rgba(243, 139, 168, 0.10) !important;
+  font-weight: 600 !important;
+}
+
+#agy-mini-context-pill[data-level="critical"] .agy-ring-arc {
+  stroke: #f38ba8 !important;
+}
+
+#agy-mini-context-pill[data-pinned="true"] {
+  background: rgba(255, 255, 255, 0.09) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  color: #f4f4f5 !important;
+}
+
+.agy-pin-dot {
+  width: 4px !important;
+  height: 4px !important;
+  border-radius: 50% !important;
+  background: var(--dsh-accent, #fab387) !important;
+  display: none !important;
+  flex-shrink: 0 !important;
+}
+
+#agy-mini-context-pill[data-pinned="true"] .agy-pin-dot {
+  display: inline-block !important;
 }
 
 /* 5.0.1 1-Click Seal Session Button (#agy-seal-pill) */
 #agy-seal-pill {
-  cursor: pointer !important;
-  pointer-events: auto !important;
-  transition: all 180ms cubic-bezier(0.16, 1, 0.3, 1) !important;
-  color: #dcdcde !important;
-  user-select: none !important;
+  color: #d4d4d8 !important;
+}
+
+#agy-seal-pill svg {
+  width: 12px !important;
+  height: 12px !important;
+  flex-shrink: 0 !important;
 }
 
 #agy-seal-pill:hover {
-  border-color: rgba(180, 190, 254, 0.45) !important;
-  color: #b4befe !important;
-  background: rgba(180, 190, 254, 0.12) !important;
-}
-
-#agy-seal-pill:active {
-  transform: scale(0.97) !important;
+  border-color: rgba(180, 190, 254, 0.35) !important;
+  color: #e4e4e7 !important;
+  background: rgba(180, 190, 254, 0.09) !important;
 }
 
 #agy-seal-pill.alert {
-  border-color: rgba(250, 179, 135, 0.55) !important;
+  border-color: rgba(250, 179, 135, 0.42) !important;
   color: #fab387 !important;
-  background: rgba(250, 179, 135, 0.15) !important;
+  background: rgba(250, 179, 135, 0.10) !important;
   font-weight: 600 !important;
-  box-shadow: 0 0 8px rgba(250, 179, 135, 0.25) !important;
 }
 
 #agy-seal-pill.alert:hover {
-  border-color: rgba(243, 139, 168, 0.65) !important;
+  border-color: rgba(243, 139, 168, 0.48) !important;
   color: #f38ba8 !important;
-  background: rgba(243, 139, 168, 0.18) !important;
+  background: rgba(243, 139, 168, 0.12) !important;
 }
 
 #agy-seal-pill.status-active {
-  border-color: rgba(166, 227, 161, 0.6) !important;
+  border-color: rgba(166, 227, 161, 0.48) !important;
   color: #a6e3a1 !important;
-  background: rgba(166, 227, 161, 0.15) !important;
+  background: rgba(166, 227, 161, 0.10) !important;
 }
 
 #agy-seal-pill.status-warn {
-  border-color: rgba(250, 179, 135, 0.6) !important;
+  border-color: rgba(250, 179, 135, 0.48) !important;
   color: #fab387 !important;
-  background: rgba(250, 179, 135, 0.15) !important;
+  background: rgba(250, 179, 135, 0.10) !important;
 }
 
-/* 5.1 Isolated Fixed Popover (#agy-ctx-popover) */
+/* 5.1 Isolated Fixed Popover with Session & View Usage Tabs (#agy-ctx-popover) */
 #agy-ctx-popover {
   position: fixed !important;
   z-index: 2147483646 !important;
   display: none;
-  pointer-events: none !important;
-  width: 290px !important;
-  padding: 12px 14px !important;
-  border-radius: 10px !important;
+  pointer-events: auto !important;
+  width: 340px !important;
+  max-width: calc(100vw - 16px) !important;
+  border-radius: 12px !important;
   background: #18181b !important;
-  border: 1px solid #2e2e36 !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75) !important;
-  font-family: var(--font-sans, system-ui, sans-serif) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  box-shadow: 0 18px 42px -8px rgba(0, 0, 0, 0.82) !important;
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif) !important;
   font-size: 11px !important;
   line-height: 1.45 !important;
   color: #dcdcde !important;
   white-space: normal !important;
   text-align: left !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
 }
 
-#agy-ctx-popover .pop-title {
+#agy-ctx-popover .agy-pop-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #141417;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+#agy-ctx-popover .agy-pop-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: #0e0e10;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 7px;
+}
+
+#agy-ctx-popover .agy-pop-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #86868c;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background-color 130ms ease, color 130ms ease;
+}
+
+#agy-ctx-popover .agy-pop-tab:hover {
+  color: #e4e4e7;
+}
+
+#agy-ctx-popover .agy-pop-tab:focus-visible {
+  outline: 1px solid rgba(250, 179, 135, 0.55);
+  outline-offset: -1px;
+}
+
+#agy-ctx-popover .agy-pop-tab[aria-selected="true"] {
+  background: #242429;
+  color: #f4f4f5;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#agy-ctx-popover .agy-pop-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: #71717a;
+}
+
+#agy-ctx-popover .agy-pop-close {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #71717a;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+#agy-ctx-popover .agy-pop-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e4e4e7;
+}
+
+#agy-ctx-popover .agy-pop-close:focus-visible {
+  outline: 1px solid rgba(250, 179, 135, 0.55);
+}
+
+#agy-ctx-popover .agy-pop-body {
+  padding: 12px 14px;
+}
+
+#agy-ctx-popover .agy-pop-pane[hidden] {
+  display: none !important;
+}
+
+#agy-ctx-popover .agy-pop-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+#agy-ctx-popover .agy-ring-40-wrap {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+#agy-ctx-popover .agy-ring-40-pct {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
   font-weight: 600;
-  color: #f2f2f3;
-  margin-bottom: 6px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-variant-numeric: tabular-nums;
+  color: #f4f4f5;
 }
 
-#agy-ctx-popover .pop-row {
+#agy-ctx-popover .agy-hero-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+#agy-ctx-popover .agy-hero-model {
+  font-size: 12px;
+  font-weight: 600;
+  color: #f4f4f5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#agy-ctx-popover .agy-hero-sub {
+  margin-top: 2px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #a1a1aa;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#agy-ctx-popover .agy-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+#agy-ctx-popover .agy-metric-cell {
+  background: #1c1c1f;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 7px 9px;
+  min-width: 0;
+}
+
+#agy-ctx-popover .agy-metric-lbl {
+  font-size: 10px;
+  color: #86868c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#agy-ctx-popover .agy-metric-val {
+  margin-top: 2px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #e4e4e7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#agy-ctx-popover .agy-pop-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 2px 0;
+  gap: 10px;
+  padding: 3px 0;
   color: #86868c;
 }
 
-#agy-ctx-popover .pop-val {
-  font-family: var(--font-mono, monospace);
+#agy-ctx-popover .agy-pop-lbl {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#agy-ctx-popover .agy-pop-val {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
   color: #dcdcde;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
-#agy-ctx-popover .pop-val.highlight {
-  color: #a6e3a1; /* Soft Pastel Mint */
+#agy-ctx-popover .agy-pop-val.highlight {
+  color: #a6e3a1;
   font-weight: 600;
 }
 
-#agy-ctx-popover .pop-val.cost {
-  color: #89b4fa; /* Soft Pastel Sky */
-  font-weight: 500;
-}
-
-#agy-ctx-popover .pop-val.saved {
-  color: #a6e3a1; /* Soft Pastel Mint */
+#agy-ctx-popover .agy-pop-val.cost {
+  color: #89b4fa;
   font-weight: 600;
 }
 
-#agy-ctx-popover .pop-divider {
+#agy-ctx-popover .agy-pop-val.saved {
+  color: #a6e3a1;
+  font-weight: 600;
+}
+
+#agy-ctx-popover .agy-pop-divider {
   height: 1px;
   background: rgba(255, 255, 255, 0.06);
-  margin: 5px 0;
+  margin: 7px 0;
+}
+
+#agy-ctx-popover .agy-quota-row {
+  padding: 3px 0;
+}
+
+#agy-ctx-popover .agy-quota-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 3px;
+  font-size: 10px;
+  color: #86868c;
+}
+
+#agy-ctx-popover .agy-quota-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+#agy-ctx-popover .agy-quota-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background: #a6e3a1;
+  transition: width 220ms ease, background-color 180ms ease;
+}
+
+#agy-ctx-popover .pop-val.quota-ok {
+  color: #a6e3a1;
+  font-weight: 600;
+}
+
+#agy-ctx-popover .pop-val.quota-warn {
+  color: #fab387;
+  font-weight: 600;
+}
+
+#agy-ctx-popover .pop-val.quota-danger {
+  color: #f38ba8;
+  font-weight: 600;
+}
+
+/* View Usage Analytics Tab */
+#agy-ctx-popover .agy-usage-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+#agy-ctx-popover .agy-section-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: #71717a;
+  letter-spacing: 0.02em;
+  margin: 8px 0 5px;
+}
+
+#agy-ctx-popover .agy-model-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+#agy-ctx-popover .agy-model-bar-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+#agy-ctx-popover .agy-model-bar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+}
+
+#agy-ctx-popover .agy-model-bar-name {
+  color: #d4d4d8;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#agy-ctx-popover .agy-model-bar-meta {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+  color: #86868c;
+  white-space: nowrap;
+}
+
+#agy-ctx-popover .agy-usage-list {
+  max-height: 162px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+#agy-ctx-popover .agy-usage-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #1c1c1f;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+#agy-ctx-popover .agy-usage-item[data-current="true"] {
+  border-color: rgba(166, 227, 161, 0.30);
+  background: rgba(166, 227, 161, 0.05);
+}
+
+#agy-ctx-popover .agy-usage-main {
+  min-width: 0;
+  flex: 1;
+}
+
+#agy-ctx-popover .agy-usage-title {
+  font-size: 11px;
+  font-weight: 500;
+  color: #e4e4e7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#agy-ctx-popover .agy-usage-sub {
+  margin-top: 1px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: #71717a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#agy-ctx-popover .agy-usage-cost {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #89b4fa;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#agy-ctx-popover .agy-usage-empty {
+  padding: 16px 8px;
+  text-align: center;
+  color: #71717a;
+  font-size: 11px;
 }
 
 /* 6. Turn Token Counter (In Chat Toolbar) */
 .agy-turn-tokens {
   font-size: 11px;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono, ui-monospace, monospace);
   font-variant-numeric: tabular-nums;
   color: var(--muted-foreground, #86868c);
   padding: 0 4px;
   white-space: nowrap;
   max-width: 100%;
-  transition: all 150ms ease;
+  transition: color 140ms ease;
 }
 
 .agy-turn-tokens[data-compact="true"],
@@ -531,11 +927,11 @@ body * {
 
 .agy-turn-tokens .hit-rate {
   color: var(--dsh-accent, #fab387);
-  opacity: 0.85;
+  opacity: 0.9;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   6. Soft Pastel Inline Code, Diffs & Chat Badges (Bagian A)
+   6.1 Soft Pastel Inline Code, Diffs & Chat Badges
    ───────────────────────────────────────────────────────────────────────────── */
 :not(pre) > code,
 code:not(pre code) {
@@ -586,62 +982,48 @@ code:not(pre code) {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   7. Hybrid Phase 5.0: Quota Popover, Effort Slider, Smooth Caret & Astro Cat
+   7. Phase 6.0: Unified Segmented Effort Control, Smooth Caret & Duo Mascots
    ───────────────────────────────────────────────────────────────────────────── */
 
-/* 7.1 Model Quota Pool inside #agy-ctx-popover */
-#agy-ctx-popover .pop-val.quota-ok {
-  color: #a6e3a1;
-  font-weight: 600;
-}
-
-#agy-ctx-popover .pop-val.quota-warn {
-  color: #fab387;
-  font-weight: 600;
-}
-
-#agy-ctx-popover .pop-val.quota-danger {
-  color: #f38ba8;
-  font-weight: 600;
-}
-
-/* 7.2 Effort Badge inside Model Selector Trigger */
+/* 7.1 Host-Integrated Effort Badge inside Model Selector Trigger */
 [data-testid="model-selector-trigger"] .agy-effort-badge {
   display: inline-flex;
   align-items: center;
   padding: 1px 6px;
   margin-left: 4px;
-  border-radius: 9999px;
-  font-size: 10px;
-  font-weight: 600;
-  background: rgba(180, 190, 254, 0.12);
-  color: #b4befe;
-  border: 1px solid rgba(180, 190, 254, 0.22);
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.06);
+  color: #d4d4d8;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
 [data-testid="model-selector-trigger"] .agy-effort-badge:hover {
-  background: rgba(250, 179, 135, 0.16);
+  background: rgba(250, 179, 135, 0.12);
   color: #fab387;
-  border-color: rgba(250, 179, 135, 0.36);
+  border-color: rgba(250, 179, 135, 0.32);
 }
 
-/* 7.3 Interactive Thinking Effort Slider Popover (#agy-effort-popover) */
+/* 7.2 Unified Segmented Thinking Effort Popover (#agy-effort-popover) */
 #agy-effort-popover {
   position: fixed !important;
   z-index: 2147483646 !important;
-  width: 288px !important;
-  padding: 12px 14px 14px !important;
+  width: 300px !important;
+  max-width: calc(100vw - 16px) !important;
+  padding: 12px 14px !important;
   border-radius: 12px !important;
   background: #18181b !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.78) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  box-shadow: 0 18px 42px -8px rgba(0, 0, 0, 0.82) !important;
   color: #dcdcde !important;
-  font-family: var(--font-sans, system-ui, sans-serif) !important;
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif) !important;
   font-size: 11px !important;
   user-select: none !important;
   pointer-events: auto !important;
+  box-sizing: border-box !important;
 }
 
 .agy-effort-head {
@@ -649,130 +1031,90 @@ code:not(pre code) {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .agy-effort-title {
   font-size: 12px;
   font-weight: 600;
-  color: #f2f2f3;
+  color: #f4f4f5;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.agy-effort-style-btn {
-  padding: 2px 7px;
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.05);
-  color: #86868c;
+.agy-effort-tag {
   font-size: 10px;
-  font-family: var(--font-mono, monospace);
-  cursor: pointer;
+  font-weight: 500;
+  color: #86868c;
+  white-space: nowrap;
   flex-shrink: 0;
-  transition: color 120ms ease, border-color 120ms ease;
 }
 
-.agy-effort-style-btn:hover {
+.agy-effort-seg {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 3px;
+  border-radius: 8px;
+  background: #111113;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.agy-effort-seg-indicator {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  border-radius: 6px;
+  background: #242429;
+  border: 1px solid rgba(250, 179, 135, 0.32);
+  pointer-events: none;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), width 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-sizing: border-box;
+}
+
+.agy-effort-seg-btn {
+  position: relative;
+  z-index: 1;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 5px 6px;
+  border-radius: 6px;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 11px;
+  font-weight: 500;
+  color: #86868c;
+  cursor: pointer;
+  text-align: center;
+  white-space: nowrap;
+  transition: color 140ms ease;
+  outline: none;
+}
+
+.agy-effort-seg-btn:hover {
+  color: #e4e4e7;
+}
+
+.agy-effort-seg-btn:focus-visible {
+  box-shadow: inset 0 0 0 1px rgba(250, 179, 135, 0.55);
+}
+
+.agy-effort-seg-btn[aria-pressed="true"] {
   color: #fab387;
-  border-color: rgba(250, 179, 135, 0.38);
+  font-weight: 600;
 }
 
-.agy-effort-sub {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
+.agy-effort-desc {
+  margin-top: 8px;
   font-size: 11px;
   color: #86868c;
+  line-height: 1.4;
 }
 
-.agy-effort-val {
-  font-family: var(--font-mono, monospace);
-  font-weight: 600;
-  color: #fab387;
-}
-
-.agy-effort-matrix {
-  display: block;
-  width: 100%;
-  height: 26px;
-  margin-bottom: 8px;
-  border-radius: 6px;
-  background: #111113;
-}
-
-.agy-effort-track {
-  position: relative;
-  height: 24px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  cursor: pointer;
-  touch-action: none;
-}
-
-.agy-effort-fill {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  border-radius: 9999px;
-  background: linear-gradient(90deg, rgba(180, 190, 254, 0.45), rgba(250, 179, 135, 0.72));
-  pointer-events: none;
-}
-
-#agy-effort-popover[data-effort-style="chatgpt"] .agy-effort-fill {
-  background: linear-gradient(90deg, #4d93f8, #9333ea);
-}
-
-.agy-effort-thumb {
-  position: absolute;
-  top: 2px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #f2f2f3;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.agy-effort-ticks {
-  display: flex;
-  justify-content: space-between;
-  gap: 4px;
-  margin-top: 8px;
-}
-
-.agy-effort-tick {
-  flex: 1;
-  padding: 3px 4px;
-  border-radius: 6px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: #86868c;
-  font-size: 10px;
-  font-family: var(--font-mono, monospace);
-  text-align: center;
-  cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
-}
-
-.agy-effort-tick:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: #dcdcde;
-}
-
-.agy-effort-tick[aria-pressed="true"] {
-  background: rgba(250, 179, 135, 0.14);
-  border-color: rgba(250, 179, 135, 0.38);
-  color: #fab387;
-  font-weight: 600;
-}
-
-/* 7.4 Smooth Typing Caret */
+/* 7.3 Smooth Typing Caret */
 .agy-smooth-caret {
   position: fixed !important;
   top: 0 !important;
@@ -783,98 +1125,419 @@ code:not(pre code) {
   pointer-events: none !important;
   z-index: 2147483640 !important;
   opacity: 0;
+  visibility: hidden;
   will-change: transform, opacity;
-  transition: opacity 90ms ease;
+  transition: none;
+}
+
+.agy-smooth-caret[data-visible="true"] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 45ms ease;
 }
 
 .agy-smooth-caret-host {
   caret-color: transparent !important;
 }
 
-/* 7.5 Astro Cat Buddy (#agy-astro-cat) - Zero-Idle Pixel Mascot */
+/* 7.4 Duo Cowork Pixel Mascots (#agy-mascot-duo) - Expressive & Zero-Idle */
 .surface-composer-card {
   position: relative;
 }
 
-#agy-astro-cat {
+#agy-mascot-duo {
   position: absolute !important;
-  top: -30px !important;
-  right: 12px !important;
-  width: 34px !important;
-  height: 34px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+  top: -46px !important;
+  right: 14px !important;
+  display: inline-flex !important;
+  align-items: flex-end !important;
+  gap: 6px !important;
+  overflow: visible !important;
   cursor: pointer !important;
   user-select: none !important;
   pointer-events: auto !important;
   z-index: 45 !important;
-  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease !important;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease !important;
 }
 
-#agy-astro-cat:hover {
+#agy-mascot-duo:hover {
   transform: translateY(-2px);
 }
 
-#agy-astro-cat:active {
-  transform: scale(0.92);
+#agy-mascot-duo:active {
+  transform: scale(0.95);
+}
+
+#agy-astro-cat {
+  position: relative !important;
+  width: 48px !important;
+  height: 48px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  transform-origin: center bottom;
 }
 
 #agy-astro-cat svg {
-  width: 32px;
-  height: 32px;
+  width: 48px !important;
+  height: 48px !important;
+  overflow: visible !important;
   shape-rendering: crispEdges;
   display: block;
 }
 
-#agy-astro-cat[data-state="sleeping"] {
-  opacity: 0.72;
+#agy-cowork-buddy {
+  position: relative !important;
+  width: 28px !important;
+  height: 28px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  margin-bottom: 1px !important;
+  transform-origin: center bottom;
 }
 
-#agy-astro-cat .cat-zzz {
+#agy-cowork-buddy svg {
+  width: 28px !important;
+  height: 28px !important;
+  overflow: visible !important;
+  shape-rendering: crispEdges;
+  display: block;
+}
+
+#agy-mascot-duo svg g {
+  transform-box: fill-box;
+}
+
+#agy-mascot-duo .cat-tail {
+  transform-origin: right bottom;
+}
+
+#agy-mascot-duo .cat-head {
+  transform-origin: center bottom;
+}
+
+#agy-mascot-duo .cat-body {
+  transform-origin: center bottom;
+}
+
+#agy-mascot-duo .buddy-antenna {
+  transform-origin: center bottom;
+}
+
+#agy-mascot-duo .buddy-body {
+  transform-origin: center bottom;
+}
+
+/* Above-Mascot Stage Effects */
+#agy-mascot-duo .mascot-stage-fx {
   position: absolute;
-  top: -6px;
-  right: -6px;
-  font-size: 9px;
-  font-family: var(--font-mono, monospace);
+  top: -16px;
+  left: 0;
+  right: 0;
+  height: 18px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* Thinking: Small Buffering Animation above Mascots */
+#agy-mascot-duo .mascot-buffer {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 2px 6px;
+  border-radius: 9999px;
+  background: rgba(24, 24, 27, 0.92);
+  border: 1px solid rgba(180, 190, 254, 0.34);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+#agy-mascot-duo[data-state="thinking"] .mascot-buffer {
+  display: flex;
+}
+
+#agy-mascot-duo .mascot-buffer-spinner {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(180, 190, 254, 0.25);
+  border-top-color: #b4befe;
+}
+
+#agy-mascot-duo[data-state="thinking"] .mascot-buffer-spinner {
+  animation: agyBufferSpin 850ms linear infinite;
+}
+
+#agy-mascot-duo .mascot-buffer-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #b4befe;
+}
+
+#agy-mascot-duo[data-state="thinking"] .mascot-buffer-dot {
+  animation: agyBufferDot 900ms ease-in-out infinite;
+}
+
+#agy-mascot-duo[data-state="thinking"] .mascot-buffer-dot:nth-child(3) {
+  animation-delay: 160ms;
+}
+
+#agy-mascot-duo[data-state="thinking"] .mascot-buffer-dot:nth-child(4) {
+  animation-delay: 320ms;
+}
+
+/* Working: Playful Tossed Star Orb between Cat and Buddy */
+#agy-mascot-duo .mascot-play-orb {
+  position: absolute;
+  left: 14px;
+  top: 6px;
+  width: 7px;
+  height: 7px;
+  display: none;
+}
+
+#agy-mascot-duo[data-state="working"] .mascot-play-orb {
+  display: block;
+  animation: agyPlayOrbArc 1050ms cubic-bezier(0.42, 0.08, 0.58, 0.92) infinite;
+}
+
+/* Idle & Sleeping: Deep Sleep Zzz Bubbles */
+#agy-mascot-duo .mascot-zzz-wrap {
+  position: absolute;
+  right: 4px;
+  top: 2px;
+  display: none;
+  align-items: flex-end;
+  gap: 2px;
+  font-family: var(--font-mono, ui-monospace, monospace);
   font-weight: 700;
   color: #89dceb;
-  pointer-events: none;
-  display: none;
-}
-
-#agy-astro-cat[data-state="sleeping"] .cat-zzz {
-  display: block;
-}
-
-#agy-astro-cat .cat-badge {
-  position: absolute;
-  top: -5px;
-  left: -4px;
-  font-size: 9px;
   line-height: 1;
-  font-family: var(--font-mono, monospace);
-  font-weight: 700;
-  pointer-events: none;
-  display: none;
 }
 
-#agy-astro-cat[data-state="thinking"] .cat-badge {
-  display: block;
+#agy-mascot-duo[data-state="idle"] .mascot-zzz-wrap,
+#agy-mascot-duo[data-state="sleeping"] .mascot-zzz-wrap {
+  display: flex;
+}
+
+#agy-mascot-duo .mascot-zzz-wrap span:nth-child(1) {
+  font-size: 8px;
+  opacity: 0.78;
+}
+
+#agy-mascot-duo .mascot-zzz-wrap span:nth-child(2) {
+  font-size: 10px;
   color: #b4befe;
 }
 
-#agy-astro-cat[data-state="error"] .cat-badge {
-  display: block;
+#agy-mascot-duo .mascot-zzz-wrap span:nth-child(3) {
+  font-size: 11px;
+}
+
+#agy-mascot-duo[data-state="idle"] .mascot-zzz-wrap span {
+  animation: agyZzzDrift 2600ms ease-in-out infinite;
+}
+
+#agy-mascot-duo[data-state="idle"] .mascot-zzz-wrap span:nth-child(2) {
+  animation-delay: 450ms;
+}
+
+#agy-mascot-duo[data-state="idle"] .mascot-zzz-wrap span:nth-child(3) {
+  animation-delay: 900ms;
+}
+
+/* Happy & Error Stage Badges */
+#agy-mascot-duo .mascot-happy-fx,
+#agy-mascot-duo .mascot-error-fx {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  display: none;
+}
+
+#agy-mascot-duo[data-state="happy"] .mascot-happy-fx {
+  display: flex;
+  gap: 6px;
+  animation: agyHappySpark 700ms ease-out infinite;
+}
+
+#agy-mascot-duo[data-state="error"] .mascot-error-fx {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: rgba(243, 139, 168, 0.16);
+  border: 1px solid rgba(243, 139, 168, 0.55);
   color: #f38ba8;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 700;
 }
 
-#agy-astro-cat[data-state="happy"] .cat-badge {
-  display: block;
-  color: #a6e3a1;
+#agy-mascot-duo[data-state="sleeping"] {
+  opacity: 0.78;
 }
 
-#agy-astro-cat[data-compact-hidden="true"] {
+/* Organic Multi-Part Mascot Keyframes */
+@keyframes agyBufferSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes agyBufferDot {
+  0%, 100% { transform: translateY(0); opacity: 0.45; }
+  45% { transform: translateY(-2.5px); opacity: 1; }
+}
+
+@keyframes agyPlayOrbArc {
+  0%, 100% { transform: translate3d(0, 6px, 0) scale(0.95) rotate(0deg); }
+  25% { transform: translate3d(22px, -8px, 0) scale(1.12) rotate(90deg); }
+  50% { transform: translate3d(44px, 8px, 0) scale(0.95) rotate(180deg); }
+  75% { transform: translate3d(22px, -7px, 0) scale(1.12) rotate(270deg); }
+}
+
+@keyframes agyCatPlayHop {
+  0%, 100% { transform: translate3d(0, 0, 0) scaleX(1.03) scaleY(0.96); }
+  35% { transform: translate3d(1px, -6px, 0) scaleX(0.97) scaleY(1.04); }
+  65% { transform: translate3d(0, 0, 0) scaleX(1.02) scaleY(0.98); }
+}
+
+@keyframes agyBuddyPlayHop {
+  0%, 100% { transform: translate3d(0, 0, 0) scaleX(1.03) scaleY(0.96); }
+  40% { transform: translate3d(-1px, -5px, 0) scaleX(0.96) scaleY(1.05); }
+  75% { transform: translate3d(0, 0, 0) scaleX(1.01) scaleY(0.99); }
+}
+
+@keyframes agyCatHeadPlay {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(4deg); }
+}
+
+@keyframes agyCatTailWag {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(14deg); }
+}
+
+@keyframes agyBuddyAntenna {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(8deg); }
+}
+
+@keyframes agyFloatCalm {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -3px, 0); }
+}
+
+@keyframes agyCatThinkTilt {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(3deg); }
+}
+
+@keyframes agyCatTailSway {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(7deg); }
+}
+
+@keyframes agySleepBreath {
+  0%, 100% { transform: scaleY(1) scaleX(1); }
+  50% { transform: scaleY(1.05) scaleX(0.985); }
+}
+
+@keyframes agyZzzDrift {
+  0%, 100% { transform: translate3d(0, 2px, 0); opacity: 0.4; }
+  50% { transform: translate3d(2px, -4px, 0); opacity: 1; }
+}
+
+@keyframes agyHappyBounce {
+  0%, 100% { transform: translate3d(0, 0, 0) scaleY(0.96); }
+  45% { transform: translate3d(0, -7px, 0) scaleY(1.05); }
+}
+
+@keyframes agyHappySpark {
+  0%, 100% { transform: translateX(-50%) translateY(2px); opacity: 0.7; }
+  50% { transform: translateX(-50%) translateY(-4px); opacity: 1; }
+}
+
+@keyframes agyErrorShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-2px, 0, 0); }
+  75% { transform: translate3d(2px, 0, 0); }
+}
+
+/* Active State Animations */
+#agy-mascot-duo[data-state="working"] #agy-astro-cat {
+  animation: agyCatPlayHop 900ms cubic-bezier(0.34, 1.45, 0.64, 1) infinite;
+}
+
+#agy-mascot-duo[data-state="working"] #agy-astro-cat .cat-head {
+  animation: agyCatHeadPlay 900ms ease-in-out infinite;
+}
+
+#agy-mascot-duo[data-state="working"] #agy-astro-cat .cat-tail {
+  animation: agyCatTailWag 560ms ease-in-out infinite;
+}
+
+#agy-mascot-duo[data-state="working"] #agy-cowork-buddy {
+  animation: agyBuddyPlayHop 900ms cubic-bezier(0.34, 1.45, 0.64, 1) 450ms infinite;
+}
+
+#agy-mascot-duo[data-state="working"] #agy-cowork-buddy .buddy-antenna {
+  animation: agyBuddyAntenna 560ms ease-in-out infinite;
+}
+
+#agy-mascot-duo[data-state="thinking"] #agy-astro-cat {
+  animation: agyFloatCalm 2400ms ease-in-out infinite;
+}
+
+#agy-mascot-duo[data-state="thinking"] #agy-astro-cat .cat-head {
+  animation: agyCatThinkTilt 2600ms ease-in-out infinite;
+}
+
+#agy-mascot-duo[data-state="thinking"] #agy-astro-cat .cat-tail {
+  animation: agyCatTailSway 2800ms ease-in-out infinite;
+}
+
+#agy-mascot-duo[data-state="thinking"] #agy-cowork-buddy {
+  animation: agyFloatCalm 2400ms ease-in-out 360ms infinite;
+}
+
+#agy-mascot-duo[data-state="idle"] #agy-astro-cat,
+#agy-mascot-duo[data-state="idle"] #agy-cowork-buddy {
+  animation: none !important;
+}
+
+#agy-mascot-duo[data-state="idle"] #agy-astro-cat .cat-body,
+#agy-mascot-duo[data-state="idle"] #agy-cowork-buddy .buddy-body {
+  animation: agySleepBreath 3800ms ease-in-out infinite;
+}
+
+#agy-mascot-duo[data-state="happy"] #agy-astro-cat {
+  animation: agyHappyBounce 620ms cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+#agy-mascot-duo[data-state="happy"] #agy-cowork-buddy {
+  animation: agyHappyBounce 620ms cubic-bezier(0.34, 1.56, 0.64, 1) 180ms infinite;
+}
+
+#agy-mascot-duo[data-state="error"] #agy-astro-cat {
+  animation: agyErrorShake 450ms ease-in-out 2;
+}
+
+/* Zero-Compute Cutoff after 30s Idle / Hidden Tab */
+#agy-mascot-duo[data-state="sleeping"],
+#agy-mascot-duo[data-state="sleeping"] * {
+  animation: none !important;
+}
+
+#agy-mascot-duo[data-compact-hidden="true"] {
   display: none !important;
 }
 

@@ -14,7 +14,7 @@ Before modifying, adding, or deleting any file in this repository, you MUST read
 1. `docs/01-ARCHITECTURE-SPEC.md`
    - Zero-Bloat & Zero-Idle Compute rules: Zero background daemon, fire-and-forget CDP injection, passive targeted MutationObserver, GPU-friendly CSS styling, on-demand quota fetching, and 30s mascot sleep shutdown.
 2. `docs/02-FEATURE-MAP-ROADMAP.md`
-   - Feature matrix from Phase 1.0 through Phase 5.0 (Dynamic Limits, Cost v2, Model Quota Pool, Thinking Effort Slider, Smooth Caret, and Astro Cat Buddy).
+   - Feature matrix from Phase 1.0 through Phase 6.0 (Minimalist Operate UI `v3.0.0`, Real Model Window Basis, Circular Gauges, View Usage Tab, Model Quota Pool, Unified Segmented Effort Control, Smooth Caret, and Duo Cowork Pixel Mascots).
 3. `docs/03-RISK-AND-SELF-HEALING.md`
    - Self-healing recovery protocols for `DevToolsActivePort` connection failure, DOM structure shifts, ASAR repacking, and emergency `panic-remove` circuit breaker.
 4. `docs/04-DOM-AND-PORT-REGISTRY.md`

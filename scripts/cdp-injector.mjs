@@ -416,8 +416,12 @@ function buildStatusExpression() {
     const injectedElements = document.querySelectorAll('[data-dsh-injected="true"]').length;
     const miniPill = !!document.getElementById('agy-mini-context-pill');
     const sealPill = !!document.getElementById('agy-seal-pill');
+    const ctxRingActive = !!document.querySelector('#agy-mini-context-pill .agy-ring-svg');
+    const viewUsageReady = !!document.querySelector('#agy-ctx-popover [data-pop-tab="usage"]');
     const contextCard = !!document.getElementById('agy-context-card');
+    const mascotDuo = document.getElementById('agy-mascot-duo');
     const astroCat = document.getElementById('agy-astro-cat');
+    const coworkBuddy = document.getElementById('agy-cowork-buddy');
     const effortBadge = document.querySelector('[data-testid="model-selector-trigger"] .agy-effort-badge');
     const tokenCounters = document.querySelectorAll('.agy-turn-tokens').length;
     const codeTools = document.querySelectorAll('.agy-code-tool').length;
@@ -433,9 +437,13 @@ function buildStatusExpression() {
       injectedCount: injectedElements,
       miniPillActive: miniPill,
       sealPillActive: sealPill,
+      ctxRingActive,
+      viewUsageReady,
       contextCardActive: contextCard,
+      mascotDuoActive: Boolean(mascotDuo && astroCat && coworkBuddy),
       astroCatActive: !!astroCat,
-      astroCatState: diag?.astroCatState || astroCat?.getAttribute('data-state') || null,
+      coworkBuddyActive: !!coworkBuddy,
+      astroCatState: diag?.astroCatState || mascotDuo?.getAttribute('data-state') || astroCat?.getAttribute('data-state') || null,
       effortBadgeReady: !!effortBadge,
       modelName: diag?.modelName || null,
       windowSize: diag?.windowSize || null,
@@ -513,10 +521,10 @@ async function cmdStatus() {
     console.log(`\nWindow: "${r.title}"`);
     console.log(`  - Theme Applied:       ${r.value?.themeApplied ? 'YES' : 'NO'}`);
     console.log(`  - Harness Active:      ${r.value?.harnessActive ? `YES (v${r.value?.harnessVersion || '?'})` : 'NO'}`);
-    console.log(`  - Mini Context Pill:   ${r.value?.miniPillActive ? 'ACTIVE' : 'NOT FOUND'}`);
+    console.log(`  - Mini Context Pill:   ${r.value?.miniPillActive ? 'ACTIVE' : 'NOT FOUND'} (ring=${r.value?.ctxRingActive ? 'YES' : 'NO'}, viewUsage=${r.value?.viewUsageReady ? 'YES' : 'NO'})`);
     console.log(`  - Seal Pill:           ${r.value?.sealPillActive ? 'ACTIVE' : 'NOT FOUND'}`);
-    console.log(`  - Model & Limits:      ${r.value?.modelName || 'N/A'} (eff: ${r.value?.effectiveLimit || '?'} / raw: ${r.value?.windowSize || '?'})`);
-    console.log(`  - Astro Cat Buddy:     ${r.value?.astroCatActive ? `ACTIVE (${r.value?.astroCatState})` : 'NOT FOUND'}`);
+    console.log(`  - Model & Window:      ${r.value?.modelName || 'N/A'} (window: ${r.value?.windowSize || '?'})`);
+    console.log(`  - Duo Cowork Mascots:  ${r.value?.mascotDuoActive ? `ACTIVE (${r.value?.astroCatState}, cat+buddy)` : (r.value?.astroCatActive ? `PARTIAL (${r.value?.astroCatState})` : 'NOT FOUND')}`);
     console.log(`  - Effort Badge Ready:  ${r.value?.effortBadgeReady ? 'YES' : 'NO'}`);
     console.log(`  - Last Tick Duration:  ${r.value?.lastTickDurationMs ?? 'N/A'} ms`);
     console.log(`  - Glow Neutralized:    ${r.value?.homeGlowNeutralized ? 'YES (transparent)' : r.value?.homeGlowValue}`);
