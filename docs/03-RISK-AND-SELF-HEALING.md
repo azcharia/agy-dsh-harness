@@ -237,8 +237,8 @@ Sebelumnya `#agy-dsh-pill-bar` disisipkan ke dalam flex baris yang sama dengan t
    - Jika biner bersih (stock update dari Google), file `app.asar.backup` langsung diperbarui dengan versi baru tersebut (`fs.copyFileSync(asarPath, backupPath)`).
 3. **Background Auto-Healing via `SessionStart` Hook:**
    - File `scripts/session-start-hook.mjs` memicu `node scripts/cdp-injector.mjs self-heal --silent` pada proses latar belakang terpisah (detached, unref), sehingga pemulihan pasca-update berjalan secara transparan saat sesi percakapan pertama dimulai.
-4. **Global Reusable Skill (`agy-dsh-heal`):**
-   - Menyediakan skill global di `~/.gemini/config/skills/agy-dsh-heal/SKILL.md` dan salinan lokal di `skills/agy-dsh-heal/SKILL.md` dengan protokol diagnosa 3 tingkat dan ringkasan guardrail `FAIL-001` hingga `FAIL-009`.
+4. **Single Canonical Skill (`skills/agy-dsh-heal/SKILL.md`):**
+   - Skill `agy-dsh-heal` dikelola terpusat di dalam plugin (`D:\WORK\agy dsh harness\skills\agy-dsh-heal\SKILL.md`) tanpa duplikasi di folder global `~/.gemini/config/skills/` agar daftar skill tetap tunggal dan bebas drift.
 
 ---
 
@@ -293,3 +293,16 @@ Sebelumnya `#agy-dsh-pill-bar` disisipkan ke dalam flex baris yang sama dengan t
 2. **Expressive Multi-Part Duo Mascots, Neutral Resting Bridge, & Live Thinking Detection:**
    - Memperbesar `#agy-astro-cat` ke `48px` dan `#agy-cowork-buddy` ke `28px` dengan multi-group SVG terpisah (`.cat-head`, `.cat-tail`, `.cat-body`, `.buddy-antenna`, `.buddy-body`) dan `.mascot-stage-fx`: `resting` sebagai jembatan pose netral berdiri dengan napas tenang (`agyStayBreath` `2.8s`) di setiap perpindahan state (`MASCOT_BRIDGE_MS`: `wake 750ms`, `pokeWake 450ms`, `switch 850ms`, `windDown 1750ms`); `thinking` menampilkan buffering spinner (`1.35s`) + 3 dots (`1.5s`); `working` memicu hops (`1.9s`) + arcing star orb (`2.6s`); `idle` masuk pose tidur melingkar (`data-pose="sleep"`, napas `4.8s` + `Zzz` `3.6s`) sebelum cutoff total `animation: none !important; transition: none !important;` di `30000 ms`.
    - Menggunakan status run langsung (`trajectorySummaries.summaries[id].status === 2`), fase `step.case === 'plannerResponse'` (tanpa `response`/`toolCalls`), crossfade `.mascot-stage-fx` `360ms-480ms`, async `requestAnimationFrame` SVG morph (`520ms` bebas reflow), serta `MASCOT_MIN_DWELL_MS = 1200` anti-flicker hysteresis dengan `scheduleMascotSync()` (`280ms` debounce).
+
+---
+
+## SKENARIO O: Kegagalan Auto-Heal Pasca-Update `v2.36.0` & Duplikasi Skill `agy-dsh-heal` (ADR-025)
+
+### Gejala:
+1. Setelah Antigravity update ke `v2.36.0`, `resources/app.asar` kembali ke kondisi stock, `DevToolsActivePort` tidak dibuat (terhapus oleh `removeStaleActivePortFile`), dan pemulihan otomatis `SessionStart` gagal secara diam-diam tanpa log.
+2. Skill `agy-dsh-heal` muncul ganda karena terpasang sekaligus di global `~/.gemini/config/skills/agy-dsh-heal/` dan di plugin `skills/agy-dsh-heal/`.
+
+### Solusi Permanen (ADR-025):
+1. **Early CDP Port Switch di `dist/main.js`:** `injectEarlyCdpSwitch()` menyisipkan `app.commandLine.appendSwitch('remote-debugging-port', '0')` tepat setelah `require("electron")` sebelum `removeStaleActivePortFile` dieksekusi saat startup.
+2. **Resolusi Lokal `@electron/asar`, Proteksi Backup, & Atomic Staging:** `resolveAsarModule()` memakai API JS `@electron/asar` lokal tanpa latency `npx -y`, `hasAnyDshPatch()` menjaga agar `app.asar.backup` hanya diperbarui dari biner stock, dan `tryApplyStagedAsar()` mengamankan `app.asar.staged` + `scripts/apply-staged-asar.cmd` apabila `Antigravity.exe` mengunci berkas (`EBUSY`/`EPERM`).
+3. **Observabilitas `logs/self-heal.log` & Deduplikasi Skill:** Baik `scripts/session-start-hook.mjs` maupun `scripts/cdp-injector.mjs` menulis log terotasi ke `logs/self-heal.log`, sementara salinan duplikat global `~/.gemini/config/skills/agy-dsh-heal/` dihapus sehingga hanya skill plugin yang aktif.

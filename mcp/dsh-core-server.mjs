@@ -145,8 +145,15 @@ async function handleToolsCall(name, args = {}) {
     ensureToolsDir();
     const rawName = String(args.name || '').trim();
     if (!rawName) throw new Error('Tool name is required.');
-    const fileName = rawName.endsWith('.mjs') || rawName.endsWith('.js') ? rawName : `${rawName}.mjs`;
+    const safeBase = path.basename(rawName);
+    if (!safeBase || safeBase !== rawName || !/^[a-zA-Z0-9._-]+$/.test(safeBase)) {
+      throw new Error('Invalid tool name: only alphanumeric, dot, underscore, and hyphen characters are allowed.');
+    }
+    const fileName = safeBase.endsWith('.mjs') || safeBase.endsWith('.js') ? safeBase : `${safeBase}.mjs`;
     const targetPath = path.resolve(TOOLS_DIR, fileName);
+    if (!targetPath.startsWith(TOOLS_DIR + path.sep)) {
+      throw new Error('Invalid tool path.');
+    }
     const code = String(args.code || '');
 
     fs.writeFileSync(targetPath, code, 'utf8');

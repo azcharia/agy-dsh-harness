@@ -187,6 +187,25 @@
   3. **100% 1:1 Live Visual Assets, Docs, Rules, Skills & Packaging:** Replace all 6 `docs/assets/` screenshots (`01`..`06`) with genuine 1:1 live Antigravity 2.0 captures (including Home `.agy-home` and live `#agy-effort-popover`), update offline `tools/showcase-preview.html` sandbox, `plugin.json` (`3.0.0`), root `SKILL.md`, `rules/AGENTS.md`, `skills/agy-dsh-heal/SKILL.md` (SHA-synced `326217313654` with global mirror), `README.md`, and `docs/01`..`04`; repack `resources/app.asar` via `install-native`.
 - **Rationale:** Eliminates jarring mascot cuts with natural breathing interludes, maintains sub-pixel (`<= 0.04px`) Lexical caret accuracy, delivers authentic 1:1 visuals and end-to-end documentation, and achieves `0.9 ms` tick time with `0%` sleeping compute.
 
+### [ADR-025] Post-Update Self-Healing Hardening (`v2.36.0`), Early CDP Switch, & Canonical Plugin Skill (2026-12-01)
+- **Status:** Accepted
+- **Context:** After Antigravity auto-updated to `v2.36.0`, `resources/app.asar` reverted to stock and three weaknesses prevented automatic silent healing: (1) `dist/main.js` executes `removeStaleActivePortFile()` on startup unless `--remote-debugging-port` is present before that line; (2) `cmdInstallNative()` relied on slow `npx -y @electron/asar` twice inside a 30s watchdog without `EBUSY` staging; (3) `session-start-hook.mjs` discarded all output via `stdio: 'ignore'` with zero telemetry, and a stale copy of `agy-dsh-heal` existed in global `~/.gemini/config/skills/`.
+- **Decision:**
+  1. **Early CDP Port Switch (`injectEarlyCdpSwitch`):** Inject `app.commandLine.appendSwitch('remote-debugging-port', '0')` immediately after `require("electron")` in `dist/main.js` (above `removeStaleActivePortFile()`), and validate both `CDP_SWITCH_MARKER_START` and `NATIVE_PATCH_MARKER` in `isAsarPatched()` while guarding `app.asar.backup` updates with `hasAnyDshPatch()`.
+  2. **Local `@electron/asar` Resolution & Atomic Staging:** Resolve `@electron/asar` directly via `resolveAsarModule()` (no `npx -y` network stall), extend heavy CLI watchdog to `90000 ms`, pack into `.dsh-stage/`, and copy atomically to `app.asar` with `app.asar.staged` + `scripts/apply-staged-asar.cmd` fallback on Windows `EBUSY`/`EPERM` (always cleaning `app-extract-tmp` in `finally`).
+  3. **Rotating Diagnostics Log & Single Plugin Skill:** Write timestamped recovery events to `logs/self-heal.log` (capped/rotated at 64 KB) from both `session-start-hook.mjs` and `cdp-injector.mjs`, and remove the duplicate global `~/.gemini/config/skills/agy-dsh-heal/` folder so the plugin-bundled `skills/agy-dsh-heal/SKILL.md` is the sole active copy.
+- **Rationale:** Ensures Antigravity `v2.36.0` updates recover deterministically on next `SessionStart` or single-door `self-heal`, eliminates silent failures and duplicate skill entries, and keeps cold-boot CDP availability intact after restart.
+
+### [ADR-026] Phase 6.2 End-to-End Audit: Function-First Patching, Enum-Mapped Per-Step Pricing, Perf Optimization, & Articulated Nova/Bit Mascots (v3.1.0) (2026-12-06)
+- **Status:** Accepted
+- **Context:** A 100% end-to-end live audit on Antigravity `v2.36.0` exposed critical hazards across update safety, pricing math, runtime performance, and mascot clarity: (1) `cmdSelfHeal` could overwrite a newly updated `app.asar` with an older `app.asar.staged`; (2) `asarPackDir` hardcoded `unpackDir: 'node_modules/chrome-devtools-mcp'` instead of preserving upstream unpacked modules dynamically; (3) `dist/main.js` hijacked native `Menu.setApplicationMenu` & `Ctrl+=/-/0` shortcuts (fighting Antigravity v2.36.0's built-in `storageManager` zoom persistence) and injected duplicate CSS via `contents.insertCSS()`; (4) `modelUsage.responseModel` is absent in `v2.36.0` (uses numeric enum `modelUsage.model`), `Gemini 4 Neon`/`Carbon` were lumped into `Gemini 4 Hydrogen`, Claude 5.5 was hardcoded as `4.6`, and multi-model/`>200k` tiered session costs were inaccurate; (5) CSS `body *` universal selector, per-frame `rootObs` `getBoundingClientRect` reflows, unfocused caret RAFs, and per-tick `localStorage.setItem` degraded efficiency; (6) the `24×24`/`16×16` dark-pixel mascots had unclear silhouettes and snapped abruptly due to destructive `innerHTML` swaps on every pose change.
+- **Decision:**
+  1. **Function-First Update-Safe Patching (`scripts/cdp-injector.mjs`, `v3.1.0-function-first`):** Dynamically discover unpacked directories from `asar.getRawHeader(sourceAsar)`, enforce a 100% stock file & unpacked post-pack integrity gate before swapping, lock `app.asar.staged` with `app.asar.staged.meta.json` (version + SHA-256) so stale staged archives are discarded on update, remove Menu/Zoom hijacks completely, inject a single idempotent `<style id="agy-dsh-theme-css">` respecting Light Mode, remove stale root snapshots (`main.js`, `preload.js`, `utils.js`), and harden `mcp/dsh-core-server.mjs` tool name validation.
+  2. **Exact Enum-Mapped Per-Step Pricing & Session Runway (`dist/hud-overlay.js` v3.1.0):** Build live `clientModelConfigs` enum/ID maps (`u.model -> modelId`), resolve all 20 live models accurately (`Gemini 4 Neon/Carbon/Hydrogen`, `Orchestrator`, `Claude 5.5`), accumulate per-step multi-model costs with `>200k` prompt tiering (`byModel`, `exactActual`, `exactSaved`), expose auditable `Pricing Basis`, `Est. Runway` (`~N turns left · ~$X/turn`), and matched Quota Pool name in `#agy-ctx-popover`.
+  3. **Runtime Performance Hygiene (`dist/custom-theme.css`, `dist/hud-overlay.js`):** Remove `body *`, scope chrome/prose CSS safely, debounce `rootObs` (`150ms`) with zero-candidate short-circuit in `computePopupVisible()`, cache composer editor focus in Smooth Caret (`0` RAFs outside composer), and debounce `localStorage` persistence (`2000ms` + unload/visibility flush).
+  4. **Articulated Single-DOM Vector Mascots (Nova Astro-Cat `52px` & Bit Mini-Bot `34px`):** Mount one crisp, unmistakable high-contrast vector rig per character ONCE (zero `innerHTML` swaps) with continuous CSS-transitioned postures (`440ms-480ms`), crossfading expression layers, natural eye-blink, refined `resting` bridge (`wake 420ms`, `pokeWake 300ms`, `switch 520ms`, `windDown 1100ms`), and strict 30s zero-compute `sleeping` cutoff (`will-change: auto !important; animation: none !important;`).
+- **Rationale:** Guarantees upstream Antigravity features are never broken or downgraded across updates, cuts idle tick to `0.8 ms`, makes every cost/runway metric mathematically verifiable, and delivers iconic, fluid cowork companions.
+
 <!-- [ADR_INSERTION_ANCHOR]: Insert all new [ADR-XXX] entries strictly ABOVE this line! -->
 ---
 
@@ -200,11 +219,12 @@
 - **Root Cause:** Antigravity configures windows with `contextIsolation: true` and `nodeIntegration: false`, sandboxing renderer preloads so only `require('electron')` is exposed.
 - **Takeaway for Next Agent:** NEVER attempt `require('fs')` or `require('path')` inside renderer `preload.js`; inject from Electron Main Process (`dist/main.js`) using `electron.app.on('web-contents-created')` and `contents.insertCSS()` / `contents.executeJavaScript()`.
 
-### [FAIL-002][ACTIVE_WARNING] Unpacked resources/app Folder Ignored by Antigravity.exe on Windows
+### [FAIL-002][RESOLVED: ADR-026] Unpacked resources/app Folder Ignored by Antigravity.exe on Windows
 - **Hypothesis:** Expected unpacked `resources/app` directory to override `resources/app.asar` on application cold start.
 - **Observed Result:** `Antigravity.exe` cold restart completely ignored `resources/app` and loaded stock theme from `app.asar`.
 - **Root Cause:** `Antigravity.exe` is explicitly launched with `--app-path=".../resources/app.asar"`, which instructs Chromium to strictly bypass any unpacked `resources/app` directory.
 - **Takeaway for Next Agent:** DO NOT rely on unpacking to `resources/app` for native persistence on Windows; pack patched Main Process files directly into `app.asar` using `@electron/asar pack` with `--unpack-dir "node_modules/chrome-devtools-mcp"`.
+- **Resolution (2026-12-06):** Direct ASAR repacking with dynamic unpackDir and 100% integrity gate permanently enforced (Ref: ADR-026)
 
 ### [FAIL-003] Relying on hooks.json (SessionStart) for Window Startup Cold Boot
 - **Hypothesis:** Expected `SessionStart` hook to fire when Antigravity application opens.
@@ -218,19 +238,21 @@
 - **Root Cause:** `document.querySelectorAll('[data-dsh-injected="true"]').forEach(el => el.remove())` swept away `#agy-dsh-theme-css` because it also bore the `data-dsh-injected="true"` marker.
 - **Takeaway for Next Agent:** Explicitly guard `if (el.id !== 'agy-dsh-theme-css') el.remove()` inside `disconnectAll()`, and apply theme CSS after HUD initialization.
 
-### [FAIL-005][ACTIVE_WARNING] Inline Embedding of Complex Popovers Inside Flex Pills & Stray CSS Braces
+### [FAIL-005][RESOLVED: ADR-026] Inline Embedding of Complex Popovers Inside Flex Pills & Stray CSS Braces
 - **Hypothesis:** Expected `.pill-popover` embedded directly inside `#agy-mini-context-pill` to show/hide solely via CSS `:hover`.
 - **Observed Result:** A stray closing brace `}` at line 350 in `dist/custom-theme.css` broke the Chromium CSS parser, causing all subsequent styles (including `.pill-popover` rules) to be dropped. The popover rendered as an unstyled inline block that forced open the pill and overflowed into the chat input area.
 - **Root Cause:** Embedding floating popover markup directly inside inline flex pill elements creates tight DOM coupling; any stylesheet loading failure exposes unstyled content directly into the host layout. Furthermore, unescaped raw characters or unbalanced braces in CSS break Chromium parsing silently.
 - **Takeaway for Next Agent:** Always decouple floating tooltips and popovers into standalone elements attached to `document.body` with hard inline fallback `position: fixed; display: none;`. Manage visibility explicitly via `mouseenter`/`mouseleave` event listeners, and rigorously test CSS curly brace parity (`openBraces === 0`).
+- **Resolution (2026-12-06):** Decoupled body popovers and CSS brace parity permanently enforced (Ref: ADR-026)
 
-### [FAIL-006][ACTIVE_WARNING] Direct Element Click Listeners Inside React Composer Swallowed by Host Tree
+### [FAIL-006][RESOLVED: ADR-026] Direct Element Click Listeners Inside React Composer Swallowed by Host Tree
 - **Hypothesis:** Expected direct `eventsPillEl.addEventListener('click', handler)` and `creatorPillEl.addEventListener('click', handler)` to fire reliably when clicked by users.
 - **Observed Result:** Clicking `≡ Events` or `🎨 Creator` inside `#agy-dsh-pill-bar` produced no response; the audit log and theme tuner drawer failed to open.
 - **Root Cause:** Antigravity's React composer component hierarchy intercepts bubbling click events through synthetic event wrappers and pointer-events layering inside `.surface-composer-card`. Furthermore, dynamic re-rendering of pill content (`innerHTML = ...`) replaces child span nodes, breaking event propagation if listeners rely on standard bubble phase.
 - **Takeaway for Next Agent:** NEVER rely solely on direct element-level bubble event listeners for buttons mounted inside host React cards; always bind a capture-phase listener at the `document` level (`document.addEventListener('click', handler, true)`), check `e.target.closest(selector)`, and guarantee container mounting before state changes.
+- **Resolution (2026-12-06):** Capture-phase document delegation permanently enforced (Ref: ADR-026)
 
-### [FAIL-007][ACTIVE_WARNING] Inline Transform Sticking Over CSS Classes & Solid Child Wrapper Occlusion
+### [FAIL-007][RESOLVED: ADR-026] Inline Transform Sticking Over CSS Classes & Solid Child Wrapper Occlusion
 - **Hypothesis:** Expected adding `.classList.add('open')` to `#agy-events-drawer` to slide the drawer into view based on stylesheet `#agy-events-drawer.open { transform: translateX(0); }`.
 - **Observed Result:** CDP evaluation confirmed `classList.contains('open') === true`, but the drawer remained physically off-screen (`x >= window.innerWidth`). On the Home screen, the cosmic doodle pseudo-element was rendered in DOM but obscured behind child wrapper `<div>` backgrounds.
 - **Root Cause:**
@@ -241,12 +263,14 @@
   1. Always set inline `style.cssText` directly in JavaScript upon opening/closing animated drawers.
   2. Never assert drawer visibility solely by checking CSS classes; always measure physical viewport coordinates via `getBoundingClientRect()`.
   3. Force intermediate child wrappers in themed canvas sheets to `background-color: transparent !important` and set pseudo-element doodles to `z-index: 1 !important; pointer-events: none !important;`.
+- **Resolution (2026-12-06):** Transparent Home wrappers and inline popover positioning permanently enforced (Ref: ADR-026)
 
-### [FAIL-008][ACTIVE_WARNING] Heuristic DOM Text & Token Delta Scanning for Context Compaction
+### [FAIL-008][RESOLVED: ADR-026] Heuristic DOM Text & Token Delta Scanning for Context Compaction
 - **Hypothesis:** Expected checking `innerText` for `"Compacting"` and detecting sudden token drops (>25% from >=140k tokens) to reliably detect when Antigravity automatically compacts a conversation.
 - **Observed Result:** Spurious compaction alerts triggered repeatedly (counting 6x-7x compactions with identical token counts like "dropped from 178.3k to 178.3k tokens").
 - **Root Cause:** Historical chat bubbles containing the word "compacting" or "compaction" matched the regex `\bcompacting\b`, and React Fiber slice re-renders during active generation momentarily report varying slice token snapshots, falsely triggering compaction heuristics.
 - **Takeaway for Next Agent:** NEVER use DOM text scanning or volatile slice delta heuristics for lifecycle state machines without direct, formal event hooks from the language server or agent runtime. Rely on deterministic state (such as direct token numbers against a static ceiling).
+- **Resolution (2026-12-06):** Real per-model windowSize basis permanently replaced heuristic compaction scanning (Ref: ADR-026)
 ### [FAIL-009][ACTIVE_WARNING] Unfiltered MutationObserver Self-Triggering Loops & Plugin Daemon Accumulation
 - **Hypothesis:** Expected MutationObserver on #root to only monitor host React SPA route transitions, and expected background MCP server definitions in plugin.json to idle quietly.
 - **Observed Result:** Antigravity.exe consumed ~11.8% CPU and ~9.9% GPU continuously while sitting idle, and 8 zombie node.exe processes accumulated in the background.
@@ -263,3 +287,15 @@
 - **Observed Result:** Astro Cat Buddy locked permanently into `error` state on every completed turn and hid itself on every render (`width: 0, height: 0`).
 - **Root Cause:** In Antigravity's `CortexStepStatus` enum, `1`/`2` are active/running and `3` is `DONE` (completed), `slice.lastStepError` can retain a recovered `{ isBenign: true }` object, and Antigravity mounts a permanent hidden `0x0` `<div role="listbox">` in the DOM.
 - **Takeaway for Next Agent:** Check `lastStep?.error` (not `status === 3`), ignore `lastStepError.isBenign === true` unless `lastStepType === 'CORTEX_STEP_TYPE_ERROR_MESSAGE'`, and filter popups by physical bounding box (`rect.width > 10 && rect.height > 10`).
+
+### [FAIL-011][ACTIVE_WARNING] Antigravity v2.36.0 `removeStaleActivePortFile` CDP Removal, `npx` Watchdog Stall, & Duplicate Global Skill
+- **Hypothesis:** Expected appending `NATIVE_PATCH_MARKER` at the bottom of `dist/main.js`, calling `npx -y @electron/asar` inside a 30s watchdog, and mirroring `agy-dsh-heal` into `~/.gemini/config/skills/` to keep self-healing seamless across updates.
+- **Observed Result:** After Antigravity updated to `v2.36.0`, stock `dist/main.js` deleted `DevToolsActivePort` via `removeStaleActivePortFile`, `npx -y @electron/asar` took >10s per spawn risking 30s timeout, `stdio: 'ignore'` hid background outcomes, and two identical `agy-dsh-heal` skills showed up simultaneously in skill discovery.
+- **Root Cause:** (1) `removeStaleActivePortFile` runs at module top initialization before bottom-of-file patches; (2) `npx -y` resolution latency + Windows `EBUSY` locks were unhandled; (3) Antigravity deduplicates skills only by identical resolved filesystem paths, so global `~/.gemini/config/skills/agy-dsh-heal` and plugin `skills/agy-dsh-heal` appeared twice.
+- **Takeaway for Next Agent:** Always inject `--remote-debugging-port=0` right after `require("electron")`, resolve `@electron/asar` locally via `resolveAsarModule()` with `.dsh-stage/` / `app.asar.staged` atomic swap, log to `logs/self-heal.log`, and keep `agy-dsh-heal` solely inside plugin `skills/`.
+
+### [FAIL-012][ACTIVE_WARNING] Unversioned `app.asar.staged` Downgrade Hazard, `modelUsage.responseModel` Absence, & Destructive Mascot `innerHTML` Swaps
+- **Hypothesis:** Expected `app.asar.staged` to be safely reusable across `self-heal` runs, `modelUsage.responseModel` to identify per-step models, and SVG `innerHTML` replacement + `.agy-pose-morph` to look smooth across mascot states.
+- **Observed Result:** (1) An unversioned `app.asar.staged` left from an older Antigravity build could overwrite a freshly updated `app.asar`; (2) `modelUsage.responseModel` is `undefined` in `v2.36.0` (only numeric `modelUsage.model` enum is populated), causing `Gemini 4 Neon`/`Carbon` to misclassify; (3) destroying `<svg>` via `innerHTML` reset CSS animations to frame 0 on every state switch, producing visibly stiff/jerky transitions.
+- **Root Cause:** Missing source version/SHA-256 metadata on staged archives, protobuf schema evolution to numeric `ModelOrAlias` enum IDs, and DOM destruction breaking CSS transition interpolation.
+- **Takeaway for Next Agent:** Always validate `app.asar.staged.meta.json` (`appVersion` + `sourceSha256`) before applying staged archives, resolve step models via `clientModelConfigs` `modelOrAlias.choice.value` enum map, and never replace mascot `<svg>` `innerHTML` during state transitions—mutate only `data-state` on a persistent articulated rig.

@@ -1,8 +1,8 @@
 /**
- * AGY-DSH Harness HUD Overlay (v3.0.0 - Phase 6.1 Minimalist Operate UI)
- * Real Per-Model Window Basis, 16px/40px Circular Gauges, In-Composer View Usage,
- * Unified Segmented Effort Control, Lexical Smooth Caret & Expressive Duo Mascots (1200ms Dwell + 30s Sleep)
- * Strict Zero-Idle Compute & Clean Circuit Breaker Teardown
+ * AGY-DSH Harness HUD Overlay (v3.1.0 - Phase 6.2 Audited & Fluid Articulated Duo)
+ * Real Per-Model Window Basis, Exact Enum-Mapped Per-Step Pricing, In-Composer View Usage,
+ * Unified Segmented Effort Control, Cached-Focus Lexical Smooth Caret & Articulated Duo Mascots (Nova & Bit)
+ * Strict Zero-Idle Compute, Function-First Native Preservation & Clean Circuit Breaker Teardown
  */
 
 (() => {
@@ -14,7 +14,7 @@
   }
 
   const harness = {
-    version: '3.0.0',
+    version: '3.1.0',
     observers: [],
     intervals: [],
     timeouts: [],
@@ -25,6 +25,7 @@
     docPointerHandler: null,
     zoomKeyHandler: null,
     visibilityHandler: null,
+    beforeUnloadHandler: null,
     caretCleanup: null,
     effortCleanup: null,
     astroCatCleanup: null,
@@ -101,6 +102,13 @@
         try { document.removeEventListener('visibilitychange', this.visibilityHandler); } catch {}
         this.visibilityHandler = null;
       }
+      if (this.beforeUnloadHandler) {
+        try { window.removeEventListener('beforeunload', this.beforeUnloadHandler); } catch {}
+        this.beforeUnloadHandler = null;
+      }
+      if (typeof flushTotalsWrite === 'function') {
+        try { flushTotalsWrite(); } catch {}
+      }
       if (typeof this.caretCleanup === 'function') {
         try { this.caretCleanup(); } catch {}
         this.caretCleanup = null;
@@ -157,9 +165,14 @@
   };
   window.__AGY_DSH_HARNESS__ = harness;
 
-  // 1.1 Native Windows Titlebar Control Synchronization
+  // 1.1 Native Windows Titlebar Control Synchronization (respects Light Mode)
   try {
-    if (window.electronNative && typeof window.electronNative.setTitleBarOverlay === 'function') {
+    const isLight = Boolean(
+      document.body?.classList?.contains('theme-light') ||
+      document.documentElement?.classList?.contains('light-theme') ||
+      document.documentElement?.getAttribute('data-theme') === 'light'
+    );
+    if (!isLight && window.electronNative && typeof window.electronNative.setTitleBarOverlay === 'function') {
       window.electronNative.setTitleBarOverlay({ color: '#0e0e10', symbolColor: '#dcdcde' });
     }
   } catch {}
@@ -203,34 +216,89 @@
       .replace(/"/g, '&quot;');
   const fiberOf = (el) => el && el[Object.keys(el).find((k) => k.startsWith('__reactFiber$'))];
 
+  function getModelCatalogMaps() {
+    const cfgs = harness.rootStore?.getState?.()?.userStatus?.cascadeModelConfigData?.clientModelConfigs;
+    const byId = new Map();
+    const byEnum = new Map();
+    if (Array.isArray(cfgs)) {
+      for (const c of cfgs) {
+        if (c?.modelId) byId.set(String(c.modelId).toLowerCase(), c);
+        const enumVal = c?.modelOrAlias?.choice?.value;
+        if (enumVal !== undefined && enumVal !== null) byEnum.set(Number(enumVal), c);
+      }
+    }
+    return { cfgs: Array.isArray(cfgs) ? cfgs : [], byId, byEnum };
+  }
+
+  function resolveStepModelId(usageObj, fallbackModel = '') {
+    if (!usageObj) return String(fallbackModel || '');
+    if (usageObj.responseModel && !/^MODEL_PLACEHOLDER/i.test(String(usageObj.responseModel))) {
+      return String(usageObj.responseModel);
+    }
+    const enumVal = Number(usageObj.model || 0);
+    if (enumVal > 0) {
+      const cfg = getModelCatalogMaps().byEnum.get(enumVal);
+      if (cfg?.modelId) return String(cfg.modelId);
+    }
+    return String(fallbackModel || '');
+  }
+
   function formatModelDisplayName(modelName) {
     const raw = String(modelName || '').trim();
     if (!raw) return 'Standard Model';
-    const cfgs = harness.rootStore?.getState?.()?.userStatus?.cascadeModelConfigData?.clientModelConfigs;
-    if (Array.isArray(cfgs)) {
-      const low = raw.toLowerCase();
-      const found = cfgs.find((c) => String(c.modelId || '').toLowerCase() === low);
-      if (found?.label) return found.label;
-    }
+    const { byId } = getModelCatalogMaps();
+    const found = byId.get(raw.toLowerCase());
+    if (found?.label) return found.label;
     return raw
       .replace(/[-_]+/g, ' ')
       .replace(/\b(xhigh)\b/gi, 'XHigh')
       .replace(/\b(gpt)\b/gi, 'GPT')
       .replace(/\b(oss)\b/gi, 'OSS')
+      .replace(/\b(\d+)\s+(\d+)\b/g, '$1.$2')
       .replace(/\b([a-z])/g, (m) => m.toUpperCase());
   }
 
+  function stripEffortSuffix(label) {
+    return String(label || '')
+      .replace(/\s*\((Minimal|Low|Medium|Med|High|XHigh|Extra|Max|Thinking)\)\s*$/i, '')
+      .replace(/\s+(Minimal|Low|Medium|Med|High|XHigh|Extra|Max)\s*$/i, '')
+      .trim();
+  }
+
   function normalizeModelFamily(modelName) {
-    const m = String(modelName || '').toLowerCase();
-    if (!m) return 'Prior / Mixed';
-    if (m.includes('hydrogen') || m.includes('gemini-4')) return 'Gemini 4 Hydrogen';
-    if (m.includes('flash') || m.includes('3.8')) return 'Gemini 3.8 Flash';
-    if (m.includes('opus')) return 'Claude Opus 4.6';
-    if (m.includes('sonnet')) return 'Claude Sonnet 4.6';
+    const raw = String(modelName || '').trim();
+    if (!raw) return 'Prior / Mixed';
+    const { byId } = getModelCatalogMaps();
+    const cfg = byId.get(raw.toLowerCase());
+    if (cfg?.label) {
+      const clean = stripEffortSuffix(cfg.label);
+      if (clean) return clean;
+    }
+    const m = raw.toLowerCase();
+    if (m.includes('orchestrator')) {
+      if (m.includes('neon')) return 'Orchestrator (Neon)';
+      if (m.includes('argon')) return 'Orchestrator (Argon)';
+      return 'Orchestrator (Carbon)';
+    }
+    if (m.includes('neon')) return 'Gemini 4 Neon';
+    if (m.includes('carbon')) return 'Gemini 4 Carbon';
+    if (m.includes('hydrogen')) return 'Gemini 4 Hydrogen';
+    if (m.includes('gemini-4') || m.includes('gemini 4')) return 'Gemini 4';
+    if (m.includes('flash') || m.includes('3.8')) return 'Gemini Flash';
+    if (m.includes('opus')) {
+      const ver = m.match(/opus[-_\s]?(\d+)[-._](\d+)/);
+      return ver ? `Claude Opus ${ver[1]}.${ver[2]}` : 'Claude Opus';
+    }
+    if (m.includes('sonnet')) {
+      const ver = m.match(/sonnet[-_\s]?(\d+)[-._](\d+)/);
+      return ver ? `Claude Sonnet ${ver[1]}.${ver[2]}` : 'Claude Sonnet';
+    }
+    if (m.includes('haiku')) return 'Claude Haiku';
     if (m.includes('claude')) return 'Claude';
     if (m.includes('gpt-oss')) return 'GPT-OSS 120B';
+    if (m.includes('gpt-5') || m.includes('codex')) return 'GPT-5 / Codex';
     if (m.includes('3.1') || m.includes('2.5-pro') || m.includes('pro')) return 'Gemini Pro';
-    return formatModelDisplayName(modelName);
+    return stripEffortSuffix(formatModelDisplayName(raw));
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -319,7 +387,8 @@
   function readModelName(slice) {
     const gen = slice?.generatorMetadatasInSlice?.at(-1);
     const fromPlanner = gen?.plannerConfig?.modelName;
-    const fromStep = slice?.stepsInSlice?.at(-1)?.metadata?.modelUsage?.responseModel;
+    const lastStepUsage = slice?.stepsInSlice?.at(-1)?.metadata?.modelUsage;
+    const fromStep = resolveStepModelId(lastStepUsage, '');
     const fromBtn = document.querySelector('[data-testid="model-selector-trigger"]')?.textContent?.trim();
     if (fromPlanner && !/^MODEL_PLACEHOLDER/i.test(fromPlanner)) return fromPlanner;
     if (fromStep) return fromStep;
@@ -363,19 +432,65 @@
     return { windowSize, effectiveLimit: windowSize };
   }
 
-  function resolveModelPricing(modelName) {
+  // API-equivalent USD per 1M tokens (supports >200k long-context tiering for Pro/Sonnet classes)
+  function resolveModelPricing(modelName, promptTokens = 0) {
     const mLow = String(modelName || '').toLowerCase();
-    if (mLow.includes('opus')) return { in: 5.00, out: 25.00, cacheRead: 0.50, cacheWrite: 6.25 };
-    if (mLow.includes('sonnet')) return { in: 3.00, out: 15.00, cacheRead: 0.30, cacheWrite: 3.75 };
-    if (mLow.includes('gpt-oss')) return { in: 0.20, out: 0.80, cacheRead: 0.05, cacheWrite: 0.20 };
-    if (mLow.includes('flash') || mLow.includes('3.8')) return { in: 0.50, out: 3.00, cacheRead: 0.05, cacheWrite: 0.50 };
-    if (mLow.includes('hydrogen') || mLow.includes('gemini-4') || mLow.includes('gemini 4')) {
-      return { in: 1.25, out: 10.00, cacheRead: 0.125, cacheWrite: 1.25 };
+    const isLongCtx = num(promptTokens) > 200000;
+    if (mLow.includes('opus')) {
+      return { in: 5.00, out: 25.00, cacheRead: 0.50, cacheWrite: 6.25, label: '$5/$25' };
     }
-    if (mLow.includes('3.1') || mLow.includes('2.5-pro') || mLow.includes('pro')) {
-      return { in: 2.00, out: 12.00, cacheRead: 0.20, cacheWrite: 2.00 };
+    if (mLow.includes('sonnet')) {
+      return isLongCtx
+        ? { in: 6.00, out: 22.50, cacheRead: 0.60, cacheWrite: 7.50, label: '$6/$22.5' }
+        : { in: 3.00, out: 15.00, cacheRead: 0.30, cacheWrite: 3.75, label: '$3/$15' };
     }
-    return { in: 0.50, out: 2.00, cacheRead: 0.05, cacheWrite: 0.50 };
+    if (mLow.includes('haiku')) {
+      return { in: 1.00, out: 5.00, cacheRead: 0.10, cacheWrite: 1.25, label: '$1/$5' };
+    }
+    if (mLow.includes('gpt-oss')) {
+      return { in: 0.20, out: 0.80, cacheRead: 0.05, cacheWrite: 0.20, label: '$0.2/$0.8' };
+    }
+    if (mLow.includes('gpt-5') || mLow.includes('codex')) {
+      return { in: 1.25, out: 10.00, cacheRead: 0.125, cacheWrite: 1.25, label: '$1.25/$10' };
+    }
+    // Fast/light Gemini tier (Carbon, Flash, Orchestrator Carbon)
+    if (mLow.includes('carbon') || mLow.includes('flash') || mLow.includes('3.8') || mLow === 'gemini-pro-orchestrator') {
+      return { in: 0.50, out: 3.00, cacheRead: 0.05, cacheWrite: 0.50, label: '$0.5/$3' };
+    }
+    // Flagship Gemini 4 / Pro tier (Neon, Hydrogen, Orchestrator Neon/Argon, 3.1/2.5 Pro)
+    if (
+      mLow.includes('neon') ||
+      mLow.includes('hydrogen') ||
+      mLow.includes('argon') ||
+      mLow.includes('gemini-4') ||
+      mLow.includes('gemini 4') ||
+      mLow.includes('3.1') ||
+      mLow.includes('2.5-pro') ||
+      mLow.includes('pro')
+    ) {
+      return isLongCtx
+        ? { in: 4.00, out: 18.00, cacheRead: 0.40, cacheWrite: 4.00, label: '$4/$18 (>200k)' }
+        : { in: 2.00, out: 12.00, cacheRead: 0.20, cacheWrite: 2.00, label: '$2/$12' };
+    }
+    return { in: 0.50, out: 2.00, cacheRead: 0.05, cacheWrite: 0.50, label: '$0.5/$2' };
+  }
+
+  function computeSingleUsageCost(u, modelId) {
+    const tIn = num(u.input ?? u.inputTokens);
+    const tOut = num(u.output ?? u.outputTokens);
+    const tCacheR = num(u.cacheRead ?? u.cacheReadTokens ?? u.cache);
+    const tCacheW = num(u.cacheWrite ?? u.cacheWriteTokens);
+    const promptSize = tIn + tCacheR + tCacheW;
+    const rate = resolveModelPricing(modelId, promptSize);
+    const actual =
+      (tIn / 1e6) * rate.in +
+      (tOut / 1e6) * rate.out +
+      (tCacheR / 1e6) * rate.cacheRead +
+      (tCacheW / 1e6) * rate.cacheWrite;
+    const raw =
+      (promptSize / 1e6) * rate.in +
+      (tOut / 1e6) * rate.out;
+    return { actual, raw, saved: Math.max(0, raw - actual) };
   }
 
   let baseLoading = false;
@@ -409,10 +524,13 @@
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // 3.1 Session Usage Accumulation (localStorage + Full Trajectory LRU Cache)
+  // 3.1 Session Usage Accumulation (Debounced localStorage + Per-Step Multi-Model LRU Cache)
   // ─────────────────────────────────────────────────────────────────────────────
-  const trajSummaryCache = new Map(); // cascadeId -> { input, output, cacheRead, cacheWrite, totalSteps, fetchedAt }
+  const trajSummaryCache = new Map(); // cascadeId -> exact hydrated record
+  const liveStepSnapshots = new Map(); // cascadeId -> Map(stepIdx -> { input, output, thinking, cacheRead, cacheWrite, model, actual, raw })
   const trajFetchInFlight = new Set();
+  let totalsWriteTimer = null;
+  let totalsDirty = false;
 
   function readLegacyCookieTotals() {
     try {
@@ -421,7 +539,7 @@
       return decodeURIComponent(raw).split('|').map((entry) => {
         const [id, nums = ''] = entry.split(':');
         const [input, output, cacheRead, from, last] = nums.split('.').map((n) => parseInt(n, 36));
-        return { id, input, output, cacheRead, cacheWrite: 0, from, last };
+        return { id, input, output, thinking: 0, cacheRead, cacheWrite: 0, from, last };
       }).filter((r) => r.id && [r.input, r.output, r.cacheRead, r.from, r.last].every(Number.isFinite));
     } catch {
       return [];
@@ -437,48 +555,131 @@
       }
     } catch {}
     const migrated = readLegacyCookieTotals();
-    if (migrated.length > 0) writeTotals(migrated);
+    if (migrated.length > 0) writeTotals(migrated, true);
     return migrated;
   }
 
-  function writeTotals(list) {
+  function flushTotalsWrite() {
+    if (totalsWriteTimer) {
+      clearTimeout(totalsWriteTimer);
+      totalsWriteTimer = null;
+    }
+    if (!totalsDirty) return;
+    totalsDirty = false;
     try {
-      localStorage.setItem(USAGE_STORAGE_KEY, JSON.stringify(list.slice(0, 50)));
+      localStorage.setItem(USAGE_STORAGE_KEY, JSON.stringify(totalsList.slice(0, 50)));
     } catch {}
+  }
+
+  function writeTotals(list, immediate = false) {
+    totalsList = list.slice(0, 50);
+    totalsDirty = true;
+    if (immediate) {
+      flushTotalsWrite();
+      return;
+    }
+    if (!totalsWriteTimer) {
+      totalsWriteTimer = setTimeout(() => {
+        totalsWriteTimer = null;
+        flushTotalsWrite();
+      }, 2000);
+    }
   }
 
   let totalsList = readTotals();
 
-  function summarizeFullSteps(steps, traj = null) {
+  function summarizeFullSteps(steps, traj = null, fallbackModel = '') {
     let input = 0;
     let output = 0;
+    let thinking = 0;
     let cacheRead = 0;
     let cacheWrite = 0;
+    let turns = 0;
+    let exactActual = 0;
+    let exactRaw = 0;
     let model = '';
-    for (const s of steps) {
-      const u = s?.metadata?.modelUsage;
-      if (!u) continue;
-      input += num(u.inputTokens);
-      output += num(u.outputTokens);
-      cacheRead += num(u.cacheReadTokens);
-      cacheWrite += num(u.cacheWriteTokens);
-      if (u.responseModel) model = String(u.responseModel);
-    }
+    let firstPrompt = 0;
+    let lastPrompt = 0;
+    const byModel = {};
+
+    // Build fallback model hint from generatorMetadata if present
     const genMetas = traj?.generatorMetadata || traj?.generatorMetadatas || [];
+    let plannerFallback = String(fallbackModel || '');
     for (let i = genMetas.length - 1; i >= 0; i--) {
       const mn = genMetas[i]?.plannerConfig?.modelName;
       if (mn && !/^MODEL_PLACEHOLDER/i.test(mn)) {
-        model = String(mn);
+        plannerFallback = String(mn);
         break;
       }
     }
-    return { input, output, cacheRead, cacheWrite, model };
+
+    for (const s of steps) {
+      const u = s?.metadata?.modelUsage;
+      if (!u) continue;
+      const tIn = num(u.inputTokens);
+      const tOut = num(u.outputTokens);
+      const tThink = num(u.thinkingOutputTokens);
+      const tCacheR = num(u.cacheReadTokens);
+      const tCacheW = num(u.cacheWriteTokens);
+      const stepModel = resolveStepModelId(u, model || plannerFallback);
+      if (stepModel) model = stepModel;
+
+      const stepCost = computeSingleUsageCost(
+        { input: tIn, output: tOut, cacheRead: tCacheR, cacheWrite: tCacheW },
+        stepModel || plannerFallback
+      );
+
+      input += tIn;
+      output += tOut;
+      thinking += tThink;
+      cacheRead += tCacheR;
+      cacheWrite += tCacheW;
+      turns += 1;
+      exactActual += stepCost.actual;
+      exactRaw += stepCost.raw;
+
+      const promptSize = tIn + tCacheR + tCacheW;
+      if (promptSize > 0) {
+        if (!firstPrompt) firstPrompt = promptSize;
+        lastPrompt = promptSize;
+      }
+
+      const bKey = stepModel || plannerFallback || 'unknown';
+      if (!byModel[bKey]) {
+        byModel[bKey] = { input: 0, output: 0, thinking: 0, cacheRead: 0, cacheWrite: 0, turns: 0, actual: 0, raw: 0 };
+      }
+      const b = byModel[bKey];
+      b.input += tIn;
+      b.output += tOut;
+      b.thinking += tThink;
+      b.cacheRead += tCacheR;
+      b.cacheWrite += tCacheW;
+      b.turns += 1;
+      b.actual += stepCost.actual;
+      b.raw += stepCost.raw;
+    }
+
+    if (!model && plannerFallback) model = plannerFallback;
+    const avgGrowth = turns >= 2 && lastPrompt > firstPrompt ? Math.round((lastPrompt - firstPrompt) / (turns - 1)) : 0;
+    return {
+      input,
+      output,
+      thinking,
+      cacheRead,
+      cacheWrite,
+      turns,
+      model,
+      byModel,
+      exactActual: +exactActual.toFixed(6),
+      exactSaved: +Math.max(0, exactRaw - exactActual).toFixed(6),
+      avgGrowth,
+    };
   }
 
   function scheduleFullTrajectoryHydration(id, totalStepsLength, fallbackModel = '') {
     if (!id || trajFetchInFlight.has(id)) return;
     const cached = trajSummaryCache.get(id);
-    if (cached && cached.totalSteps === totalStepsLength && Date.now() - cached.fetchedAt < 15000) return;
+    if (cached && cached.totalSteps >= totalStepsLength && Date.now() - cached.fetchedAt < 10000) return;
 
     const { svc } = ensureHostHooks();
     if (!svc || typeof svc.getCascadeTrajectory !== 'function') return;
@@ -489,18 +690,24 @@
         const traj = res?.response?.trajectory || res?.trajectory || res;
         const steps = Array.isArray(traj?.steps) ? traj.steps : [];
         if (!steps.length) return;
-        const sums = summarizeFullSteps(steps, traj);
+        const sums = summarizeFullSteps(steps, traj, fallbackModel);
         const existing = totalsList.find((r) => r.id === id);
         const rec = {
           id,
           input: sums.input,
           output: sums.output,
+          thinking: sums.thinking,
           cacheRead: sums.cacheRead,
           cacheWrite: sums.cacheWrite,
+          turns: sums.turns,
           model: sums.model || existing?.model || fallbackModel || '',
+          byModel: sums.byModel,
+          exactActual: sums.exactActual,
+          exactSaved: sums.exactSaved,
+          avgGrowth: sums.avgGrowth,
           from: 0,
           last: steps.length - 1,
-          totalSteps: totalStepsLength || steps.length,
+          totalSteps: Math.max(totalStepsLength || 0, steps.length),
           fetchedAt: Date.now(),
           updatedAt: Date.now(),
         };
@@ -510,8 +717,7 @@
           const oldestKey = trajSummaryCache.keys().next().value;
           trajSummaryCache.delete(oldestKey);
         }
-        totalsList = [rec, ...totalsList.filter((r) => r.id !== id)].slice(0, 50);
-        writeTotals(totalsList);
+        writeTotals([rec, ...totalsList.filter((r) => r.id !== id)]);
         lastStateFingerprint = '';
         tick(true);
       })
@@ -526,45 +732,111 @@
     if (!id) return null;
     const start = num(slice.stepsSlice?.startIndex);
     const length = num(slice.totalStepsLength);
+    const stepsInSlice = slice.stepsInSlice ?? [];
+
+    // If slice starts at 0 and covers all steps, summarize deterministically without missing in-place/out-of-order updates
+    if (start === 0 && stepsInSlice.length > 0 && (!length || stepsInSlice.length >= length)) {
+      const sums = summarizeFullSteps(stepsInSlice, { generatorMetadatas: slice.generatorMetadatasInSlice }, modelName);
+      const existing = totalsList.find((r) => r.id === id);
+      const changed = !existing ||
+        existing.input !== sums.input ||
+        existing.output !== sums.output ||
+        existing.cacheRead !== sums.cacheRead ||
+        existing.cacheWrite !== sums.cacheWrite ||
+        existing.thinking !== sums.thinking ||
+        existing.turns !== sums.turns ||
+        existing.model !== (sums.model || modelName);
+      const rec = {
+        id,
+        input: sums.input,
+        output: sums.output,
+        thinking: sums.thinking,
+        cacheRead: sums.cacheRead,
+        cacheWrite: sums.cacheWrite,
+        turns: sums.turns,
+        model: sums.model || existing?.model || modelName || '',
+        byModel: sums.byModel,
+        exactActual: sums.exactActual,
+        exactSaved: sums.exactSaved,
+        avgGrowth: sums.avgGrowth,
+        from: 0,
+        last: stepsInSlice.length - 1,
+        totalSteps: Math.max(length, stepsInSlice.length),
+        fetchedAt: Date.now(),
+        updatedAt: Date.now(),
+      };
+      if (changed) {
+        writeTotals([rec, ...totalsList.filter((r) => r.id !== id)]);
+      }
+      return rec;
+    }
+
     const cachedFull = trajSummaryCache.get(id);
-    if (cachedFull && cachedFull.totalSteps >= length) {
+    if (cachedFull && cachedFull.totalSteps >= length && length > 0) {
       if (modelName && !cachedFull.model) cachedFull.model = modelName;
       return cachedFull;
     }
 
+    // Windowed slice (start > 0): track per-step deltas in memory and trigger full trajectory hydration
+    let stepMap = liveStepSnapshots.get(id);
+    if (!stepMap) {
+      stepMap = new Map();
+      liveStepSnapshots.set(id, stepMap);
+      if (liveStepSnapshots.size > 8) {
+        liveStepSnapshots.delete(liveStepSnapshots.keys().next().value);
+      }
+    }
+
     let rec = totalsList.find((r) => r.id === id);
     let changed = false;
-
     if (!rec) {
-      rec = { id, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, model: modelName || '', from: start, last: start - 1, updatedAt: Date.now() };
+      rec = { id, input: 0, output: 0, thinking: 0, cacheRead: 0, cacheWrite: 0, turns: 0, model: modelName || '', from: start, last: start - 1, totalSteps: length, updatedAt: Date.now() };
       changed = true;
     } else if (modelName && rec.model !== modelName && !/^Standard Model$/i.test(modelName)) {
       rec.model = modelName;
       changed = true;
     }
-    if (length && rec.last >= length) {
-      rec.last = length - 1;
-      changed = true;
-    }
 
-    (slice.stepsInSlice ?? []).forEach((s, i) => {
+    stepsInSlice.forEach((s, i) => {
       const u = s?.metadata?.modelUsage;
-      if (!u || start + i <= rec.last) return;
-      rec.input += num(u.inputTokens);
-      rec.output += num(u.outputTokens);
-      rec.cacheRead = num(rec.cacheRead ?? rec.cache) + num(u.cacheReadTokens);
-      rec.cacheWrite = num(rec.cacheWrite) + num(u.cacheWriteTokens);
-      if (u.responseModel) rec.model = String(u.responseModel);
-      rec.last = start + i;
+      if (!u) return;
+      const absIdx = start + i;
+      const tIn = num(u.inputTokens);
+      const tOut = num(u.outputTokens);
+      const tThink = num(u.thinkingOutputTokens);
+      const tCacheR = num(u.cacheReadTokens);
+      const tCacheW = num(u.cacheWriteTokens);
+      const stepModel = resolveStepModelId(u, modelName || rec.model);
+      const prev = stepMap.get(absIdx);
+      if (prev && prev.input === tIn && prev.output === tOut && prev.cacheRead === tCacheR && prev.cacheWrite === tCacheW) {
+        return;
+      }
+      if (prev) {
+        rec.input = Math.max(0, num(rec.input) - prev.input + tIn);
+        rec.output = Math.max(0, num(rec.output) - prev.output + tOut);
+        rec.thinking = Math.max(0, num(rec.thinking) - prev.thinking + tThink);
+        rec.cacheRead = Math.max(0, num(rec.cacheRead ?? rec.cache) - prev.cacheRead + tCacheR);
+        rec.cacheWrite = Math.max(0, num(rec.cacheWrite) - prev.cacheWrite + tCacheW);
+      } else if (absIdx > rec.last) {
+        rec.input = num(rec.input) + tIn;
+        rec.output = num(rec.output) + tOut;
+        rec.thinking = num(rec.thinking) + tThink;
+        rec.cacheRead = num(rec.cacheRead ?? rec.cache) + tCacheR;
+        rec.cacheWrite = num(rec.cacheWrite) + tCacheW;
+        rec.turns = num(rec.turns) + 1;
+      }
+      stepMap.set(absIdx, { input: tIn, output: tOut, thinking: tThink, cacheRead: tCacheR, cacheWrite: tCacheW, model: stepModel });
+      if (stepModel) rec.model = stepModel;
+      if (absIdx > rec.last) rec.last = absIdx;
+      rec.totalSteps = Math.max(num(rec.totalSteps), length);
       rec.updatedAt = Date.now();
       changed = true;
     });
 
     if (changed) {
-      totalsList = [rec, ...totalsList.filter((r) => r !== rec)].slice(0, 50);
-      writeTotals(totalsList);
+      writeTotals([rec, ...totalsList.filter((r) => r !== rec)]);
     }
-    if (start > 0 || (length > 0 && (rec.from > 0 || !cachedFull))) {
+    if (start > 0 || (length > 0 && (!cachedFull || cachedFull.totalSteps < length))) {
       scheduleFullTrajectoryHydration(id, length, modelName);
     }
     return rec;
@@ -591,12 +863,14 @@
   function parseQuotaSummary(resp, modelName) {
     const groups = resp?.response?.groups || resp?.groups || [];
     const mLow = String(modelName || '').toLowerCase();
+    const familyLow = normalizeModelFamily(modelName).toLowerCase();
     const isThirdParty = mLow.includes('claude') || mLow.includes('gpt');
 
     let matchedGroup = groups.find((g) => {
       const desc = String(g.description || '').toLowerCase();
       const name = String(g.displayName || '').toLowerCase();
-      const base = mLow.replace(/\s*\([^)]*\)\s*/g, '').replace(/-/g, ' ').trim();
+      if (familyLow && familyLow !== 'prior / mixed' && desc.includes(familyLow)) return true;
+      const base = stripEffortSuffix(formatModelDisplayName(modelName)).toLowerCase();
       if (base && desc.includes(base)) return true;
       return isThirdParty ? name.includes('claude') || name.includes('gpt') : name.includes('gemini');
     }) || groups[0];
@@ -726,11 +1000,41 @@
   }
 
   function computeSessionCost(rec, fallbackModel = '') {
-    const rate = resolveModelPricing(rec?.model || fallbackModel);
     const tIn = num(rec?.input);
     const tOut = num(rec?.output);
     const tCacheR = num(rec?.cacheRead ?? rec?.cache);
     const tCacheW = num(rec?.cacheWrite);
+    const totalTokens = tIn + tOut + tCacheR + tCacheW;
+
+    // 1. Exact per-step accumulated cost (handles multi-model sessions & >200k prompt tiering accurately)
+    if (rec && typeof rec.exactActual === 'number' && Number.isFinite(rec.exactActual) && rec.exactActual >= 0 && (rec.exactActual > 0 || totalTokens === 0)) {
+      return {
+        actual: rec.exactActual,
+        saved: Math.max(0, num(rec.exactSaved)),
+        totalTokens,
+        isExactPerStep: true,
+      };
+    }
+
+    // 2. Per-model bucket fallback if byModel is present
+    if (rec?.byModel && typeof rec.byModel === 'object' && Object.keys(rec.byModel).length > 0) {
+      let actual = 0;
+      let raw = 0;
+      for (const [mKey, bucket] of Object.entries(rec.byModel)) {
+        if (typeof bucket.actual === 'number' && typeof bucket.raw === 'number') {
+          actual += bucket.actual;
+          raw += bucket.raw;
+        } else {
+          const c = computeSingleUsageCost(bucket, mKey === 'unknown' ? fallbackModel : mKey);
+          actual += c.actual;
+          raw += c.raw;
+        }
+      }
+      return { actual, saved: Math.max(0, raw - actual), totalTokens, isExactPerStep: true };
+    }
+
+    // 3. Single-model estimate fallback (for legacy records before v3.1.0)
+    const rate = resolveModelPricing(rec?.model || fallbackModel);
     const actual =
       (tIn / 1e6) * rate.in +
       (tOut / 1e6) * rate.out +
@@ -742,7 +1046,8 @@
     return {
       actual,
       saved: Math.max(0, raw - actual),
-      totalTokens: tIn + tOut + tCacheR + tCacheW,
+      totalTokens,
+      isExactPerStep: false,
     };
   }
 
@@ -888,7 +1193,7 @@
             </div>
             <div class="agy-metric-grid">
               <div class="agy-metric-cell">
-                <div class="agy-metric-lbl">Turn In / Out</div>
+                <div class="agy-metric-lbl">Turn New In / Out</div>
                 <div class="agy-metric-val pop-turn-io">--</div>
               </div>
               <div class="agy-metric-cell">
@@ -896,7 +1201,7 @@
                 <div class="agy-metric-val pop-hit" style="color:#a6e3a1;">--</div>
               </div>
               <div class="agy-metric-cell">
-                <div class="agy-metric-lbl">Est. Session Cost</div>
+                <div class="agy-metric-lbl">Est. API Cost</div>
                 <div class="agy-metric-val pop-cost" style="color:#89b4fa;">~$0.000</div>
               </div>
               <div class="agy-metric-cell">
@@ -905,12 +1210,14 @@
               </div>
             </div>
             <div class="agy-pop-row"><span class="agy-pop-lbl">Model Window</span><span class="agy-pop-val pop-win">--</span></div>
+            <div class="agy-pop-row"><span class="agy-pop-lbl">Pricing Basis</span><span class="agy-pop-val pop-rate">--</span></div>
             <div class="agy-pop-row"><span class="agy-pop-lbl">Cache R / W</span><span class="agy-pop-val pop-cache-rw">--</span></div>
             <div class="agy-pop-row"><span class="agy-pop-lbl">Base Context</span><span class="agy-pop-val pop-base">--</span></div>
             <div class="agy-pop-row"><span class="agy-pop-lbl">Session Total</span><span class="agy-pop-val pop-total">--</span></div>
+            <div class="agy-pop-row"><span class="agy-pop-lbl">Est. Runway</span><span class="agy-pop-val pop-runway">--</span></div>
             <div class="agy-pop-divider"></div>
             <div class="agy-quota-row">
-              <div class="agy-quota-top"><span>Quota (5h)</span><span class="pop-val pop-quota-5h">--</span></div>
+              <div class="agy-quota-top"><span class="pop-quota-5h-lbl">Quota (5h)</span><span class="pop-val pop-quota-5h">--</span></div>
               <div class="agy-quota-track"><div class="agy-quota-fill pop-quota-bar-5h" style="width:0%"></div></div>
             </div>
             <div class="agy-quota-row">
@@ -965,6 +1272,11 @@
 
   function renderQuotaInPopover(quotaSummary) {
     if (!ctxPopoverEl || !quotaSummary) return;
+    const lbl5h = ctxPopoverEl.querySelector('.pop-quota-5h-lbl');
+    if (lbl5h) {
+      const poolText = quotaSummary.groupName ? `Quota (5h) · ${quotaSummary.groupName}` : 'Quota (5h)';
+      if (lbl5h.textContent !== poolText) lbl5h.textContent = poolText;
+    }
     const applyRow = (valSel, barSel, pctVal, eta) => {
       const el = ctxPopoverEl.querySelector(valSel);
       const bar = ctxPopoverEl.querySelector(barSel);
@@ -1009,9 +1321,13 @@
 
     const turnIn = usage ? fmt(usage.inputTokens) : '0';
     const turnOut = usage ? fmt(usage.outputTokens) : '0';
-    setIfChanged('.pop-turn-io', `${turnIn} · ${turnOut}`);
+    const turnThink = usage && usage.thinkingTokens > 0 ? ` (${fmt(usage.thinkingTokens)} thk)` : '';
+    setIfChanged('.pop-turn-io', `${turnIn} · ${turnOut}${turnThink}`);
     setIfChanged('.pop-hit', `${cachePercent}%`);
     setIfChanged('.pop-win', `${fmt(used)} / ${fmt(windowSize)} (${(ratio * 100).toFixed(1)}%)`, ringColor);
+
+    const activeRate = resolveModelPricing(modelName, used);
+    setIfChanged('.pop-rate', `${activeRate.label} /1M · 0.1x cache`);
 
     const cRead = usage ? fmt(usage.cacheReadTokens) : '0';
     const cWrite = usage ? fmt(usage.cacheWriteTokens) : '0';
@@ -1026,10 +1342,17 @@
 
     const convIn = convTotal ? num(convTotal.input) : 0;
     const convOut = convTotal ? num(convTotal.output) : 0;
+    const convThink = convTotal ? num(convTotal.thinking) : 0;
     const convCacheR = convTotal ? num(convTotal.cacheRead ?? convTotal.cache) : 0;
+    const convTurns = convTotal ? num(convTotal.turns) : 0;
 
     if (convTotal && (convIn || convOut)) {
+      const totalEl = ctxPopoverEl.querySelector('.pop-total');
       setIfChanged('.pop-total', `${fmt(convIn)} in · ${fmt(convOut)} out · ${fmt(convCacheR)} cache`);
+      if (totalEl) {
+        const nextTip = convThink > 0 ? `Output includes ${fmt(convThink)} thinking tokens (${convTurns} turns)` : `${convTurns} turns`;
+        if (totalEl.title !== nextTip) totalEl.title = nextTip;
+      }
     } else {
       setIfChanged('.pop-total', '0 in · 0 out');
     }
@@ -1045,13 +1368,25 @@
     setIfChanged('.pop-cost', fmtCost(costInfo.actual));
     setIfChanged('.pop-saved', fmtSaved(costInfo.saved));
 
+    const remainingTokens = Math.max(0, windowSize - used);
+    const avgGrowth = num(convTotal?.avgGrowth);
+    const avgCostPerTurn = convTurns > 0 ? costInfo.actual / convTurns : 0;
+    if (convTurns >= 2 && avgGrowth > 0) {
+      const estTurnsLeft = Math.min(999, Math.max(1, Math.floor(remainingTokens / avgGrowth)));
+      setIfChanged('.pop-runway', `~${estTurnsLeft} turns left · ${fmtCost(avgCostPerTurn)}/turn`);
+    } else if (convTurns > 0) {
+      setIfChanged('.pop-runway', `${fmt(remainingTokens)} free · ${fmtCost(avgCostPerTurn)}/turn`);
+    } else {
+      setIfChanged('.pop-runway', `${fmt(remainingTokens)} tokens free`);
+    }
+
     if (harness.cachedQuota) {
       renderQuotaInPopover(parseQuotaSummary(harness.cachedQuota, modelName));
     }
   }
 
   function scheduleLegacyModelBackfill(records) {
-    const missing = records.filter((r) => r.id && !r.model && !r.modelV3Checked && !trajFetchInFlight.has(r.id)).slice(0, 10);
+    const missing = records.filter((r) => r.id && (!r.model || !r.byModel) && !r.modelV4Checked && !trajFetchInFlight.has(r.id)).slice(0, 10);
     if (!missing.length) return;
     const { svc } = ensureHostHooks();
     if (!svc || typeof svc.getCascadeTrajectory !== 'function') return;
@@ -1063,23 +1398,29 @@
           const res = await svc.getCascadeTrajectory({ cascadeId: r.id });
           const traj = res?.response?.trajectory || res?.trajectory || res;
           const steps = Array.isArray(traj?.steps) ? traj.steps : [];
-          const sums = summarizeFullSteps(steps, traj);
+          const sums = summarizeFullSteps(steps, traj, r.model || '');
           const idx = totalsList.findIndex((item) => item.id === r.id);
           if (idx !== -1) {
             totalsList[idx] = {
               ...totalsList[idx],
               input: sums.input || totalsList[idx].input,
               output: sums.output || totalsList[idx].output,
+              thinking: sums.thinking || totalsList[idx].thinking || 0,
               cacheRead: sums.cacheRead || totalsList[idx].cacheRead,
               cacheWrite: sums.cacheWrite || totalsList[idx].cacheWrite,
-              model: sums.model || '',
-              modelV3Checked: true,
+              turns: sums.turns || totalsList[idx].turns || 0,
+              model: sums.model || totalsList[idx].model || '',
+              byModel: Object.keys(sums.byModel || {}).length > 0 ? sums.byModel : totalsList[idx].byModel,
+              exactActual: sums.exactActual || totalsList[idx].exactActual,
+              exactSaved: sums.exactSaved || totalsList[idx].exactSaved,
+              avgGrowth: sums.avgGrowth || totalsList[idx].avgGrowth || 0,
+              modelV4Checked: true,
               fetchedAt: Date.now(),
             };
           }
         } catch {
           const idx = totalsList.findIndex((item) => item.id === r.id);
-          if (idx !== -1) totalsList[idx] = { ...totalsList[idx], modelV3Checked: true };
+          if (idx !== -1) totalsList[idx] = { ...totalsList[idx], modelV4Checked: true };
         } finally {
           trajFetchInFlight.delete(r.id);
         }
@@ -1095,7 +1436,7 @@
 
   function renderViewUsageTab(allowBackfill = true) {
     if (!ctxPopoverEl) return;
-    const records = readTotals();
+    const records = totalsList.length > 0 ? totalsList : readTotals();
     if (allowBackfill) scheduleLegacyModelBackfill(records);
     const summaries = harness.rootStore?.getState?.()?.trajectorySummaries?.summaries || {};
     const hostCount = Object.keys(summaries).length;
@@ -1105,8 +1446,14 @@
     let totalSaved = 0;
     const byFamily = new Map();
     const familyColors = {
+      'Gemini 4 Neon': '#89b4fa',
       'Gemini 4 Hydrogen': '#b4befe',
-      'Gemini 3.8 Flash': '#89dceb',
+      'Gemini 4 Carbon': '#89dceb',
+      'Orchestrator (Neon)': '#94e2d5',
+      'Orchestrator (Carbon)': '#74c7ec',
+      'Orchestrator (Argon)': '#cba6f7',
+      'Claude Opus 5.5': '#fab387',
+      'Claude Sonnet 5.5': '#a6e3a1',
       'Claude Opus 4.6': '#fab387',
       'Claude Sonnet 4.6': '#a6e3a1',
       'GPT-OSS 120B': '#f9e2af',
@@ -1120,11 +1467,29 @@
       totalCost += costInfo.actual;
       totalSaved += costInfo.saved;
 
-      const famEntry = byFamily.get(family) || { family, tokens: 0, cost: 0, sessions: 0 };
-      famEntry.tokens += costInfo.totalTokens;
-      famEntry.cost += costInfo.actual;
-      famEntry.sessions += 1;
-      byFamily.set(family, famEntry);
+      const modelBuckets = rec.byModel && Object.keys(rec.byModel).length > 0 ? Object.entries(rec.byModel) : null;
+      if (modelBuckets) {
+        const seenFams = new Set();
+        for (const [mKey, bucket] of modelBuckets) {
+          const bFam = normalizeModelFamily(mKey === 'unknown' ? modelId : mKey);
+          const bCost = typeof bucket.actual === 'number' ? bucket.actual : computeSingleUsageCost(bucket, mKey).actual;
+          const bTokens = num(bucket.input) + num(bucket.output) + num(bucket.cacheRead) + num(bucket.cacheWrite);
+          const famEntry = byFamily.get(bFam) || { family: bFam, tokens: 0, cost: 0, sessions: 0 };
+          famEntry.tokens += bTokens;
+          famEntry.cost += bCost;
+          if (!seenFams.has(bFam)) {
+            famEntry.sessions += 1;
+            seenFams.add(bFam);
+          }
+          byFamily.set(bFam, famEntry);
+        }
+      } else {
+        const famEntry = byFamily.get(family) || { family, tokens: 0, cost: 0, sessions: 0 };
+        famEntry.tokens += costInfo.totalTokens;
+        famEntry.cost += costInfo.actual;
+        famEntry.sessions += 1;
+        byFamily.set(family, famEntry);
+      }
 
       const modSec = num(sumMeta?.lastModifiedTime?.seconds);
       const sortTs = modSec ? modSec * 1000 : num(rec.updatedAt || rec.fetchedAt);
@@ -1986,7 +2351,17 @@
       return caretEl;
     };
 
-    const getEditor = () => document.querySelector('.surface-composer-card [contenteditable="true"], [data-testid="agent-input-box"] [contenteditable="true"]');
+    let cachedEditor = null;
+    const isComposerEditor = (node) => {
+      if (!node || node.nodeType !== 1) return false;
+      const ed = node.closest?.('.surface-composer-card [contenteditable="true"], [data-testid="agent-input-box"] [contenteditable="true"]');
+      return Boolean(ed);
+    };
+    const getEditor = () => {
+      if (cachedEditor && cachedEditor.isConnected) return cachedEditor;
+      cachedEditor = document.querySelector('.surface-composer-card [contenteditable="true"], [data-testid="agent-input-box"] [contenteditable="true"]');
+      return cachedEditor;
+    };
 
     const isValidRect = (r) => Boolean(r && r.height > 0 && (r.left > 0 || r.top > 0));
 
@@ -2213,9 +2588,18 @@
       }, 2000);
     };
 
-    // Coalesce into next animation frame so Lexical finishes DOM/selection commits first
+    // Coalesce into next animation frame so Lexical finishes DOM/selection commits first;
+    // bail out immediately (0 RAFs, 0 DOM queries) when focus is not inside the composer editor
     const scheduleUpdate = () => {
       if (isComposing || measureRaf) return;
+      const active = document.activeElement;
+      if (!active || !isComposerEditor(active)) {
+        if (hasPos) {
+          hasPos = false;
+          hideCaret(false);
+        }
+        return;
+      }
       measureRaf = requestAnimationFrame(syncNow);
     };
 
@@ -2271,14 +2655,15 @@
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // 10. Duo Cowork Pixel Mascots (#agy-mascot-duo, 48px Cat + 28px Buddy)
+  // 10. Articulated Duo Cowork Mascots (#agy-mascot-duo: Nova Astro-Cat & Bit Mini-Bot)
+  //     Persistent Single-DOM Vector Rig (Zero innerHTML Swaps -> Butter-Smooth CSS Transitions)
   // ─────────────────────────────────────────────────────────────────────────────
-  const MASCOT_MIN_DWELL_MS = 1200;
+  const MASCOT_MIN_DWELL_MS = 1100;
   const MASCOT_BRIDGE_MS = {
-    wake: 750,
-    pokeWake: 450,
-    switch: 850,
-    windDown: 1750,
+    wake: 420,
+    pokeWake: 300,
+    switch: 520,
+    windDown: 1100,
   };
   const astroCatState = {
     mode: 'idle',
@@ -2293,156 +2678,149 @@
     sleepTimer: null,
     syncTimer: null,
     bridgeTimer: null,
-    morphTimer: null,
     el: null,
     wasRunning: false,
   };
 
-  function modeAccentColor(mode) {
-    if (mode === 'error') return '#f38ba8';
-    if (mode === 'thinking') return '#b4befe';
-    if (mode === 'working') return '#fab387';
-    if (mode === 'happy') return '#a6e3a1';
-    return '#89dceb';
-  }
-
-  function mascotPoseKey(mode) {
-    if (mode === 'idle' || mode === 'sleeping') return 'sleep';
-    return mode;
-  }
-
-  function buildAstroCatSvg(mode) {
-    const visorColor = modeAccentColor(mode);
-    if (mode === 'idle' || mode === 'sleeping') {
-      // Cozy curled-up deep sleep pose
-      return `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <rect x="3" y="21" width="18" height="2" fill="rgba(148,163,184,0.16)"/>
-        <g class="cat-body">
-          <rect x="2" y="16" width="3" height="1" fill="#d4d4d8"/>
-          <rect x="2" y="17" width="2" height="2" fill="#d4d4d8"/>
-          <rect x="3" y="19" width="4" height="1" fill="#d4d4d8"/>
-          <rect x="6" y="14" width="12" height="6" fill="#e4e4e7"/>
-          <rect x="14" y="15" width="4" height="4" fill="#d4d4d8"/>
-          <rect x="13" y="16" width="2" height="1" fill="#89dceb"/>
-          <rect x="12" y="17" width="1" height="2" fill="#89dceb"/>
-          <rect x="15" y="17" width="1" height="2" fill="#89dceb"/>
-          <rect x="16" y="19" width="3" height="2" fill="#fab387"/>
-          <rect x="4" y="10" width="9" height="1" fill="#e4e4e7"/>
-          <rect x="3" y="11" width="11" height="8" fill="#18181b"/>
-          <rect x="3" y="11" width="1" height="7" fill="#e4e4e7"/>
-          <rect x="13" y="11" width="1" height="7" fill="#e4e4e7"/>
-          <rect x="4" y="12" width="2" height="2" fill="#d4d4d8"/>
-          <rect x="5" y="12" width="1" height="1" fill="#b4befe"/>
-          <rect x="11" y="12" width="2" height="2" fill="#d4d4d8"/>
-          <rect x="11" y="12" width="1" height="1" fill="#b4befe"/>
-          <rect x="4" y="13" width="9" height="5" fill="#111113"/>
-          <rect x="5" y="15" width="2" height="1" fill="#89dceb"/>
-          <rect x="10" y="15" width="2" height="1" fill="#89dceb"/>
-          <rect x="8" y="16" width="1" height="1" fill="#fab387"/>
-          <rect x="5" y="18" width="8" height="1" fill="#94a3b8"/>
-          <rect x="6" y="19" width="4" height="2" fill="#d4d4d8"/>
-          <rect x="11" y="19" width="3" height="2" fill="#d4d4d8"/>
+  function buildNovaCatRigSvg() {
+    return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <ellipse class="cat-shadow" cx="32" cy="59.2" rx="17.5" ry="3.1" fill="rgba(148,163,184,0.22)"/>
+      <g class="cat-rig">
+        <g class="cat-tail">
+          <path d="M21 51.5 C10.5 52.5 7 43.5 11.2 35.8 C13 32.4 16.5 33.4 15.2 36.8 C13.5 41.2 16 45.8 21.5 46.6" fill="none" stroke="#27272a" stroke-width="5.4" stroke-linecap="round"/>
+          <path d="M21 51.5 C10.5 52.5 7 43.5 11.2 35.8 C13 32.4 16.5 33.4 15.2 36.8 C13.5 41.2 16 45.8 21.5 46.6" fill="none" stroke="#f4f4f7" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="13.2" cy="34.8" r="1.7" fill="#fab387"/>
         </g>
-      </svg>`;
-    }
-
-    const eyes = mode === 'happy' || mode === 'working'
-      ? '<rect x="8" y="10" width="1" height="1" fill="#a6e3a1"/><rect x="9" y="9" width="1" height="1" fill="#a6e3a1"/><rect x="10" y="10" width="1" height="1" fill="#a6e3a1"/><rect x="13" y="10" width="1" height="1" fill="#a6e3a1"/><rect x="14" y="9" width="1" height="1" fill="#a6e3a1"/><rect x="15" y="10" width="1" height="1" fill="#a6e3a1"/><rect x="7" y="11" width="1" height="1" fill="#f38ba8"/><rect x="16" y="11" width="1" height="1" fill="#f38ba8"/>'
-      : mode === 'error'
-        ? '<rect x="8" y="9" width="1" height="1" fill="#f38ba8"/><rect x="10" y="9" width="1" height="1" fill="#f38ba8"/><rect x="9" y="10" width="1" height="1" fill="#f38ba8"/><rect x="8" y="11" width="1" height="1" fill="#f38ba8"/><rect x="10" y="11" width="1" height="1" fill="#f38ba8"/><rect x="13" y="9" width="1" height="1" fill="#f38ba8"/><rect x="15" y="9" width="1" height="1" fill="#f38ba8"/><rect x="14" y="10" width="1" height="1" fill="#f38ba8"/><rect x="13" y="11" width="1" height="1" fill="#f38ba8"/><rect x="15" y="11" width="1" height="1" fill="#f38ba8"/>'
-        : mode === 'resting'
-          ? '<rect x="8" y="9" width="2" height="1" fill="#89dceb"/><rect x="14" y="9" width="2" height="1" fill="#89dceb"/>'
-          : '<rect x="8" y="8" width="2" height="2" fill="#b4befe"/><rect x="14" y="8" width="2" height="2" fill="#b4befe"/>';
-
-    const arms = mode === 'working' || mode === 'happy'
-      ? '<rect x="4" y="13" width="2" height="3" fill="#d4d4d8"/><rect x="18" y="13" width="2" height="3" fill="#d4d4d8"/><rect x="4" y="12" width="2" height="1" fill="#fab387"/><rect x="18" y="12" width="2" height="1" fill="#fab387"/>'
-      : '<rect x="5" y="15" width="2" height="4" fill="#d4d4d8"/><rect x="17" y="15" width="2" height="4" fill="#d4d4d8"/>';
-
-    return `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <rect x="5" y="22" width="14" height="1" fill="rgba(148,163,184,0.16)"/>
-      <g class="cat-tail">
-        <rect x="2" y="14" width="1" height="3" fill="#d4d4d8"/>
-        <rect x="3" y="16" width="2" height="1" fill="#d4d4d8"/>
-        <rect x="4" y="17" width="3" height="1" fill="#d4d4d8"/>
-      </g>
-      <g class="cat-body">
-        ${arms}
-        <rect x="7" y="15" width="10" height="5" fill="#e4e4e7"/>
-        <rect x="11" y="16" width="2" height="1" fill="${visorColor}"/>
-        <rect x="10" y="17" width="1" height="2" fill="${visorColor}"/>
-        <rect x="13" y="17" width="1" height="2" fill="${visorColor}"/>
-        <rect x="7" y="20" width="3" height="2" fill="#fab387"/>
-        <rect x="14" y="20" width="3" height="2" fill="#fab387"/>
-      </g>
-      <g class="cat-head">
-        <rect x="11" y="1" width="2" height="1" fill="${visorColor}"/>
-        <rect x="11" y="2" width="2" height="1" fill="#94a3b8"/>
-        <rect x="7" y="3" width="10" height="1" fill="#e4e4e7"/>
-        <rect x="5" y="4" width="14" height="10" fill="#18181b"/>
-        <rect x="5" y="4" width="2" height="1" fill="#e4e4e7"/>
-        <rect x="17" y="4" width="2" height="1" fill="#e4e4e7"/>
-        <rect x="4" y="5" width="1" height="8" fill="#e4e4e7"/>
-        <rect x="19" y="5" width="1" height="8" fill="#e4e4e7"/>
-        <rect x="6" y="5" width="3" height="2" fill="#d4d4d8"/>
-        <rect x="7" y="6" width="1" height="1" fill="#b4befe"/>
-        <rect x="15" y="5" width="3" height="2" fill="#d4d4d8"/>
-        <rect x="16" y="6" width="1" height="1" fill="#b4befe"/>
-        <rect x="6" y="7" width="12" height="6" fill="#111113"/>
-        <rect x="7" y="8" width="1" height="1" fill="#52525b"/>
-        ${eyes}
-        <rect x="11" y="11" width="2" height="1" fill="#fab387"/>
-        <rect x="6" y="14" width="12" height="1" fill="#94a3b8"/>
+        <g class="cat-body">
+          <path d="M20.2 54.6 C19.5 43.5 23.2 36 32 36 C40.8 36 44.5 43.5 43.8 54.6 C43.6 57.4 40.4 58.6 32 58.6 C23.6 58.6 20.4 57.4 20.2 54.6 Z" fill="#f4f4f7" stroke="#27272a" stroke-width="1.45" stroke-linejoin="round"/>
+          <ellipse cx="32" cy="49.2" rx="7.2" ry="6.8" fill="#e2e8f0"/>
+          <path d="M23.6 38.2 Q32 42.2 40.4 38.2" fill="none" stroke="#fab387" stroke-width="3" stroke-linecap="round"/>
+          <circle class="cat-collar-gem" cx="32" cy="40.6" r="2.2" fill="#89dceb" stroke="#27272a" stroke-width="0.9"/>
+          <g class="cat-paw-l">
+            <ellipse cx="24.5" cy="56.2" rx="4.2" ry="2.7" fill="#f4f4f7" stroke="#27272a" stroke-width="1.35"/>
+            <circle cx="24.5" cy="56.4" r="1" fill="#f5c2e7"/>
+          </g>
+          <g class="cat-paw-r">
+            <ellipse cx="39.5" cy="56.2" rx="4.2" ry="2.7" fill="#f4f4f7" stroke="#27272a" stroke-width="1.35"/>
+            <circle cx="39.5" cy="56.4" r="1" fill="#f5c2e7"/>
+          </g>
+        </g>
+        <g class="cat-head">
+          <circle class="cat-helmet" cx="32" cy="24.5" r="19.2" fill="rgba(180,190,254,0.05)" stroke="rgba(180,190,254,0.34)" stroke-width="1.15"/>
+          <path class="cat-helmet-glint" d="M17.5 14.8 A16.5 16.5 0 0 1 26.8 8.8" fill="none" stroke="rgba(255,255,255,0.44)" stroke-width="1.6" stroke-linecap="round"/>
+          <g class="cat-ear-l">
+            <path d="M18.2 20.5 L15.2 6.8 L27.2 14.4 Z" fill="#f4f4f7" stroke="#27272a" stroke-width="1.45" stroke-linejoin="round"/>
+            <path d="M19 17.8 L17.3 10 L24.2 14.6 Z" fill="#f5c2e7"/>
+          </g>
+          <g class="cat-ear-r">
+            <path d="M45.8 20.5 L48.8 6.8 L36.8 14.4 Z" fill="#f4f4f7" stroke="#27272a" stroke-width="1.45" stroke-linejoin="round"/>
+            <path d="M45 17.8 L46.7 10 L39.8 14.6 Z" fill="#f5c2e7"/>
+          </g>
+          <ellipse cx="32" cy="24.8" rx="14.2" ry="12.2" fill="#f4f4f7" stroke="#27272a" stroke-width="1.45"/>
+          <path d="M29.4 13.4 L29.8 16.4 M32 13 L32 16.8 M34.6 13.4 L34.2 16.4" stroke="#cbd5e1" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M15.4 24.4 L20.6 25.2 M14.6 27.3 L20.4 27.3 M15.8 30.1 L20.8 29.2" stroke="#71717a" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M48.6 24.4 L43.4 25.2 M49.4 27.3 L43.6 27.3 M48.2 30.1 L43.2 29.2" stroke="#71717a" stroke-width="1.1" stroke-linecap="round"/>
+          <ellipse class="cat-blush" cx="22.8" cy="28" rx="2.7" ry="1.35" fill="#f38ba8"/>
+          <ellipse class="cat-blush" cx="41.2" cy="28" rx="2.7" ry="1.35" fill="#f38ba8"/>
+          <polygon points="30.2,26.3 33.8,26.3 32,28.2" fill="#f38ba8"/>
+          <path d="M28.6 29.5 Q30.3 31.3 32 29.2 Q33.7 31.3 35.4 29.5" fill="none" stroke="#3f3f46" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+          <g class="cat-eyes-group cat-eyes-awake">
+            <g class="cat-blink">
+              <circle cx="26.2" cy="23.5" r="2.55" fill="#18181b"/>
+              <circle cx="25.4" cy="22.6" r="0.95" fill="#ffffff"/>
+              <circle cx="37.8" cy="23.5" r="2.55" fill="#18181b"/>
+              <circle cx="37" cy="22.6" r="0.95" fill="#ffffff"/>
+            </g>
+          </g>
+          <g class="cat-eyes-group cat-eyes-think">
+            <circle cx="26.4" cy="23.2" r="2.65" fill="#18181b"/>
+            <circle cx="27.2" cy="22.1" r="1.05" fill="#b4befe"/>
+            <circle cx="38" cy="23.2" r="2.65" fill="#18181b"/>
+            <circle cx="38.8" cy="22.1" r="1.05" fill="#b4befe"/>
+          </g>
+          <g class="cat-eyes-group cat-eyes-work">
+            <g class="cat-blink">
+              <circle cx="26.2" cy="23.4" r="2.65" fill="#18181b"/>
+              <circle cx="25.3" cy="22.4" r="1.05" fill="#fab387"/>
+              <circle cx="27.2" cy="24.2" r="0.55" fill="#ffffff"/>
+              <circle cx="37.8" cy="23.4" r="2.65" fill="#18181b"/>
+              <circle cx="36.9" cy="22.4" r="1.05" fill="#fab387"/>
+              <circle cx="38.8" cy="24.2" r="0.55" fill="#ffffff"/>
+            </g>
+          </g>
+          <g class="cat-eyes-group cat-eyes-happy">
+            <path d="M23.5 24.4 Q26.2 20.8 28.9 24.4" fill="none" stroke="#18181b" stroke-width="2" stroke-linecap="round"/>
+            <path d="M35.1 24.4 Q37.8 20.8 40.5 24.4" fill="none" stroke="#18181b" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <g class="cat-eyes-group cat-eyes-sleep">
+            <path d="M23.6 23.6 Q26.2 26.2 28.8 23.6" fill="none" stroke="#3f3f46" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M35.2 23.6 Q37.8 26.2 40.4 23.6" fill="none" stroke="#3f3f46" stroke-width="1.8" stroke-linecap="round"/>
+          </g>
+          <g class="cat-eyes-group cat-eyes-error">
+            <path d="M24.2 21.6 L28.2 25.4 M28.2 21.6 L24.2 25.4" stroke="#f38ba8" stroke-width="1.9" stroke-linecap="round"/>
+            <path d="M35.8 21.6 L39.8 25.4 M39.8 21.6 L35.8 25.4" stroke="#f38ba8" stroke-width="1.9" stroke-linecap="round"/>
+          </g>
+        </g>
       </g>
     </svg>`;
   }
 
-  function buildCoworkBuddySvg(mode) {
-    const led = modeAccentColor(mode);
-    if (mode === 'idle' || mode === 'sleeping') {
-      // Nestled cozy deep-sleep pod
-      return `<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <rect x="2" y="14" width="12" height="1" fill="rgba(148,163,184,0.16)"/>
-        <g class="buddy-body">
-          <rect x="7" y="4" width="2" height="1" fill="#89dceb"/>
-          <rect x="7" y="5" width="2" height="1" fill="#64748b"/>
-          <rect x="3" y="6" width="10" height="7" fill="#94a3b8"/>
-          <rect x="4" y="6" width="8" height="1" fill="#cbd5e1"/>
-          <rect x="4" y="7" width="8" height="5" fill="#141418"/>
-          <rect x="5" y="9" width="2" height="1" fill="#89dceb"/>
-          <rect x="9" y="9" width="2" height="1" fill="#89dceb"/>
-          <rect x="4" y="13" width="3" height="1" fill="#52525b"/>
-          <rect x="9" y="13" width="3" height="1" fill="#52525b"/>
+  function buildBitBotRigSvg() {
+    return `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <ellipse class="bot-shadow" cx="20" cy="36.8" rx="9.5" ry="2.1" fill="rgba(137,220,235,0.22)"/>
+      <g class="bot-rig">
+        <g class="bot-antenna">
+          <line x1="20" y1="11" x2="20" y2="5.8" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+          <circle class="bot-led" cx="20" cy="4.6" r="2.4" fill="#89dceb" stroke="#27272a" stroke-width="0.9"/>
         </g>
-      </svg>`;
-    }
-
-    const screen = mode === 'working' || mode === 'happy'
-      ? '<rect x="5" y="7" width="1" height="1" fill="#a6e3a1"/><rect x="6" y="6" width="1" height="1" fill="#a6e3a1"/><rect x="9" y="6" width="1" height="1" fill="#a6e3a1"/><rect x="10" y="7" width="1" height="1" fill="#a6e3a1"/><rect x="5" y="8" width="1" height="1" fill="#fab387"/><rect x="10" y="8" width="1" height="1" fill="#fab387"/>'
-      : mode === 'error'
-        ? '<rect x="7" y="6" width="2" height="2" fill="#f38ba8"/><rect x="7" y="9" width="2" height="1" fill="#f38ba8"/>'
-        : mode === 'resting'
-          ? '<rect x="5" y="7" width="2" height="1" fill="#89dceb"/><rect x="9" y="7" width="2" height="1" fill="#89dceb"/>'
-          : '<rect x="5" y="7" width="1" height="1" fill="#b4befe"/><rect x="7" y="7" width="1" height="1" fill="#b4befe"/><rect x="9" y="7" width="1" height="1" fill="#b4befe"/>';
-
-    return `<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <rect x="3" y="14" width="10" height="1" fill="rgba(148,163,184,0.16)"/>
-      <g class="buddy-antenna">
-        <rect x="7" y="1" width="2" height="1" fill="${led}"/>
-        <rect x="7" y="2" width="2" height="2" fill="#94a3b8"/>
-      </g>
-      <g class="buddy-body">
-        <rect x="3" y="4" width="10" height="8" fill="#94a3b8"/>
-        <rect x="4" y="4" width="8" height="1" fill="#d4d4d8"/>
-        <rect x="4" y="5" width="8" height="5" fill="#141418"/>
-        ${screen}
-        <rect x="4" y="12" width="3" height="2" fill="#52525b"/>
-        <rect x="9" y="12" width="3" height="2" fill="#52525b"/>
+        <g class="bot-wing-l">
+          <rect x="4.5" y="17" width="4" height="7.5" rx="2" fill="#cbd5e1" stroke="#27272a" stroke-width="1.2"/>
+        </g>
+        <g class="bot-wing-r">
+          <rect x="31.5" y="17" width="4" height="7.5" rx="2" fill="#cbd5e1" stroke="#27272a" stroke-width="1.2"/>
+        </g>
+        <g class="bot-body">
+          <rect x="8.2" y="10.8" width="23.6" height="18.6" rx="8.2" fill="#e4e4eb" stroke="#27272a" stroke-width="1.35"/>
+          <path d="M13.5 12.8 L26.5 12.8" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity="0.72"/>
+          <rect x="11.4" y="14.5" width="17.2" height="11.4" rx="4.8" fill="#141418"/>
+          <g class="bot-face-group bot-face-awake">
+            <circle cx="16.4" cy="19.8" r="1.75" fill="#89dceb"/>
+            <circle cx="23.6" cy="19.8" r="1.75" fill="#89dceb"/>
+            <path d="M18.2 22.8 Q20 24.1 21.8 22.8" fill="none" stroke="#89dceb" stroke-width="1.2" stroke-linecap="round"/>
+          </g>
+          <g class="bot-face-group bot-face-think">
+            <circle cx="15.2" cy="20.2" r="1.4" fill="#b4befe"/>
+            <circle cx="20" cy="20.2" r="1.4" fill="#b4befe"/>
+            <circle cx="24.8" cy="20.2" r="1.4" fill="#b4befe"/>
+          </g>
+          <g class="bot-face-group bot-face-work">
+            <path d="M14.4 20.6 Q16.4 17.8 18.4 20.6" fill="none" stroke="#fab387" stroke-width="1.75" stroke-linecap="round"/>
+            <path d="M21.6 20.6 Q23.6 17.8 25.6 20.6" fill="none" stroke="#fab387" stroke-width="1.75" stroke-linecap="round"/>
+            <path d="M18.2 23 Q20 24.4 21.8 23" fill="none" stroke="#a6e3a1" stroke-width="1.2" stroke-linecap="round"/>
+          </g>
+          <g class="bot-face-group bot-face-happy">
+            <path d="M14.4 20.6 Q16.4 17.8 18.4 20.6" fill="none" stroke="#a6e3a1" stroke-width="1.85" stroke-linecap="round"/>
+            <path d="M21.6 20.6 Q23.6 17.8 25.6 20.6" fill="none" stroke="#a6e3a1" stroke-width="1.85" stroke-linecap="round"/>
+            <path d="M17.8 22.8 Q20 24.8 22.2 22.8" fill="none" stroke="#a6e3a1" stroke-width="1.3" stroke-linecap="round"/>
+          </g>
+          <g class="bot-face-group bot-face-sleep">
+            <line x1="14.5" y1="20.3" x2="18.2" y2="20.3" stroke="#89dceb" stroke-width="1.6" stroke-linecap="round" opacity="0.82"/>
+            <line x1="21.8" y1="20.3" x2="25.5" y2="20.3" stroke="#89dceb" stroke-width="1.6" stroke-linecap="round" opacity="0.82"/>
+          </g>
+          <g class="bot-face-group bot-face-error">
+            <line x1="20" y1="16.8" x2="20" y2="21" stroke="#f38ba8" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="20" cy="23.4" r="1.2" fill="#f38ba8"/>
+          </g>
+          <path d="M15.4 29.5 L24.6 29.5 L23 32.4 L17 32.4 Z" fill="#94a3b8" stroke="#27272a" stroke-width="1.1" stroke-linejoin="round"/>
+          <ellipse class="bot-thrust" cx="20" cy="33.4" rx="3.4" ry="1.1" fill="#89dceb" opacity="0.65"/>
+        </g>
       </g>
     </svg>`;
   }
 
   function computePopupVisible() {
     const popups = document.querySelectorAll('[role="listbox"], .agy-overlay[role="menu"]');
+    if (popups.length === 0) return false;
     for (const p of popups) {
       const r = p.getBoundingClientRect();
       if (r.width > 10 && r.height > 10) return true;
@@ -2476,21 +2854,19 @@
             <span class="mascot-buffer-dot"></span>
             <span class="mascot-buffer-dot"></span>
           </div>
-          <svg class="mascot-play-orb" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg">
-            <rect x="3" y="0" width="2" height="8" fill="#fab387"/>
-            <rect x="0" y="3" width="8" height="2" fill="#fab387"/>
-            <rect x="2" y="2" width="4" height="4" fill="#f9e2af"/>
-            <rect x="3" y="3" width="2" height="2" fill="#a6e3a1"/>
+          <svg class="mascot-play-orb" viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 0.8 L7.4 4.6 L11.2 6 L7.4 7.4 L6 11.2 L4.6 7.4 L0.8 6 L4.6 4.6 Z" fill="#fab387"/>
+            <circle cx="6" cy="6" r="1.8" fill="#f9e2af"/>
           </svg>
           <div class="mascot-zzz-wrap"><span>z</span><span>Z</span><span>z</span></div>
           <div class="mascot-happy-fx">
-            <svg width="9" height="9" viewBox="0 0 8 8"><rect x="3" y="1" width="2" height="6" fill="#a6e3a1"/><rect x="1" y="3" width="6" height="2" fill="#a6e3a1"/></svg>
-            <svg width="7" height="7" viewBox="0 0 8 8"><rect x="3" y="1" width="2" height="6" fill="#fab387"/><rect x="1" y="3" width="6" height="2" fill="#fab387"/></svg>
+            <svg width="10" height="10" viewBox="0 0 12 12"><path d="M6 1 L7.3 4.7 L11 6 L7.3 7.3 L6 11 L4.7 7.3 L1 6 L4.7 4.7 Z" fill="#a6e3a1"/></svg>
+            <svg width="8" height="8" viewBox="0 0 12 12"><path d="M6 1 L7.3 4.7 L11 6 L7.3 7.3 L6 11 L4.7 7.3 L1 6 L4.7 4.7 Z" fill="#fab387"/></svg>
           </div>
           <div class="mascot-error-fx">!</div>
         </div>
-        <div id="agy-astro-cat"><span class="cat-art"></span></div>
-        <div id="agy-cowork-buddy"><span class="buddy-art"></span></div>
+        <div id="agy-astro-cat"><span class="cat-art">${buildNovaCatRigSvg()}</span></div>
+        <div id="agy-cowork-buddy"><span class="buddy-art">${buildBitBotRigSvg()}</span></div>
       `;
       duo.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -2500,40 +2876,20 @@
       astroCatState.el = duo;
     }
 
-    const catArt = astroCatState.el.querySelector('.cat-art');
-    const buddyArt = astroCatState.el.querySelector('.buddy-art');
-    const nextPose = mascotPoseKey(nextMode);
-    const prevPose = astroCatState.el.getAttribute('data-pose');
-
     const prevState = astroCatState.el.getAttribute('data-state');
     if (prevState !== nextMode) {
       astroCatState.lastModeChangedAt = Date.now();
       astroCatState.el.setAttribute('data-state', nextMode);
       const label = nextMode === 'thinking'
-        ? 'thinking (buffering)'
+        ? 'thinking'
         : nextMode === 'working'
-          ? 'playing cheerfully'
+          ? 'working together'
           : nextMode === 'resting'
-            ? 'breathing calmly (settling)'
+            ? 'settling calmly'
             : (nextMode === 'idle' || nextMode === 'sleeping')
-              ? 'sleeping peacefully'
+              ? 'napping peacefully'
               : nextMode;
-      astroCatState.el.setAttribute('title', `Astro Cat & Cowork Buddy (${label}) - Click to pat`);
-    }
-    if (prevPose !== nextPose || !catArt?.innerHTML || !buddyArt?.innerHTML) {
-      const shouldMorph = Boolean(prevPose && prevPose !== nextPose);
-      astroCatState.el.setAttribute('data-pose', nextPose);
-      if (catArt) catArt.innerHTML = buildAstroCatSvg(nextMode);
-      if (buddyArt) buddyArt.innerHTML = buildCoworkBuddySvg(nextMode);
-      if (shouldMorph) {
-        astroCatState.el.classList.remove('agy-pose-morph');
-        requestAnimationFrame(() => astroCatState.el?.classList.add('agy-pose-morph'));
-        if (astroCatState.morphTimer) clearTimeout(astroCatState.morphTimer);
-        astroCatState.morphTimer = setTimeout(() => {
-          astroCatState.morphTimer = null;
-          astroCatState.el?.classList.remove('agy-pose-morph');
-        }, 540);
-      }
+      astroCatState.el.setAttribute('title', `Nova (Astro-Cat) & Bit (Mini-Bot) · ${label} · Click to pat`);
     }
     astroCatState.mode = nextMode;
     syncAstroCatVisibility(popupVisibleOverride);
@@ -2611,7 +2967,7 @@
       return;
     }
 
-    // Every cross-state transition routes smoothly through the neutral 'resting' breathing pose first
+    // Every cross-state transition routes smoothly through the neutral 'resting' posture first
     let bridgeMs = MASCOT_BRIDGE_MS.switch;
     if (curMode === 'idle' || curMode === 'sleeping') {
       bridgeMs = next === 'happy' ? MASCOT_BRIDGE_MS.pokeWake : MASCOT_BRIDGE_MS.wake;
@@ -2736,10 +3092,6 @@
       clearTimeout(astroCatState.bridgeTimer);
       astroCatState.bridgeTimer = null;
     }
-    if (astroCatState.morphTimer) {
-      clearTimeout(astroCatState.morphTimer);
-      astroCatState.morphTimer = null;
-    }
     if (astroCatState.el) {
       astroCatState.el.remove();
       astroCatState.el = null;
@@ -2812,10 +3164,19 @@
     document.addEventListener('click', harness.docClickHandler, true);
 
     harness.visibilityHandler = () => {
-      if (document.hidden) renderAstroCat('sleeping');
-      else markAstroActivity(false);
+      if (document.hidden) {
+        flushTotalsWrite();
+        renderAstroCat('sleeping');
+      } else {
+        markAstroActivity(false);
+      }
     };
     document.addEventListener('visibilitychange', harness.visibilityHandler);
+
+    harness.beforeUnloadHandler = () => {
+      flushTotalsWrite();
+    };
+    window.addEventListener('beforeunload', harness.beforeUnloadHandler);
   }
 
   function reattachViewportObserver() {
@@ -2860,7 +3221,7 @@
     const rootEl = document.getElementById('root') || document.body;
     if (!rootEl) return;
 
-    let scheduled = false;
+    let rootSyncTimer = null;
     const rootObs = new MutationObserver((mutations) => {
       let hasExternalChange = false;
       for (const m of mutations) {
@@ -2868,15 +3229,16 @@
         hasExternalChange = true;
         break;
       }
-      if (!hasExternalChange || scheduled) return;
-      scheduled = true;
-      requestAnimationFrame(() => {
-        scheduled = false;
+      if (!hasExternalChange || rootSyncTimer) return;
+      // 150ms debounce prevents per-frame layout reflows during token streaming
+      rootSyncTimer = setTimeout(() => {
+        rootSyncTimer = null;
         reattachViewportObserver();
         mountPillBar();
         tagEffortBadge();
         syncAstroCatVisibility();
-      });
+      }, 150);
+      harness.timeouts.push(rootSyncTimer);
     });
 
     rootObs.observe(rootEl, { childList: true, subtree: true });
@@ -2917,7 +3279,7 @@
 
       const qKey = harness.cachedQuotaAt || 0;
       const convCache = convTotal ? num(convTotal.cacheRead ?? convTotal.cache) : 0;
-      const currentFingerprint = `${slice?.totalStepsLength || 0}:${usage?.used || 0}:${usage?.inputTokens || 0}:${usage?.outputTokens || 0}:${usage?.cacheHitRate || 0}:${modelName || ''}:${limits.windowSize}:${convTotal?.input || 0}:${convTotal?.output || 0}:${convCache}:${qKey}:${isCompactHUD ? 1 : 0}`;
+      const currentFingerprint = `${slice?.totalStepsLength || 0}:${usage?.used || 0}:${usage?.inputTokens || 0}:${usage?.outputTokens || 0}:${usage?.cacheHitRate || 0}:${modelName || ''}:${limits.windowSize}:${convTotal?.input || 0}:${convTotal?.output || 0}:${convCache}:${convTotal?.turns || 0}:${qKey}:${isCompactHUD ? 1 : 0}`;
 
       if (!force && currentFingerprint === lastStateFingerprint) {
         harness.lastTickDurationMs = Number((performance.now() - t0).toFixed(3));
@@ -2941,21 +3303,9 @@
     }
   }
 
-  // 13. Zoom Shortcut Engine (Ctrl+=, Ctrl+-, Ctrl+0)
-  function setupZoomShortcuts() {
+  // 13. Non-Invasive Keyboard Handler (Escape Popover Close & Mascot Activity; Native Zoom Preserved)
+  function setupKeyboardShortcuts() {
     const keyHandler = (e) => {
-      if (e.ctrlKey || e.metaKey) {
-        if (e.key === '=' || e.key === '+' || e.code === 'Equal' || e.code === 'NumpadAdd') {
-          e.preventDefault();
-          window.electronNative?.zoomIn?.();
-        } else if (e.key === '-' || e.code === 'Minus' || e.code === 'NumpadSubtract') {
-          e.preventDefault();
-          window.electronNative?.zoomOut?.();
-        } else if (e.key === '0' || e.code === 'Digit0' || e.code === 'Numpad0') {
-          e.preventDefault();
-          window.electronNative?.resetZoom?.();
-        }
-      }
       if (e.key === 'Escape') {
         if (effortPopoverEl) closeEffortPopover();
         if (isPopoverOpen) closeCtxPopover();
@@ -2977,7 +3327,7 @@
   mountPillBar();
   tagEffortBadge();
   setupDocumentEventDelegation();
-  setupZoomShortcuts();
+  setupKeyboardShortcuts();
   setupSmoothCaret();
   reattachViewportObserver();
   setupRootLayoutObserver();
@@ -2987,5 +3337,5 @@
   const timer = setInterval(() => tick(false), 5000);
   harness.intervals.push(timer);
 
-  console.log('[AGY-DSH] HUD Overlay v3.0.0 initialized: Real Window Basis, Circular Gauges, View Usage, Segmented Effort, Smooth Caret & Duo Mascots.');
+  console.log('[AGY-DSH] HUD Overlay v3.1.0 initialized: Function-First, Exact Enum Pricing, Optimized Observers & Articulated Duo (Nova & Bit).');
 })();

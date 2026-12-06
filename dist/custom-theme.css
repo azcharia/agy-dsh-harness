@@ -1,14 +1,12 @@
 /* ==========================================================================
-   AGY-DSH Harness: Zero-Bloat Matte Theme (v3.0.0 - Phase 6.1 Operate UI)
+   AGY-DSH Harness: Zero-Bloat Matte Theme (v3.1.0 - Phase 6.2 Function-First)
    Designed for Antigravity 2.0 (Design System: Onyx)
-   Zero backdrop blur, zero heavy shadows, high readability, sub-millisecond paint.
+   Zero backdrop blur, zero universal selectors, Light-Mode safe, sub-ms paint.
    ========================================================================== */
 
-/* 1. Core Surfaces & Onyx Token Overrides across all root contexts */
-html,
-:root,
-body,
-body.theme-dark,
+/* 1. Core Surfaces & Onyx Token Overrides (Dark Matte only, respects Light Mode) */
+html[data-agy-theme="dsh-matte"],
+:root[data-agy-theme="dsh-matte"],
 body[data-agy-theme="dsh-matte"],
 body.theme-dark[data-agy-theme="dsh-matte"],
 body.theme-dark[data-agy-theme="dsh-matte"][data-newux-theme="onyx"] {
@@ -112,29 +110,27 @@ body.theme-dark[data-agy-theme="dsh-matte"][data-newux-theme="onyx"] {
   --vscode-list-inactiveSelectionBackground: rgba(255, 255, 255, 0.045) !important;
 }
 
-/* 2. Direct Component Surface Overrides (No Dark Blue Leaks) */
-html,
-body {
+/* 2. Direct Component Surface Overrides (Scoped to Dark Matte, Function-First) */
+html[data-agy-theme="dsh-matte"],
+body[data-agy-theme="dsh-matte"] {
   background-color: #111113 !important;
   color: #dcdcde !important;
 }
 
-/* 2.1 Sidebar & Sash */
-.bg-sidebar,
-aside,
-[data-testid="sidebar-content"],
-[data-testid="chat-sidebar"] {
+/* 2.1 Sidebar & Sash (Scoped to App Chrome, never clobbers embedded content) */
+body[data-agy-theme="dsh-matte"] .bg-sidebar,
+body[data-agy-theme="dsh-matte"] [data-testid="sidebar-content"],
+body[data-agy-theme="dsh-matte"] [data-testid="chat-sidebar"] {
   background-color: #0e0e10 !important;
 }
 
-.bg-border.flex-shrink-0.z-30.h-full {
+body[data-agy-theme="dsh-matte"] .bg-border.flex-shrink-0.z-30.h-full {
   background-color: #0e0e10 !important;
 }
 
-/* 2.2 Top Header & Window Titlebar */
-header,
-[data-testid="titlebar"],
-[data-testid="title-menu-bar-item"] {
+/* 2.2 Top Header & Window Titlebar (Scoped to App Chrome only) */
+body[data-agy-theme="dsh-matte"] [data-testid="titlebar"],
+body[data-agy-theme="dsh-matte"] [data-testid="title-menu-bar-item"] {
   background-color: #0e0e10 !important;
 }
 
@@ -256,14 +252,11 @@ body[data-agy-home-glow] .agy-sheet:has(.agy-home)::after,
   z-index: 2 !important;
 }
 
-header {
+body[data-agy-theme="dsh-matte"] [data-testid="titlebar"] {
   border-bottom: 1px solid rgba(255, 255, 255, 0.04) !important;
 }
 
-/* 3. Zero-Bloat Optimizations (Eliminate Layout Thrashing & GPU Load) */
-body * {
-  text-shadow: none !important;
-}
+/* 3. Zero-Bloat Optimization: No universal `body *` selector to keep RecalcStyle O(1) */
 
 /* 4. Code Block Header Tools (Line Numbers & Wrap Lines) */
 .agy-code-tool {
@@ -931,10 +924,9 @@ body * {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   6.1 Soft Pastel Inline Code, Diffs & Chat Badges
+   6.1 Soft Pastel Inline Code, Diffs & Chat Badges (Scoped safely to Chat/Prose)
    ───────────────────────────────────────────────────────────────────────────── */
-:not(pre) > code,
-code:not(pre code) {
+body[data-agy-theme="dsh-matte"] :is(.prose, [data-testid="autoscroll-viewport"]) :not(pre) > code:not(pre *) {
   color: #b4befe !important;
   background-color: rgba(180, 190, 254, 0.10) !important;
   border: 1px solid rgba(180, 190, 254, 0.18) !important;
@@ -945,20 +937,18 @@ code:not(pre code) {
 }
 
 /* Diff deletions / removals (Soft Pastel Rose) */
-[class*="diff-delete"],
-[class*="deletion"],
-.diff-remove,
-.diff-deleted {
+body[data-agy-theme="dsh-matte"] [class*="diff-delete"],
+body[data-agy-theme="dsh-matte"] .diff-remove,
+body[data-agy-theme="dsh-matte"] .diff-deleted {
   color: #f38ba8 !important;
   background-color: rgba(243, 139, 168, 0.12) !important;
   border-color: rgba(243, 139, 168, 0.25) !important;
 }
 
 /* Diff additions / inserts (Soft Pastel Mint) */
-[class*="diff-add"],
-[class*="addition"],
-.diff-insert,
-.diff-added {
+body[data-agy-theme="dsh-matte"] [class*="diff-add"],
+body[data-agy-theme="dsh-matte"] .diff-insert,
+body[data-agy-theme="dsh-matte"] .diff-added {
   color: #a6e3a1 !important;
   background-color: rgba(166, 227, 161, 0.12) !important;
   border-color: rgba(166, 227, 161, 0.25) !important;
@@ -1114,7 +1104,7 @@ code:not(pre code) {
   line-height: 1.4;
 }
 
-/* 7.3 Smooth Typing Caret */
+/* 7.3 Smooth Typing Caret (GPU layer only while visible) */
 .agy-smooth-caret {
   position: fixed !important;
   top: 0 !important;
@@ -1126,13 +1116,14 @@ code:not(pre code) {
   z-index: 2147483640 !important;
   opacity: 0;
   visibility: hidden;
-  will-change: transform, opacity;
+  will-change: auto;
   transition: none;
 }
 
 .agy-smooth-caret[data-visible="true"] {
   opacity: 1;
   visibility: visible;
+  will-change: transform;
   transition: opacity 45ms ease;
 }
 
@@ -1140,24 +1131,24 @@ code:not(pre code) {
   caret-color: transparent !important;
 }
 
-/* 7.4 Duo Cowork Pixel Mascots (#agy-mascot-duo) - Expressive & Zero-Idle */
+/* 7.4 Articulated Duo Cowork Mascots (#agy-mascot-duo: Nova Astro-Cat & Bit Mini-Bot) */
 .surface-composer-card {
   position: relative;
 }
 
 #agy-mascot-duo {
   position: absolute !important;
-  top: -46px !important;
+  top: -50px !important;
   right: 14px !important;
   display: inline-flex !important;
   align-items: flex-end !important;
-  gap: 6px !important;
+  gap: 5px !important;
   overflow: visible !important;
   cursor: pointer !important;
   user-select: none !important;
   pointer-events: auto !important;
   z-index: 45 !important;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease !important;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease !important;
 }
 
 #agy-mascot-duo:hover {
@@ -1170,87 +1161,259 @@ code:not(pre code) {
 
 #agy-astro-cat {
   position: relative !important;
-  width: 48px !important;
-  height: 48px !important;
+  width: 52px !important;
+  height: 52px !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   flex-shrink: 0 !important;
   transform-origin: center bottom;
+  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #agy-astro-cat svg {
-  width: 48px !important;
-  height: 48px !important;
+  width: 52px !important;
+  height: 52px !important;
   overflow: visible !important;
-  shape-rendering: crispEdges;
   display: block;
 }
 
 #agy-cowork-buddy {
   position: relative !important;
-  width: 28px !important;
-  height: 28px !important;
+  width: 34px !important;
+  height: 34px !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   flex-shrink: 0 !important;
   margin-bottom: 1px !important;
   transform-origin: center bottom;
+  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #agy-cowork-buddy svg {
-  width: 28px !important;
-  height: 28px !important;
+  width: 34px !important;
+  height: 34px !important;
   overflow: visible !important;
-  shape-rendering: crispEdges;
   display: block;
-}
-
-#agy-mascot-duo svg g {
-  transform-box: fill-box;
-}
-
-#agy-mascot-duo .cat-tail {
-  transform-origin: right bottom;
-}
-
-#agy-mascot-duo .cat-head {
-  transform-origin: center bottom;
-}
-
-#agy-mascot-duo .cat-body {
-  transform-origin: center bottom;
-}
-
-#agy-mascot-duo .buddy-antenna {
-  transform-origin: center bottom;
-}
-
-#agy-mascot-duo .buddy-body {
-  transform-origin: center bottom;
-}
-
-/* Above-Mascot Stage Effects with Gentle Crossfade Transitions */
-#agy-mascot-duo .mascot-stage-fx {
-  position: absolute;
-  top: -16px;
-  left: 0;
-  right: 0;
-  height: 18px;
-  pointer-events: none;
-  overflow: visible;
 }
 
 #agy-mascot-duo .cat-art,
 #agy-mascot-duo .buddy-art {
   display: block;
-  will-change: transform, opacity;
 }
 
-#agy-mascot-duo.agy-pose-morph .cat-art,
-#agy-mascot-duo.agy-pose-morph .buddy-art {
-  animation: agyPoseMorph 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+/* Articulated Pivot Origins & Continuous Posture Transitions (Zero DOM Swaps) */
+#agy-mascot-duo svg g {
+  transform-box: fill-box;
+}
+
+#agy-mascot-duo .cat-rig {
+  transform-origin: 50% 94%;
+  transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#agy-mascot-duo .cat-head {
+  transform-origin: 50% 82%;
+  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#agy-mascot-duo .cat-body {
+  transform-origin: 50% 95%;
+  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#agy-mascot-duo .cat-ear-l {
+  transform-origin: 85% 90%;
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#agy-mascot-duo .cat-ear-r {
+  transform-origin: 15% 90%;
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#agy-mascot-duo .cat-tail {
+  transform-origin: 92% 88%;
+  transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#agy-mascot-duo .cat-paw-l,
+#agy-mascot-duo .cat-paw-r {
+  transform-origin: 50% 50%;
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#agy-mascot-duo .cat-blink {
+  transform-origin: 50% 50%;
+}
+
+#agy-mascot-duo .cat-blush {
+  opacity: 0.28;
+  transition: opacity 320ms ease;
+}
+
+#agy-mascot-duo .cat-collar-gem,
+#agy-mascot-duo .bot-led,
+#agy-mascot-duo .bot-thrust {
+  transition: fill 320ms ease, opacity 320ms ease;
+}
+
+#agy-mascot-duo .bot-rig {
+  transform-origin: 50% 88%;
+  transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#agy-mascot-duo .bot-body {
+  transform-origin: 50% 90%;
+  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#agy-mascot-duo .bot-antenna {
+  transform-origin: 50% 100%;
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#agy-mascot-duo .bot-wing-l {
+  transform-origin: 100% 50%;
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#agy-mascot-duo .bot-wing-r {
+  transform-origin: 0% 50%;
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Smooth Crossfade Expression Layers (No SVG Teardown!) */
+#agy-mascot-duo .cat-eyes-group,
+#agy-mascot-duo .bot-face-group {
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+#agy-mascot-duo[data-state="resting"] .cat-eyes-awake,
+#agy-mascot-duo[data-state="resting"] .bot-face-awake,
+#agy-mascot-duo[data-state="thinking"] .cat-eyes-think,
+#agy-mascot-duo[data-state="thinking"] .bot-face-think,
+#agy-mascot-duo[data-state="working"] .cat-eyes-work,
+#agy-mascot-duo[data-state="working"] .bot-face-work,
+#agy-mascot-duo[data-state="happy"] .cat-eyes-happy,
+#agy-mascot-duo[data-state="happy"] .bot-face-happy,
+#agy-mascot-duo[data-state="idle"] .cat-eyes-sleep,
+#agy-mascot-duo[data-state="idle"] .bot-face-sleep,
+#agy-mascot-duo[data-state="sleeping"] .cat-eyes-sleep,
+#agy-mascot-duo[data-state="sleeping"] .bot-face-sleep,
+#agy-mascot-duo[data-state="error"] .cat-eyes-error,
+#agy-mascot-duo[data-state="error"] .bot-face-error {
+  opacity: 1;
+}
+
+/* Mood-Synced Accents & Natural Articulated Postures */
+#agy-mascot-duo[data-state="thinking"] .cat-collar-gem,
+#agy-mascot-duo[data-state="thinking"] .bot-led,
+#agy-mascot-duo[data-state="thinking"] .bot-thrust {
+  fill: #b4befe;
+}
+
+#agy-mascot-duo[data-state="working"] .cat-collar-gem,
+#agy-mascot-duo[data-state="working"] .bot-led,
+#agy-mascot-duo[data-state="working"] .bot-thrust {
+  fill: #fab387;
+}
+
+#agy-mascot-duo[data-state="happy"] .cat-collar-gem,
+#agy-mascot-duo[data-state="happy"] .bot-led,
+#agy-mascot-duo[data-state="happy"] .bot-thrust {
+  fill: #a6e3a1;
+}
+
+#agy-mascot-duo[data-state="error"] .cat-collar-gem,
+#agy-mascot-duo[data-state="error"] .bot-led,
+#agy-mascot-duo[data-state="error"] .bot-thrust {
+  fill: #f38ba8;
+}
+
+#agy-mascot-duo[data-state="working"] .cat-blush,
+#agy-mascot-duo[data-state="happy"] .cat-blush {
+  opacity: 0.72;
+}
+
+/* State Postures (Smooth CSS Transition Between Every State!) */
+#agy-mascot-duo[data-state="idle"] .cat-rig,
+#agy-mascot-duo[data-state="sleeping"] .cat-rig {
+  transform: translate3d(0, 5.5px, 0) scaleY(0.91) scaleX(1.04);
+}
+
+#agy-mascot-duo[data-state="idle"] .cat-head,
+#agy-mascot-duo[data-state="sleeping"] .cat-head {
+  transform: translate3d(0, 3px, 0) rotate(-5deg);
+}
+
+#agy-mascot-duo[data-state="idle"] .cat-ear-l,
+#agy-mascot-duo[data-state="sleeping"] .cat-ear-l {
+  transform: rotate(-10deg);
+}
+
+#agy-mascot-duo[data-state="idle"] .cat-ear-r,
+#agy-mascot-duo[data-state="sleeping"] .cat-ear-r {
+  transform: rotate(10deg);
+}
+
+#agy-mascot-duo[data-state="idle"] .bot-rig,
+#agy-mascot-duo[data-state="sleeping"] .bot-rig {
+  transform: translate3d(0, 4px, 0) rotate(3deg);
+}
+
+#agy-mascot-duo[data-state="idle"] .bot-thrust,
+#agy-mascot-duo[data-state="sleeping"] .bot-thrust {
+  opacity: 0.14;
+}
+
+#agy-mascot-duo[data-state="thinking"] .cat-ear-l {
+  transform: rotate(-7deg);
+}
+
+#agy-mascot-duo[data-state="thinking"] .cat-ear-r {
+  transform: rotate(3deg);
+}
+
+#agy-mascot-duo[data-state="thinking"] .bot-wing-l {
+  transform: rotate(8deg);
+}
+
+#agy-mascot-duo[data-state="thinking"] .bot-wing-r {
+  transform: rotate(-8deg);
+}
+
+#agy-mascot-duo[data-state="happy"] .cat-ear-l,
+#agy-mascot-duo[data-state="working"] .cat-ear-l {
+  transform: rotate(-4deg) translateY(-1px);
+}
+
+#agy-mascot-duo[data-state="happy"] .cat-ear-r,
+#agy-mascot-duo[data-state="working"] .cat-ear-r {
+  transform: rotate(4deg) translateY(-1px);
+}
+
+#agy-mascot-duo[data-state="happy"] .bot-wing-l,
+#agy-mascot-duo[data-state="working"] .bot-wing-l {
+  transform: rotate(-16deg);
+}
+
+#agy-mascot-duo[data-state="happy"] .bot-wing-r,
+#agy-mascot-duo[data-state="working"] .bot-wing-r {
+  transform: rotate(16deg);
+}
+
+/* Above-Mascot Stage Effects with Gentle Crossfade Transitions */
+#agy-mascot-duo .mascot-stage-fx {
+  position: absolute;
+  top: -15px;
+  left: 0;
+  right: 0;
+  height: 18px;
+  pointer-events: none;
+  overflow: visible;
 }
 
 /* Thinking: Calm Above-Mascot Buffering Pill */
@@ -1271,14 +1434,14 @@ code:not(pre code) {
   opacity: 0;
   visibility: hidden;
   transform: translateX(-50%) translateY(4px) scale(0.92);
-  transition: opacity 380ms ease, transform 380ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 380ms;
+  transition: opacity 340ms ease, transform 340ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 340ms;
 }
 
 #agy-mascot-duo[data-state="thinking"] .mascot-buffer {
   opacity: 1;
   visibility: visible;
   transform: translateX(-50%) translateY(0) scale(1);
-  transition: opacity 380ms ease, transform 380ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+  transition: opacity 340ms ease, transform 340ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
 }
 
 #agy-mascot-duo .mascot-buffer-spinner {
@@ -1290,7 +1453,7 @@ code:not(pre code) {
 }
 
 #agy-mascot-duo[data-state="thinking"] .mascot-buffer-spinner {
-  animation: agyBufferSpin 1350ms linear infinite;
+  animation: agyBufferSpin 1300ms linear infinite;
 }
 
 #agy-mascot-duo .mascot-buffer-dot {
@@ -1301,42 +1464,42 @@ code:not(pre code) {
 }
 
 #agy-mascot-duo[data-state="thinking"] .mascot-buffer-dot {
-  animation: agyBufferDot 1500ms ease-in-out infinite;
+  animation: agyBufferDot 1450ms ease-in-out infinite;
 }
 
 #agy-mascot-duo[data-state="thinking"] .mascot-buffer-dot:nth-child(3) {
-  animation-delay: 240ms;
+  animation-delay: 220ms;
 }
 
 #agy-mascot-duo[data-state="thinking"] .mascot-buffer-dot:nth-child(4) {
-  animation-delay: 480ms;
+  animation-delay: 440ms;
 }
 
-/* Working: Graceful Tossed Star Orb between Cat and Buddy */
+/* Working: Graceful Tossed Spark Star between Nova & Bit */
 #agy-mascot-duo .mascot-play-orb {
   position: absolute;
-  left: 14px;
-  top: 6px;
-  width: 7px;
-  height: 7px;
+  left: 16px;
+  top: 5px;
+  width: 10px;
+  height: 10px;
   display: block;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 420ms ease, visibility 0s linear 420ms;
+  transition: opacity 360ms ease, visibility 0s linear 360ms;
 }
 
 #agy-mascot-duo[data-state="working"] .mascot-play-orb {
   opacity: 1;
   visibility: visible;
-  transition: opacity 420ms ease, visibility 0s linear 0s;
-  animation: agyPlayOrbArc 2600ms cubic-bezier(0.42, 0.08, 0.58, 0.92) infinite;
+  transition: opacity 360ms ease, visibility 0s linear 0s;
+  animation: agyPlayOrbArc 2500ms cubic-bezier(0.42, 0.08, 0.58, 0.92) infinite;
 }
 
-/* Idle & Sleeping: Peaceful Deep Sleep Zzz Bubbles */
+/* Idle & Sleeping: Peaceful Nap Zzz Bubbles */
 #agy-mascot-duo .mascot-zzz-wrap {
   position: absolute;
-  right: 4px;
-  top: 2px;
+  right: 6px;
+  top: 3px;
   display: flex;
   align-items: flex-end;
   gap: 2px;
@@ -1347,7 +1510,7 @@ code:not(pre code) {
   opacity: 0;
   visibility: hidden;
   transform: translateY(3px);
-  transition: opacity 480ms ease, transform 480ms ease, visibility 0s linear 480ms;
+  transition: opacity 420ms ease, transform 420ms ease, visibility 0s linear 420ms;
 }
 
 #agy-mascot-duo[data-state="idle"] .mascot-zzz-wrap,
@@ -1355,7 +1518,7 @@ code:not(pre code) {
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
-  transition: opacity 480ms ease, transform 480ms ease, visibility 0s linear 0s;
+  transition: opacity 420ms ease, transform 420ms ease, visibility 0s linear 0s;
 }
 
 #agy-mascot-duo .mascot-zzz-wrap span:nth-child(1) {
@@ -1373,15 +1536,15 @@ code:not(pre code) {
 }
 
 #agy-mascot-duo[data-state="idle"] .mascot-zzz-wrap span {
-  animation: agyZzzDrift 3600ms ease-in-out infinite;
+  animation: agyZzzDrift 3400ms ease-in-out infinite;
 }
 
 #agy-mascot-duo[data-state="idle"] .mascot-zzz-wrap span:nth-child(2) {
-  animation-delay: 650ms;
+  animation-delay: 600ms;
 }
 
 #agy-mascot-duo[data-state="idle"] .mascot-zzz-wrap span:nth-child(3) {
-  animation-delay: 1300ms;
+  animation-delay: 1200ms;
 }
 
 /* Happy & Error Stage Badges */
@@ -1394,7 +1557,7 @@ code:not(pre code) {
   transform: translateX(-50%) translateY(3px) scale(0.92);
   opacity: 0;
   visibility: hidden;
-  transition: opacity 360ms ease, transform 360ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 360ms;
+  transition: opacity 320ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 320ms;
 }
 
 #agy-mascot-duo[data-state="happy"] .mascot-happy-fx {
@@ -1402,8 +1565,8 @@ code:not(pre code) {
   opacity: 1;
   visibility: visible;
   transform: translateX(-50%) translateY(0) scale(1);
-  transition: opacity 360ms ease, transform 360ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
-  animation: agyHappySpark 1350ms ease-in-out infinite;
+  transition: opacity 320ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+  animation: agyHappySpark 1300ms ease-in-out infinite;
 }
 
 #agy-mascot-duo[data-state="error"] .mascot-error-fx {
@@ -1421,18 +1584,17 @@ code:not(pre code) {
   opacity: 1;
   visibility: visible;
   transform: translateX(-50%) translateY(0) scale(1);
-  transition: opacity 320ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+  transition: opacity 300ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
 }
 
 #agy-mascot-duo[data-state="sleeping"] {
   opacity: 0.78;
 }
 
-/* Natural Organic Multi-Part Mascot Keyframes */
-@keyframes agyPoseMorph {
-  0% { opacity: 0.58; transform: translate3d(0, 2px, 0) scale(0.96); }
-  65% { opacity: 0.95; transform: translate3d(0, -0.5px, 0) scale(1.01); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+/* Organic Multi-Part Mascot Keyframes */
+@keyframes agyCatBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.1); }
 }
 
 @keyframes agyStayBreath {
@@ -1450,49 +1612,59 @@ code:not(pre code) {
 }
 
 @keyframes agyPlayOrbArc {
-  0%, 100% { transform: translate3d(0, 6px, 0) scale(0.92) rotate(0deg); }
-  25% { transform: translate3d(22px, -8px, 0) scale(1.08) rotate(90deg); }
-  50% { transform: translate3d(44px, 7px, 0) scale(0.92) rotate(180deg); }
-  75% { transform: translate3d(22px, -7px, 0) scale(1.08) rotate(270deg); }
+  0%, 100% { transform: translate3d(0, 6px, 0) scale(0.9) rotate(0deg); }
+  25% { transform: translate3d(24px, -9px, 0) scale(1.1) rotate(90deg); }
+  50% { transform: translate3d(48px, 7px, 0) scale(0.9) rotate(180deg); }
+  75% { transform: translate3d(24px, -8px, 0) scale(1.1) rotate(270deg); }
 }
 
 @keyframes agyCatPlayHop {
-  0%, 70%, 100% { transform: translate3d(0, 0, 0) scaleX(1) scaleY(1); }
-  12% { transform: translate3d(0, 1px, 0) scaleX(1.04) scaleY(0.95); }
-  35% { transform: translate3d(1px, -5px, 0) scaleX(0.97) scaleY(1.03); }
-  55% { transform: translate3d(0, 0.5px, 0) scaleX(1.02) scaleY(0.97); }
+  0%, 68%, 100% { transform: translate3d(0, 0, 0) scaleX(1) scaleY(1); }
+  14% { transform: translate3d(0, 1.2px, 0) scaleX(1.04) scaleY(0.95); }
+  36% { transform: translate3d(1px, -4.5px, 0) scaleX(0.97) scaleY(1.03); }
+  54% { transform: translate3d(0, 0.6px, 0) scaleX(1.02) scaleY(0.98); }
+}
+
+@keyframes agyBuddyHover {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-1.5deg); }
+  50% { transform: translate3d(0, -3.5px, 0) rotate(2deg); }
 }
 
 @keyframes agyBuddyPlayHop {
-  0%, 70%, 100% { transform: translate3d(0, 0, 0) scaleX(1) scaleY(1); }
-  15% { transform: translate3d(0, 1px, 0) scaleX(1.04) scaleY(0.95); }
-  38% { transform: translate3d(-1px, -4.5px, 0) scaleX(0.96) scaleY(1.04); }
-  58% { transform: translate3d(0, 0.5px, 0) scaleX(1.02) scaleY(0.98); }
+  0%, 68%, 100% { transform: translate3d(0, 0, 0) scaleX(1) scaleY(1); }
+  16% { transform: translate3d(0, 1px, 0) scaleX(1.03) scaleY(0.96); }
+  38% { transform: translate3d(-1px, -5px, 0) scaleX(0.97) scaleY(1.04); }
+  56% { transform: translate3d(0, 0.4px, 0) scaleX(1.01) scaleY(0.99); }
+}
+
+@keyframes agyCatPawTap {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  40% { transform: translate3d(0, -2.5px, 0); }
 }
 
 @keyframes agyCatHeadPlay {
-  0%, 100% { transform: rotate(-2deg); }
-  50% { transform: rotate(2.5deg); }
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(3deg); }
 }
 
 @keyframes agyCatTailWag {
-  0%, 100% { transform: rotate(-7deg); }
-  50% { transform: rotate(10deg); }
+  0%, 100% { transform: rotate(-9deg); }
+  50% { transform: rotate(12deg); }
 }
 
 @keyframes agyBuddyAntenna {
-  0%, 100% { transform: rotate(-6deg); }
-  50% { transform: rotate(6deg); }
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(7deg); }
 }
 
 @keyframes agyFloatCalm {
   0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -2.5px, 0); }
+  50% { transform: translate3d(0, -2px, 0); }
 }
 
 @keyframes agyCatThinkTilt {
-  0%, 100% { transform: rotate(-3deg); }
-  50% { transform: rotate(2.5deg); }
+  0%, 100% { transform: rotate(-5.5deg); }
+  50% { transform: rotate(-2deg); }
 }
 
 @keyframes agyCatTailSway {
@@ -1511,9 +1683,9 @@ code:not(pre code) {
 }
 
 @keyframes agyHappyBounce {
-  0%, 72%, 100% { transform: translate3d(0, 0, 0) scaleY(1); }
-  15% { transform: translate3d(0, 1px, 0) scaleY(0.96); }
-  42% { transform: translate3d(0, -6px, 0) scaleY(1.04); }
+  0%, 70%, 100% { transform: translate3d(0, 0, 0) scaleY(1); }
+  16% { transform: translate3d(0, 1.2px, 0) scaleY(0.95); }
+  42% { transform: translate3d(0, -5.5px, 0) scaleY(1.04); }
 }
 
 @keyframes agyHappySpark {
@@ -1523,29 +1695,42 @@ code:not(pre code) {
 
 @keyframes agyErrorShake {
   0%, 100% { transform: translate3d(0, 0, 0); }
-  25% { transform: translate3d(-2px, 0, 0); }
-  75% { transform: translate3d(2px, 0, 0); }
+  25% { transform: translate3d(-2.5px, 0, 0); }
+  75% { transform: translate3d(2.5px, 0, 0); }
 }
 
-/* Active State Animations (Natural Calm Cadence) */
+/* Active State Animations (Fluid Articulated Motion) */
+#agy-mascot-duo[data-state="resting"] .cat-blink,
+#agy-mascot-duo[data-state="working"] .cat-blink {
+  animation: agyCatBlink 4600ms ease-in-out infinite;
+}
+
 #agy-mascot-duo[data-state="working"] #agy-astro-cat {
-  animation: agyCatPlayHop 1900ms cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation: agyCatPlayHop 1800ms cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 
 #agy-mascot-duo[data-state="working"] #agy-astro-cat .cat-head {
-  animation: agyCatHeadPlay 2400ms ease-in-out infinite;
+  animation: agyCatHeadPlay 2200ms ease-in-out infinite;
 }
 
 #agy-mascot-duo[data-state="working"] #agy-astro-cat .cat-tail {
-  animation: agyCatTailWag 1400ms ease-in-out infinite;
+  animation: agyCatTailWag 1150ms ease-in-out infinite;
+}
+
+#agy-mascot-duo[data-state="working"] #agy-astro-cat .cat-paw-l {
+  animation: agyCatPawTap 900ms ease-in-out infinite;
+}
+
+#agy-mascot-duo[data-state="working"] #agy-astro-cat .cat-paw-r {
+  animation: agyCatPawTap 900ms ease-in-out 450ms infinite;
 }
 
 #agy-mascot-duo[data-state="working"] #agy-cowork-buddy {
-  animation: agyBuddyPlayHop 1900ms cubic-bezier(0.45, 0.05, 0.55, 0.95) 850ms infinite;
+  animation: agyBuddyPlayHop 1800ms cubic-bezier(0.45, 0.05, 0.55, 0.95) 800ms infinite;
 }
 
-#agy-mascot-duo[data-state="working"] #agy-cowork-buddy .buddy-antenna {
-  animation: agyBuddyAntenna 1400ms ease-in-out infinite;
+#agy-mascot-duo[data-state="working"] #agy-cowork-buddy .bot-antenna {
+  animation: agyBuddyAntenna 1250ms ease-in-out infinite;
 }
 
 #agy-mascot-duo[data-state="thinking"] #agy-astro-cat {
@@ -1553,24 +1738,27 @@ code:not(pre code) {
 }
 
 #agy-mascot-duo[data-state="thinking"] #agy-astro-cat .cat-head {
-  animation: agyCatThinkTilt 3600ms ease-in-out infinite;
+  animation: agyCatThinkTilt 3400ms ease-in-out infinite;
 }
 
 #agy-mascot-duo[data-state="thinking"] #agy-astro-cat .cat-tail {
-  animation: agyCatTailSway 3800ms ease-in-out infinite;
+  animation: agyCatTailSway 3600ms ease-in-out infinite;
 }
 
 #agy-mascot-duo[data-state="thinking"] #agy-cowork-buddy {
-  animation: agyFloatCalm 3400ms ease-in-out 500ms infinite;
+  animation: agyBuddyHover 3200ms ease-in-out 350ms infinite;
 }
 
-#agy-mascot-duo[data-state="resting"] #agy-astro-cat .cat-body,
-#agy-mascot-duo[data-state="resting"] #agy-cowork-buddy .buddy-body {
-  animation: agyStayBreath 2800ms ease-in-out infinite;
+#agy-mascot-duo[data-state="resting"] #agy-astro-cat .cat-body {
+  animation: agyStayBreath 2600ms ease-in-out infinite;
 }
 
 #agy-mascot-duo[data-state="resting"] #agy-astro-cat .cat-tail {
   animation: agyCatTailSway 3400ms ease-in-out infinite;
+}
+
+#agy-mascot-duo[data-state="resting"] #agy-cowork-buddy {
+  animation: agyBuddyHover 3000ms ease-in-out infinite;
 }
 
 #agy-mascot-duo[data-state="idle"] #agy-astro-cat,
@@ -1579,20 +1767,24 @@ code:not(pre code) {
 }
 
 #agy-mascot-duo[data-state="idle"] #agy-astro-cat .cat-body,
-#agy-mascot-duo[data-state="idle"] #agy-cowork-buddy .buddy-body {
-  animation: agySleepBreath 4800ms ease-in-out infinite;
+#agy-mascot-duo[data-state="idle"] #agy-cowork-buddy .bot-body {
+  animation: agySleepBreath 4600ms ease-in-out infinite;
 }
 
 #agy-mascot-duo[data-state="happy"] #agy-astro-cat {
-  animation: agyHappyBounce 1150ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: agyHappyBounce 1100ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+#agy-mascot-duo[data-state="happy"] #agy-astro-cat .cat-tail {
+  animation: agyCatTailWag 900ms ease-in-out infinite;
 }
 
 #agy-mascot-duo[data-state="happy"] #agy-cowork-buddy {
-  animation: agyHappyBounce 1150ms cubic-bezier(0.4, 0, 0.2, 1) 260ms infinite;
+  animation: agyHappyBounce 1100ms cubic-bezier(0.4, 0, 0.2, 1) 240ms infinite;
 }
 
-#agy-mascot-duo[data-state="error"] #agy-astro-cat {
-  animation: agyErrorShake 600ms ease-in-out 2;
+#agy-mascot-duo[data-state="error"] #agy-astro-cat .cat-head {
+  animation: agyErrorShake 560ms ease-in-out 2;
 }
 
 /* Zero-Compute Cutoff after 30s Idle / Hidden Tab */
@@ -1600,6 +1792,7 @@ code:not(pre code) {
 #agy-mascot-duo[data-state="sleeping"] * {
   animation: none !important;
   transition: none !important;
+  will-change: auto !important;
 }
 
 #agy-mascot-duo[data-compact-hidden="true"] {

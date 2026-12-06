@@ -1,6 +1,6 @@
 # 04 - DOM Selectors, CSS Variables & Port Registry
 
-*Status Terakhir: Antigravity 2.0 (Design System: Onyx) - Diperbarui Phase 6.0 (2026-11-26)*
+*Status Terakhir: Antigravity 2.0 `v2.36.0` (Design System: Onyx) - Diperbarui Phase 6.2 / v3.1.0 (2026-12-06)*
 
 ## 1. Lokasi `DevToolsActivePort` (Multi-Platform)
 - **Windows Primary Path:** `%APPDATA%\Antigravity\DevToolsActivePort`
@@ -93,10 +93,10 @@
 
 ## 4. Mekanisme Persistence (Zero-Daemon)
 - **Native ASAR Patch (`scripts/cdp-injector.mjs install-native`):**
-  - Windows: `%LOCALAPPDATA%\Programs\antigravity\resources\app.asar`
-  - Patch `dist/main.js` (`browser-window-created` `#111113`, Zoom Engine `BaseWindow`, `dom-ready` `insertCSS` + `executeJavaScript`), `dist/utils.js` (`#111113`), fallback `dist/agy-dsh-bundle.js`, dan `app_storage.json` (`hubSurfaceBackgroundColor: "#111113"`).
+  - Windows: `%LOCALAPPDATA%\Programs\antigravity\resources\app.asar` (dengan staging fallback `app.asar.staged` + `scripts/apply-staged-asar.cmd` saat `EBUSY`).
+  - Patch `dist/main.js` (early `--remote-debugging-port=0` sebelum `removeStaleActivePortFile`, `browser-window-created` `#111113`, Zoom Engine `BaseWindow`, `dom-ready` `insertCSS` + `executeJavaScript`), `dist/utils.js` (`#111113`), fallback `dist/agy-dsh-bundle.js`, dan `app_storage.json` (`hubSurfaceBackgroundColor: "#111113"`).
 - **Lifecycle Hook (`hooks.json`):**
-  - Hanya `SessionStart` -> `node scripts/session-start-hook.mjs` (watchdog `2500ms`).
+  - `SessionStart` -> `node scripts/session-start-hook.mjs` (watchdog `2500ms`) -> `node scripts/cdp-injector.mjs self-heal --silent` (watchdog `90s`, menulis log ke `logs/self-heal.log`).
 
 ---
 

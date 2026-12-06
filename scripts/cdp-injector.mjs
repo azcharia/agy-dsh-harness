@@ -17,12 +17,172 @@ import path from 'node:path';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { execSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DIST_CSS = path.resolve(ROOT_DIR, 'dist', 'custom-theme.css');
 const DIST_HUD = path.resolve(ROOT_DIR, 'dist', 'hud-overlay.js');
+const LOG_FILE = path.resolve(ROOT_DIR, 'logs', 'self-heal.log');
+const MAX_LOG_BYTES = 65536;
+
+function appendHealLog(message) {
+  try {
+    fs.mkdirSync(path.dirname(LOG_FILE), { recursive: true });
+    if (fs.existsSync(LOG_FILE)) {
+      const st = fs.statSync(LOG_FILE);
+      if (st.size > MAX_LOG_BYTES) {
+        const tail = fs.readFileSync(LOG_FILE).subarray(-32768).toString('utf8');
+        const nl = tail.indexOf('\n');
+        fs.writeFileSync(LOG_FILE, nl >= 0 ? tail.slice(nl + 1) : tail, 'utf8');
+      }
+    }
+    fs.appendFileSync(LOG_FILE, `[${new Date().toISOString()}] ${message}\n`, 'utf8');
+  } catch {
+    // Logging must never crash recovery flow
+  }
+}
+
+let cachedAsarMod = undefined;
+function resolveAsarModule() {
+  if (cachedAsarMod !== undefined) return cachedAsarMod;
+  const req = createRequire(import.meta.url);
+  try {
+    cachedAsarMod = req('@electron/asar');
+    return cachedAsarMod;
+  } catch {}
+
+  const candidateRoots = [];
+  if (process.platform === 'win32') {
+    const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
+    candidateRoots.push(path.join(localAppData, 'npm-cache', '_npx'));
+    candidateRoots.push(path.join(os.homedir(), 'AppData', 'Roaming', 'npm', 'node_modules'));
+  } else {
+    candidateRoots.push(path.join(os.homedir(), '.npm', '_npx'));
+    candidateRoots.push('/usr/local/lib/node_modules');
+    candidateRoots.push('/usr/lib/node_modules');
+  }
+
+  for (const root of candidateRoots) {
+    try {
+      if (!fs.existsSync(root)) continue;
+      if (root.endsWith('_npx')) {
+        for (const entry of fs.readdirSync(root)) {
+          const libPath = path.join(root, entry, 'node_modules', '@electron', 'asar', 'lib', 'asar.js');
+          if (fs.existsSync(libPath)) {
+            cachedAsarMod = req(libPath);
+            return cachedAsarMod;
+          }
+        }
+      } else {
+        const libPath = path.join(root, '@electron', 'asar', 'lib', 'asar.js');
+        if (fs.existsSync(libPath)) {
+          cachedAsarMod = req(libPath);
+          return cachedAsarMod;
+        }
+      }
+    } catch {}
+  }
+
+  cachedAsarMod = null;
+  return null;
+}
+
+function asarExtractAll(asarPath, destDir) {
+  const asarMod = resolveAsarModule();
+  if (asarMod && typeof asarMod.extractAll === 'function') {
+    asarMod.extractAll(asarPath, destDir);
+    return;
+  }
+  execSync(`npx -y @electron/asar extract "${asarPath}" "${destDir}"`, { stdio: 'pipe' });
+}
+
+function discoverUnpackedPatterns(asarPath) {
+  const asarMod = resolveAsarModule();
+  if (!asarMod || typeof asarMod.getRawHeader !== 'function') {
+    return { unpackDir: 'node_modules/chrome-devtools-mcp', unpackedFiles: [] };
+  }
+  try {
+    const header = asarMod.getRawHeader(asarPath)?.header;
+    if (!header) return { unpackDir: 'node_modules/chrome-devtools-mcp', unpackedFiles: [] };
+    const unpackedFiles = [];
+    const topDirs = new Set();
+    const walk = (node, prefix = '') => {
+      if (!node || typeof node !== 'object') return;
+      if (node.unpacked && !node.files && prefix) {
+        unpackedFiles.push(prefix);
+        const parts = prefix.split('/');
+        if (parts[0] === 'node_modules' && parts.length >= 2) {
+          topDirs.add(parts[1].startsWith('@') && parts.length >= 3 ? `node_modules/${parts[1]}/${parts[2]}` : `node_modules/${parts[1]}`);
+        } else if (parts.length >= 2) {
+          topDirs.add(parts[0]);
+        }
+      }
+      if (node.files) {
+        for (const [k, v] of Object.entries(node.files)) {
+          walk(v, prefix ? `${prefix}/${k}` : k);
+        }
+      }
+    };
+    walk(header);
+    const dirs = Array.from(topDirs);
+    const unpackDir = dirs.length === 0
+      ? undefined
+      : dirs.length === 1
+        ? dirs[0]
+        : `{${dirs.join(',')}}`;
+    return { unpackDir, unpackedFiles };
+  } catch {
+    return { unpackDir: 'node_modules/chrome-devtools-mcp', unpackedFiles: [] };
+  }
+}
+
+function readAsarAppVersion(asarPath) {
+  const asarMod = resolveAsarModule();
+  if (!asarMod || typeof asarMod.extractFile !== 'function' || !fs.existsSync(asarPath)) return null;
+  try {
+    const pkg = JSON.parse(asarMod.extractFile(asarPath, 'package.json').toString('utf8'));
+    return pkg?.version || null;
+  } catch {
+    return null;
+  }
+}
+
+function sha256File(filePath) {
+  const hash = crypto.createHash('sha256');
+  hash.update(fs.readFileSync(filePath));
+  return hash.digest('hex');
+}
+
+function verifyRepackedIntegrity(sourceAsar, repackedAsar, expectedUnpackedFiles = []) {
+  const asarMod = resolveAsarModule();
+  if (!asarMod || typeof asarMod.listPackage !== 'function') return { ok: true, skipped: true };
+  const stockList = asarMod.listPackage(sourceAsar).filter((f) => !f.endsWith('agy-dsh-bundle.js'));
+  const repackedSet = new Set(asarMod.listPackage(repackedAsar));
+  const missingFiles = stockList.filter((f) => !repackedSet.has(f));
+  const repackedUnpacked = new Set(discoverUnpackedPatterns(repackedAsar).unpackedFiles);
+  const missingUnpacked = expectedUnpackedFiles.filter((f) => !repackedUnpacked.has(f));
+  return {
+    ok: missingFiles.length === 0 && missingUnpacked.length === 0,
+    missingFiles,
+    missingUnpacked,
+  };
+}
+
+async function asarPackDir(srcDir, destAsar, { silent = false, unpackDir = 'node_modules/chrome-devtools-mcp' } = {}) {
+  const asarMod = resolveAsarModule();
+  if (asarMod && typeof asarMod.createPackageWithOptions === 'function') {
+    const opts = { dot: true };
+    if (unpackDir) opts.unpackDir = unpackDir;
+    await asarMod.createPackageWithOptions(srcDir, destAsar, opts);
+    return;
+  }
+  const unpackFlag = unpackDir ? ` --unpack-dir "${unpackDir}"` : '';
+  execSync(`npx -y @electron/asar pack "${srcDir}" "${destAsar}"${unpackFlag}`, {
+    stdio: silent ? 'pipe' : 'inherit',
+  });
+}
 
 const ACTIVE_PORT_FILES = [
   path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Antigravity', 'DevToolsActivePort'),
@@ -379,7 +539,12 @@ function buildApplyExpression(cssText, hudJs) {
       // 1. HUD Overlay JS Execution
       ${hudJs}
 
-      // 2. Theme CSS Injection
+      // 2. Theme CSS Injection (Single idempotent stylesheet; respects Light Mode)
+      const isLightMode = Boolean(
+        document.body?.classList?.contains('theme-light') ||
+        document.documentElement?.classList?.contains('light-theme') ||
+        document.documentElement?.getAttribute('data-theme') === 'light'
+      );
       const STYLE_ID = 'agy-dsh-theme-css';
       let styleEl = document.getElementById(STYLE_ID);
       if (!styleEl || !styleEl.isConnected) {
@@ -390,8 +555,16 @@ function buildApplyExpression(cssText, hudJs) {
         (document.head || document.documentElement).appendChild(styleEl);
       }
       styleEl.textContent = ${JSON.stringify(cssText)};
-      if (document.body && document.body.getAttribute('data-agy-theme') !== 'dsh-matte') {
-        document.body.setAttribute('data-agy-theme', 'dsh-matte');
+      if (!isLightMode) {
+        if (document.documentElement?.getAttribute('data-agy-theme') !== 'dsh-matte') {
+          document.documentElement?.setAttribute('data-agy-theme', 'dsh-matte');
+        }
+        if (document.body && document.body.getAttribute('data-agy-theme') !== 'dsh-matte') {
+          document.body.setAttribute('data-agy-theme', 'dsh-matte');
+        }
+      } else {
+        document.documentElement?.removeAttribute('data-agy-theme');
+        document.body?.removeAttribute('data-agy-theme');
       }
 
       return {
@@ -468,6 +641,7 @@ function buildPanicRemoveExpression() {
       document.querySelectorAll('[data-dsh-injected="true"]').forEach((el) => el.remove());
       const styleEl = document.getElementById('agy-dsh-theme-css');
       if (styleEl) styleEl.remove();
+      document.documentElement?.removeAttribute('data-agy-theme');
       if (document.body) {
         document.body.removeAttribute('data-agy-theme');
       }
@@ -549,6 +723,14 @@ async function cmdPanicRemove() {
 
 // Native Main Process Installation (Zero Background Process Mode via ASAR Repacking)
 const NATIVE_PATCH_MARKER = '// AGY-DSH Native Main Process Loader (Zero Background Process)';
+const NATIVE_PATCH_REVISION = '// AGY-DSH Patch Revision: v3.1.0-function-first';
+const CDP_SWITCH_MARKER_START = '// AGY-DSH Early CDP Port Switch (start)';
+const CDP_SWITCH_MARKER_END = '// AGY-DSH Early CDP Port Switch (end)';
+
+function hasAnyDshPatch(buf) {
+  if (!buf) return false;
+  return buf.includes(Buffer.from(NATIVE_PATCH_MARKER)) || buf.includes(Buffer.from(CDP_SWITCH_MARKER_START));
+}
 
 function isAsarPatched() {
   const resDir = appResourcesDir();
@@ -556,15 +738,69 @@ function isAsarPatched() {
   if (!fs.existsSync(asarPath)) return false;
   try {
     const buf = fs.readFileSync(asarPath);
-    return buf.includes(Buffer.from(NATIVE_PATCH_MARKER));
+    return (
+      buf.includes(Buffer.from(NATIVE_PATCH_MARKER)) &&
+      buf.includes(Buffer.from(NATIVE_PATCH_REVISION)) &&
+      buf.includes(Buffer.from(CDP_SWITCH_MARKER_START))
+    );
   } catch {
     return false;
   }
 }
 
+function tryApplyStagedAsar(asarPath, stagedPath, stagedMetaPath = `${stagedPath}.meta.json`) {
+  if (!fs.existsSync(stagedPath)) return { applied: false, reason: 'NO_STAGED_FILE' };
+  try {
+    fs.copyFileSync(stagedPath, asarPath);
+    fs.rmSync(stagedPath, { force: true });
+    if (fs.existsSync(stagedMetaPath)) fs.rmSync(stagedMetaPath, { force: true });
+    return { applied: true, staged: false };
+  } catch (err) {
+    if (err && (err.code === 'EBUSY' || err.code === 'EPERM' || err.code === 'EACCES')) {
+      return { applied: false, staged: true, code: err.code, message: err.message };
+    }
+    throw err;
+  }
+}
+
+function injectEarlyCdpSwitch(mainContent) {
+  // Remove previous Early CDP Port Switch block if present
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const stripRe = new RegExp(`${esc(CDP_SWITCH_MARKER_START)}[\\s\\S]*?${esc(CDP_SWITCH_MARKER_END)}\\r?\\n?`, 'g');
+  let cleaned = mainContent.replace(stripRe, '');
+
+  const electronRequireRe = /^((?:const|var|let)\s+(\w+)\s*=\s*require\(["']electron["']\);\r?\n)/m;
+  const match = cleaned.match(electronRequireRe);
+  const electronRef = match ? match[2] : null;
+  const snippet = [
+    CDP_SWITCH_MARKER_START,
+    `try {`,
+    `  const __agyApp = ${electronRef ? `${electronRef}?.app || ` : ''}require('electron')?.app;`,
+    `  if (__agyApp?.commandLine && !__agyApp.commandLine.hasSwitch('remote-debugging-port')) {`,
+    `    __agyApp.commandLine.appendSwitch('remote-debugging-port', '0');`,
+    `  }`,
+    `} catch {}`,
+    CDP_SWITCH_MARKER_END,
+  ].join('\n');
+
+  if (match && typeof match.index === 'number') {
+    const insertAt = match.index + match[0].length;
+    return cleaned.slice(0, insertAt) + snippet + '\n' + cleaned.slice(insertAt);
+  }
+  // Fallback prepend right after "use strict"; or at top if compiled module shape changed
+  const strictMatch = cleaned.match(/^(['"]use strict['"];\r?\n)/);
+  if (strictMatch) {
+    const insertAt = strictMatch[0].length;
+    return cleaned.slice(0, insertAt) + snippet + '\n' + cleaned.slice(insertAt);
+  }
+  return snippet + '\n' + cleaned;
+}
+
 async function cmdInstallNative({ silent = false } = {}) {
   const resDir = appResourcesDir();
   const asarPath = path.join(resDir, 'app.asar');
+  const stagedPath = path.join(resDir, 'app.asar.staged');
+  const stagedMetaPath = `${stagedPath}.meta.json`;
   const backupPath = path.join(resDir, 'app.asar.backup');
   const tmpExtractDir = path.join(resDir, 'app-extract-tmp');
   const unpackedAppDir = path.join(resDir, 'app');
@@ -574,138 +810,247 @@ async function cmdInstallNative({ silent = false } = {}) {
   }
 
   // 1. Safety backup of stock app.asar:
-  // If app.asar is currently stock/unpatched (e.g. freshly installed or updated by Google Antigravity),
-  // ALWAYS refresh app.asar.backup with this pristine version so rollback never causes version mismatch.
-  const alreadyPatched = isAsarPatched();
-  if (!alreadyPatched) {
+  // Refresh app.asar.backup ONLY when app.asar has zero DSH patch markers (pristine stock update).
+  const currentBuf = fs.existsSync(asarPath) ? fs.readFileSync(asarPath) : null;
+  const hasExistingPatch = hasAnyDshPatch(currentBuf);
+  const currentVersion = fs.existsSync(asarPath) ? readAsarAppVersion(asarPath) : null;
+  const backupVersion = fs.existsSync(backupPath) ? readAsarAppVersion(backupPath) : null;
+
+  if (!hasExistingPatch && fs.existsSync(asarPath)) {
     if (!silent) {
-      console.log(`[AGY-DSH] Detected pristine updated app.asar from official update. Refreshed app.asar.backup with current version.`);
+      console.log(`[AGY-DSH] Detected pristine stock app.asar (v${currentVersion || '?'}). Refreshed app.asar.backup.`);
     }
     fs.copyFileSync(asarPath, backupPath);
+    appendHealLog(`Refreshed app.asar.backup from pristine stock app.asar (v${currentVersion || '?'}).`);
   } else if (!fs.existsSync(backupPath)) {
     if (!silent) {
-      console.warn(`[AGY-DSH] Warning: app.asar is already patched and app.asar.backup is missing. Will not overwrite backup with patched file.`);
+      console.warn(`[AGY-DSH] Warning: app.asar already contains a DSH patch and app.asar.backup is missing. Skipping backup overwrite.`);
     }
   }
 
-  // 2. Clean temporary extraction workspace
-  if (fs.existsSync(tmpExtractDir)) {
-    fs.rmSync(tmpExtractDir, { recursive: true, force: true });
+  const stagedDir = path.join(resDir, '.dsh-stage');
+  const stagedArchive = path.join(stagedDir, 'app.asar');
+
+  // 2. Clean temporary extraction & staging workspaces
+  for (const dir of [tmpExtractDir, stagedDir]) {
+    if (fs.existsSync(dir)) {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   }
 
-  // 3. Extract source asar (always extract asarPath directly so @electron/asar finds app.asar.unpacked)
+  // Always extract from asarPath so @electron/asar resolves adjacent app.asar.unpacked cleanly;
+  // when re-patching the same Antigravity version, restore pristine dist/main.js & dist/utils.js from backupPath.
+  const useBackupBaseline = Boolean(
+    hasExistingPatch &&
+    fs.existsSync(backupPath) &&
+    (!currentVersion || !backupVersion || currentVersion === backupVersion)
+  );
+  const extractSourceAsar = fs.existsSync(asarPath) ? asarPath : backupPath;
+  const baselineAsar = useBackupBaseline ? backupPath : extractSourceAsar;
+  const sourceAppVersion = readAsarAppVersion(baselineAsar);
+  const sourceSha256 = fs.existsSync(asarPath) ? sha256File(asarPath) : sha256File(baselineAsar);
+  const sourceSize = fs.existsSync(asarPath) ? fs.statSync(asarPath).size : fs.statSync(baselineAsar).size;
+  const { unpackDir, unpackedFiles } = discoverUnpackedPatterns(baselineAsar);
+
+  // 3. Extract source asar cleanly
   if (!silent) {
-    console.log(`[AGY-DSH] Extracting ${path.basename(asarPath)} into temporary workspace...`);
+    console.log(`[AGY-DSH] Extracting ${path.basename(extractSourceAsar)} (v${sourceAppVersion || '?'}, unpackDir=${unpackDir || 'none'}) into temporary workspace...`);
   }
-  execSync(`npx -y @electron/asar extract "${asarPath}" "${tmpExtractDir}"`, { stdio: silent ? 'pipe' : 'inherit' });
 
-  // 4. Prepare bundled fallback
-  const cssText = fs.existsSync(DIST_CSS) ? fs.readFileSync(DIST_CSS, 'utf8') : '';
-  const hudJs = fs.existsSync(DIST_HUD) ? fs.readFileSync(DIST_HUD, 'utf8') : '';
-  const bundleContent = `(() => {
-    try {
-      const inject = () => {
-        try {
-          if (window.electronNative && typeof window.electronNative.setTitleBarOverlay === 'function') {
-            window.electronNative.setTitleBarOverlay({ color: '#0e0e10', symbolColor: '#dcdcde' });
-          }
-        } catch (e) {}
+  let applyOutcome = { applied: false, staged: false };
+  try {
+    asarExtractAll(extractSourceAsar, tmpExtractDir);
 
-        const STYLE_ID = 'agy-dsh-theme-css';
-        let styleEl = document.getElementById(STYLE_ID);
-        if (!styleEl) {
-          styleEl = document.createElement('style');
-          styleEl.id = STYLE_ID;
-          styleEl.setAttribute('data-dsh-injected', 'true');
-          (document.head || document.documentElement).appendChild(styleEl);
+    if (useBackupBaseline) {
+      const asarMod = resolveAsarModule();
+      if (asarMod && typeof asarMod.extractFile === 'function') {
+        for (const rel of ['dist/main.js', 'dist/utils.js']) {
+          try {
+            const pristineBuf = asarMod.extractFile(backupPath, rel);
+            fs.writeFileSync(path.join(tmpExtractDir, rel), pristineBuf);
+          } catch {}
         }
-        styleEl.textContent = ${JSON.stringify(cssText)};
-        if (document.body && document.body.getAttribute('data-agy-theme') !== 'dsh-matte') {
-          document.body.setAttribute('data-agy-theme', 'dsh-matte');
-        }
-        ${hudJs}
-      };
-      if (document.readyState === 'loading') {
-        window.addEventListener('DOMContentLoaded', inject, { once: true });
-      } else {
-        inject();
       }
-    } catch (e) {}
-  })();`;
-
-  const bundleDest = path.join(tmpExtractDir, 'dist', 'agy-dsh-bundle.js');
-  fs.writeFileSync(bundleDest, bundleContent, 'utf8');
-
-  // 5. Clean up old preload patch if present
-  const preloadPath = path.join(tmpExtractDir, 'dist', 'preload.js');
-  if (fs.existsSync(preloadPath)) {
-    let pContent = fs.readFileSync(preloadPath, 'utf8');
-    const oldMarker = '// AGY-DSH Native Preload Loader';
-    if (pContent.includes(oldMarker)) {
-      pContent = pContent.split(oldMarker)[0].trimEnd() + '\n';
-      fs.writeFileSync(preloadPath, pContent, 'utf8');
     }
-  }
 
-  // 6. Patch dist/main.js inside temporary workspace (Electron Main Process Hook & Zero-Flash Boot)
-  const mainPath = path.join(tmpExtractDir, 'dist', 'main.js');
-  let mainContent = fs.readFileSync(mainPath, 'utf8');
+    // 4. Prepare bundled fallback (used only if live workspace files are unavailable)
+    const cssText = fs.existsSync(DIST_CSS) ? fs.readFileSync(DIST_CSS, 'utf8') : '';
+    const hudJs = fs.existsSync(DIST_HUD) ? fs.readFileSync(DIST_HUD, 'utf8') : '';
+    const bundleContent = `(() => {
+      try {
+        const inject = () => {
+          const isLight = Boolean(
+            document.body?.classList?.contains('theme-light') ||
+            document.documentElement?.classList?.contains('light-theme') ||
+            document.documentElement?.getAttribute('data-theme') === 'light'
+          );
+          if (!isLight) {
+            try {
+              if (window.electronNative && typeof window.electronNative.setTitleBarOverlay === 'function') {
+                window.electronNative.setTitleBarOverlay({ color: '#0e0e10', symbolColor: '#dcdcde' });
+              }
+            } catch (e) {}
+            const STYLE_ID = 'agy-dsh-theme-css';
+            let styleEl = document.getElementById(STYLE_ID);
+            if (!styleEl || !styleEl.isConnected) {
+              if (styleEl) styleEl.remove();
+              styleEl = document.createElement('style');
+              styleEl.id = STYLE_ID;
+              styleEl.setAttribute('data-dsh-injected', 'true');
+              (document.head || document.documentElement).appendChild(styleEl);
+            }
+            styleEl.textContent = ${JSON.stringify(cssText)};
+            document.documentElement?.setAttribute('data-agy-theme', 'dsh-matte');
+            document.body?.setAttribute('data-agy-theme', 'dsh-matte');
+          }
+          ${hudJs}
+        };
+        if (document.readyState === 'loading') {
+          window.addEventListener('DOMContentLoaded', inject, { once: true });
+        } else {
+          inject();
+        }
+      } catch (e) {}
+    })();`;
 
-  // Strip old patch if present to allow updating
-  if (mainContent.includes(NATIVE_PATCH_MARKER)) {
-    mainContent = mainContent.split(NATIVE_PATCH_MARKER)[0].trimEnd() + '\n';
-  }
+    const bundleDest = path.join(tmpExtractDir, 'dist', 'agy-dsh-bundle.js');
+    fs.writeFileSync(bundleDest, bundleContent, 'utf8');
 
-  const patchSnippet = `\n\n${NATIVE_PATCH_MARKER}\n(function() {\n  try {\n    const electron = require('electron');\n    const fs = require('fs');\n    const path = require('path');\n    const liveCss = ${JSON.stringify(DIST_CSS)};\n    const liveHud = ${JSON.stringify(DIST_HUD)};\n    const fallbackBundle = path.join(__dirname, 'agy-dsh-bundle.js');\n\n    // Zero-flash startup in-memory cache\n    let cachedCssText = '';\n    let cachedHudText = '';\n    try {\n      if (fs.existsSync(liveCss) && fs.existsSync(liveHud)) {\n        cachedCssText = fs.readFileSync(liveCss, 'utf8');\n        cachedHudText = fs.readFileSync(liveHud, 'utf8');\n      } else if (fs.existsSync(fallbackBundle)) {\n        cachedHudText = fs.readFileSync(fallbackBundle, 'utf8');\n      }\n    } catch (e) {}\n\n    // Ensure all windows open with dark matte slate background immediately\n    electron.app.on('browser-window-created', function(_event, win) {\n      try {\n        win.setBackgroundColor('#111113');\n      } catch (e) {}\n    });\n\n    // Fix View -> Zoom In / Zoom Out / Reset Zoom application menu actions\n    function patchApplicationMenuZoom() {\n      try {\n        const appMenu = electron.Menu.getApplicationMenu();\n        if (!appMenu) return;\n        const viewMenu = appMenu.items.find(function(i) { return i.label === 'View' || i.role === 'viewmenu'; });\n        if (viewMenu && viewMenu.submenu) {\n          viewMenu.submenu.items.forEach(function(item) {\n            const lbl = (item.label || '').toLowerCase();\n            const r = (item.role || '').toLowerCase();\n            if (r === 'zoomin' || lbl.includes('zoom in')) {\n              delete item.role;\n              item.accelerator = 'CmdOrCtrl+=';\n              item.click = function() {\n                try {\n                  const allWc = electron.webContents.getAllWebContents();\n                  allWc.forEach(function(wc) {\n                    const u = wc.getURL() || '';\n                    if (u.startsWith('http://127.0.0.1') || u.startsWith('https://127.0.0.1') || u.startsWith('file://')) {\n                      const cur = wc.getZoomLevel() || 0;\n                      const next = cur + 0.5;\n                      wc.setZoomLevel(next);\n                      wc.executeJavaScript("try { localStorage.setItem('agy-dsh-zoom', '" + next + "'); } catch(e){}").catch(function() {});\n                    }\n                  });\n                } catch(e) {}\n              };\n            } else if (r === 'zoomout' || lbl.includes('zoom out')) {\n              delete item.role;\n              item.accelerator = 'CmdOrCtrl+-';\n              item.click = function() {\n                try {\n                  const allWc = electron.webContents.getAllWebContents();\n                  allWc.forEach(function(wc) {\n                    const u = wc.getURL() || '';\n                    if (u.startsWith('http://127.0.0.1') || u.startsWith('https://127.0.0.1') || u.startsWith('file://')) {\n                      const cur = wc.getZoomLevel() || 0;\n                      const next = cur - 0.5;\n                      wc.setZoomLevel(next);\n                      wc.executeJavaScript("try { localStorage.setItem('agy-dsh-zoom', '" + next + "'); } catch(e){}").catch(function() {});\n                    }\n                  });\n                } catch(e) {}\n              };\n            } else if (r === 'resetzoom' || lbl.includes('reset zoom') || lbl.includes('actual size')) {\n              delete item.role;\n              item.accelerator = 'CmdOrCtrl+0';\n              item.click = function() {\n                try {\n                  const allWc = electron.webContents.getAllWebContents();\n                  allWc.forEach(function(wc) {\n                    const u = wc.getURL() || '';\n                    if (u.startsWith('http://127.0.0.1') || u.startsWith('https://127.0.0.1') || u.startsWith('file://')) {\n                      wc.setZoomLevel(0);\n                      wc.executeJavaScript("try { localStorage.setItem('agy-dsh-zoom', '0'); } catch(e){}").catch(function() {});\n                    }\n                  });\n                } catch(e) {}\n              };\n            }\n          });\n          electron.Menu.setApplicationMenu(appMenu);\n        }\n      } catch(e) {}\n    }\n\n    electron.app.whenReady().then(function() {\n      setTimeout(patchApplicationMenuZoom, 500);\n      setTimeout(patchApplicationMenuZoom, 2000);\n    }).catch(function() {});\n\n    electron.app.on('web-contents-created', function(_event, contents) {\n      // Direct keyboard shortcut hook (Ctrl+=, Ctrl+-, Ctrl+0)\n      contents.on('before-input-event', function(inputEvent, input) {\n        if (input.type === 'keyDown' && (input.control || input.meta)) {\n          if (input.key === '=' || input.key === '+' || input.code === 'Equal' || input.code === 'NumpadAdd') {\n            inputEvent.preventDefault();\n            try {\n              const current = contents.getZoomLevel() || 0;\n              const next = current + 0.5;\n              contents.setZoomLevel(next);\n              contents.executeJavaScript("try { localStorage.setItem('agy-dsh-zoom', '" + next + "'); } catch(e){}").catch(function() {});\n            } catch(e) {}\n          } else if (input.key === '-' || input.code === 'Minus' || input.code === 'NumpadSubtract') {\n            inputEvent.preventDefault();\n            try {\n              const current = contents.getZoomLevel() || 0;\n              const next = current - 0.5;\n              contents.setZoomLevel(next);\n              contents.executeJavaScript("try { localStorage.setItem('agy-dsh-zoom', '" + next + "'); } catch(e){}").catch(function() {});\n            } catch(e) {}\n          } else if (input.key === '0' || input.code === 'Digit0' || input.code === 'Numpad0') {\n            inputEvent.preventDefault();\n            try {\n              contents.setZoomLevel(0);\n              contents.executeJavaScript("try { localStorage.setItem('agy-dsh-zoom', '0'); } catch(e){}").catch(function() {});\n            } catch(e) {}\n          }\n        }\n      });\n\n      contents.on('dom-ready', function() {\n        try {\n          const url = contents.getURL() || '';\n          if (url.startsWith('http://127.0.0.1') || url.startsWith('https://127.0.0.1') || url.startsWith('file://')) {\n            // Restore persistent zoom level if saved\n            contents.executeJavaScript("try { localStorage.getItem('agy-dsh-zoom'); } catch(e){ null; }").then(function(val) {\n              if (val !== null && typeof val === 'string') {\n                const lvl = parseFloat(val);\n                if (!isNaN(lvl)) { try { contents.setZoomLevel(lvl); } catch(e) {} }\n              }\n            }).catch(function() {});\n\n            let css = cachedCssText;\n            let hud = cachedHudText;\n            try {\n              if (fs.existsSync(liveCss) && fs.existsSync(liveHud)) {\n                css = fs.readFileSync(liveCss, 'utf8');\n                hud = fs.readFileSync(liveHud, 'utf8');\n              }\n            } catch (e) {}\n\n            if (css) {\n              contents.insertCSS(css).catch(function() {});\n            }\n            if (hud) {\n              contents.executeJavaScript(hud).catch(function() {});\n            }\n          }\n        } catch (e) {}\n      });\n    });\n  } catch (e) {}\n})();\n`;
+    // 5. Clean up old preload patch if present (FAIL-001 guardrail)
+    const preloadPath = path.join(tmpExtractDir, 'dist', 'preload.js');
+    if (fs.existsSync(preloadPath)) {
+      let pContent = fs.readFileSync(preloadPath, 'utf8');
+      const oldMarker = '// AGY-DSH Native Preload Loader';
+      if (pContent.includes(oldMarker)) {
+        pContent = pContent.split(oldMarker)[0].trimEnd() + '\n';
+        fs.writeFileSync(preloadPath, pContent, 'utf8');
+      }
+    }
 
-  fs.writeFileSync(mainPath, mainContent + patchSnippet, 'utf8');
+    // 6. Surgically patch dist/main.js (Early CDP Switch + Function-First Zero-Flash Main Process Loader)
+    // NOTE: Never overrides native Application Menu or Zoom persistence (handled natively by Antigravity v2.36+).
+    const mainPath = path.join(tmpExtractDir, 'dist', 'main.js');
+    let mainContent = fs.readFileSync(mainPath, 'utf8');
 
-  // 6.1 Patch dist/utils.js inside temporary workspace (Replace default blue/navy/curtain background with #111113)
-  const utilsPath = path.join(tmpExtractDir, 'dist', 'utils.js');
-  if (fs.existsSync(utilsPath)) {
-    let uContent = fs.readFileSync(utilsPath, 'utf8');
-    uContent = uContent.replace(/backgroundColor = isLight \? '#FAFAFA' : '#131313';/g, "backgroundColor = isLight ? '#FAFAFA' : '#111113';");
-    uContent = uContent.replace(/getThemeMode\(\)\.toUpperCase\(\)\.includes\('LIGHT'\) \? '#FAFAFA' : '#131313'/g, "getThemeMode().toUpperCase().includes('LIGHT') ? '#FAFAFA' : '#111113'");
-    uContent = uContent.replace(/#001B4C/gi, '#111113');
-    fs.writeFileSync(utilsPath, uContent, 'utf8');
-    if (!silent) console.log('[AGY-DSH] Patched dist/utils.js for zero-flash cold boot.');
-  }
+    if (mainContent.includes(NATIVE_PATCH_MARKER)) {
+      mainContent = mainContent.split(NATIVE_PATCH_MARKER)[0].trimEnd() + '\n';
+    }
+    mainContent = injectEarlyCdpSwitch(mainContent);
 
-  // 6.2 Update persistent app_storage.json surface color (cross-platform)
-  const appDataDir = process.platform === 'darwin'
-    ? path.join(os.homedir(), 'Library', 'Application Support')
-    : process.platform === 'win32'
-      ? (process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'))
-      : (process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'));
-  const appStoragePath = path.join(appDataDir, 'Antigravity', 'app_storage.json');
-  if (fs.existsSync(appStoragePath)) {
+    const patchSnippet = `\n\n${NATIVE_PATCH_MARKER}\n${NATIVE_PATCH_REVISION}\n(function() {\n  try {\n    const electron = require('electron');\n    const fs = require('fs');\n    const path = require('path');\n    const liveCss = ${JSON.stringify(DIST_CSS)};\n    const liveHud = ${JSON.stringify(DIST_HUD)};\n    const fallbackBundle = path.join(__dirname, 'agy-dsh-bundle.js');\n\n    let cachedCssText = '';\n    let cachedHudText = '';\n    try {\n      if (fs.existsSync(liveCss) && fs.existsSync(liveHud)) {\n        cachedCssText = fs.readFileSync(liveCss, 'utf8');\n        cachedHudText = fs.readFileSync(liveHud, 'utf8');\n      } else if (fs.existsSync(fallbackBundle)) {\n        cachedHudText = fs.readFileSync(fallbackBundle, 'utf8');\n      }\n    } catch (e) {}\n\n    // Matte dark boot surface (respects Light Mode via nativeTheme)\n    electron.app.on('browser-window-created', function(_event, win) {\n      try {\n        if (!electron.nativeTheme || electron.nativeTheme.shouldUseDarkColors) {\n          win.setBackgroundColor('#111113');\n        }\n      } catch (e) {}\n    });\n\n    // Inject single idempotent <style id="agy-dsh-theme-css"> + HUD on local Hub windows only\n    electron.app.on('web-contents-created', function(_event, contents) {\n      contents.on('dom-ready', function() {\n        try {\n          const url = contents.getURL() || '';\n          if (!(url.startsWith('http://127.0.0.1') || url.startsWith('https://127.0.0.1') || url.startsWith('file://'))) {\n            return;\n          }\n          let css = cachedCssText;\n          let hud = cachedHudText;\n          try {\n            if (fs.existsSync(liveCss) && fs.existsSync(liveHud)) {\n              css = fs.readFileSync(liveCss, 'utf8');\n              hud = fs.readFileSync(liveHud, 'utf8');\n            }\n          } catch (e) {}\n\n          if (css) {\n            const cssInjector = "(function(){try{const isLight=Boolean(document.body?.classList?.contains('theme-light')||document.documentElement?.classList?.contains('light-theme')||document.documentElement?.getAttribute('data-theme')==='light');if(isLight)return;const id='agy-dsh-theme-css';let s=document.getElementById(id);if(!s||!s.isConnected){if(s)s.remove();s=document.createElement('style');s.id=id;s.setAttribute('data-dsh-injected','true');(document.head||document.documentElement).appendChild(s);}s.textContent=" + JSON.stringify(css) + ";document.documentElement?.setAttribute('data-agy-theme','dsh-matte');document.body?.setAttribute('data-agy-theme','dsh-matte');}catch(e){}})();";\n            contents.executeJavaScript(cssInjector).catch(function() {});\n          }\n          if (hud) {\n            contents.executeJavaScript(hud).catch(function() {});\n          }\n        } catch (e) {}\n      });\n    });\n  } catch (e) {}\n})();\n`;
+
+    fs.writeFileSync(mainPath, mainContent + patchSnippet, 'utf8');
+
+    // 6.1 Patch dist/utils.js inside temporary workspace (Dark branch only — Light Mode '#FAFAFA' preserved untouched)
+    const utilsPath = path.join(tmpExtractDir, 'dist', 'utils.js');
+    if (fs.existsSync(utilsPath)) {
+      let uContent = fs.readFileSync(utilsPath, 'utf8');
+      uContent = uContent.replace(/backgroundColor = isLight \? '#FAFAFA' : '#131313';/g, "backgroundColor = isLight ? '#FAFAFA' : '#111113';");
+      uContent = uContent.replace(/getThemeMode\(\)\.toUpperCase\(\)\.includes\('LIGHT'\) \? '#FAFAFA' : '#131313'/g, "getThemeMode().toUpperCase().includes('LIGHT') ? '#FAFAFA' : '#111113'");
+      uContent = uContent.replace(/#001B4C/gi, '#111113');
+      fs.writeFileSync(utilsPath, uContent, 'utf8');
+      if (!silent) console.log('[AGY-DSH] Patched dist/utils.js dark branch for zero-flash cold boot (Light Mode preserved).');
+    }
+
+    // 6.2 Update persistent app_storage.json surface color (only when not Light Mode)
+    const appDataDir = process.platform === 'darwin'
+      ? path.join(os.homedir(), 'Library', 'Application Support')
+      : process.platform === 'win32'
+        ? (process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'))
+        : (process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'));
+    const appStoragePath = path.join(appDataDir, 'Antigravity', 'app_storage.json');
+    if (fs.existsSync(appStoragePath)) {
+      try {
+        const storageData = JSON.parse(fs.readFileSync(appStoragePath, 'utf8'));
+        const curBg = String(storageData.hubSurfaceBackgroundColor || '').toUpperCase();
+        if (curBg !== '#FAFAFA' && curBg !== '#FFFFFF') {
+          storageData.hubSurfaceBackgroundColor = '#111113';
+          fs.writeFileSync(appStoragePath, JSON.stringify(storageData, null, 2), 'utf8');
+          if (!silent) console.log('[AGY-DSH] Updated app_storage.json: hubSurfaceBackgroundColor = #111113');
+        }
+      } catch (e) {
+        if (!silent) console.warn('[AGY-DSH] Warning: Could not update app_storage.json:', e.message);
+      }
+    }
+
+    // 7. Pack into isolated staging directory, verify 100% file & unpacked integrity, then replace atomically
+    fs.mkdirSync(stagedDir, { recursive: true });
+    if (!silent) console.log(`[AGY-DSH] Repacking patched main process into staging archive...`);
+    await asarPackDir(tmpExtractDir, stagedArchive, { silent, unpackDir });
+
+    const integrity = verifyRepackedIntegrity(baselineAsar, stagedArchive, unpackedFiles);
+    if (!integrity.ok) {
+      throw new Error(
+        `Repack integrity gate failed! Missing stock files: ${integrity.missingFiles.length}, missing unpacked files: ${integrity.missingUnpacked.length}. Aborting swap to protect upstream Antigravity features.`
+      );
+    }
+
+    applyOutcome = tryApplyStagedAsar(asarPath, stagedArchive, stagedMetaPath);
+    if (applyOutcome.applied) {
+      if (fs.existsSync(stagedPath)) fs.rmSync(stagedPath, { force: true });
+      if (fs.existsSync(stagedMetaPath)) fs.rmSync(stagedMetaPath, { force: true });
+      appendHealLog(`install-native applied patched app.asar (v${sourceAppVersion || '?'}, integrity=100%).`);
+      if (!silent) {
+        console.log(`[AGY-DSH] Successfully repacked native Main Process loader into app.asar (v${sourceAppVersion || '?'}, 100% stock integrity verified).`);
+        console.log('Zero background process, zero daemons: theme, HUD, and CDP flag auto-load upon cold start.');
+      }
+    } else if (applyOutcome.staged) {
+      fs.copyFileSync(stagedArchive, stagedPath);
+      fs.writeFileSync(
+        stagedMetaPath,
+        JSON.stringify({
+          appVersion: sourceAppVersion,
+          sourceSha256,
+          sourceSize,
+          patchRevision: NATIVE_PATCH_REVISION,
+          createdAt: new Date().toISOString(),
+        }, null, 2),
+        'utf8'
+      );
+      const applyHelper = `@echo off\r\nsetlocal\r\nset "RES=${resDir}"\r\ntaskkill /F /IM Antigravity.exe >nul 2>&1\r\ntimeout /t 1 /nobreak >nul\r\ncopy /Y "%RES%\\app.asar.staged" "%RES%\\app.asar" >nul\r\nif %ERRORLEVEL% EQU 0 (\r\n  del /Q "%RES%\\app.asar.staged" >nul 2>&1\r\n  del /Q "%RES%\\app.asar.staged.meta.json" >nul 2>&1\r\n  echo [AGY-DSH] Staged app.asar applied successfully.\r\n) else (\r\n  echo [AGY-DSH] Failed to copy staged app.asar. Close Antigravity and retry.\r\n  exit /b 1\r\n)\r\n`;
+      fs.writeFileSync(path.join(ROOT_DIR, 'scripts', 'apply-staged-asar.cmd'), applyHelper, 'utf8');
+      appendHealLog(`install-native staged app.asar.staged (v${sourceAppVersion || '?'}, ${applyOutcome.code || 'LOCKED'}): app.asar is in use by Antigravity.`);
+      if (!silent) {
+        console.warn(`[AGY-DSH] app.asar is locked by running Antigravity (${applyOutcome.code || 'EBUSY'}).`);
+        console.warn(`[AGY-DSH] Patched archive staged at: ${stagedPath}`);
+        console.warn(`[AGY-DSH] Close Antigravity and run scripts\\apply-staged-asar.cmd (or self-heal) to finalize.`);
+      }
+    }
+  } finally {
+    // 8. Always cleanup temporary extraction/staging directories and legacy unpacked app directory
+    for (const dir of [tmpExtractDir, stagedDir]) {
+      try {
+        if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
+      } catch {}
+    }
     try {
-      const storageData = JSON.parse(fs.readFileSync(appStoragePath, 'utf8'));
-      storageData.hubSurfaceBackgroundColor = '#111113';
-      fs.writeFileSync(appStoragePath, JSON.stringify(storageData, null, 2), 'utf8');
-      if (!silent) console.log('[AGY-DSH] Updated app_storage.json: hubSurfaceBackgroundColor = #111113');
-    } catch (e) {
-      if (!silent) console.warn('[AGY-DSH] Warning: Could not update app_storage.json:', e.message);
-    }
+      if (fs.existsSync(unpackedAppDir)) fs.rmSync(unpackedAppDir, { recursive: true, force: true });
+    } catch {}
   }
 
-  // 7. Repack into app.asar
-  if (!silent) console.log(`[AGY-DSH] Repacking patched main process directly into ${asarPath}...`);
-  execSync(`npx -y @electron/asar pack "${tmpExtractDir}" "${asarPath}" --unpack-dir "node_modules/chrome-devtools-mcp"`, { stdio: silent ? 'pipe' : 'inherit' });
+  return applyOutcome;
+}
 
-  // 8. Cleanup temporary extraction directory and legacy unpacked app directory
-  fs.rmSync(tmpExtractDir, { recursive: true, force: true });
-  if (fs.existsSync(unpackedAppDir)) {
-    fs.rmSync(unpackedAppDir, { recursive: true, force: true });
+function isStagedArchiveValidForCurrentAsar(asarPath, stagedPath, stagedMetaPath) {
+  if (!fs.existsSync(stagedPath) || !fs.existsSync(stagedMetaPath) || !fs.existsSync(asarPath)) {
+    return false;
   }
-
-  if (!silent) {
-    console.log(`[AGY-DSH] Successfully repacked native Main Process loader into app.asar.`);
-    console.log('Zero background process, zero daemons: theme and HUD auto-load instantly upon cold start.');
+  try {
+    const meta = JSON.parse(fs.readFileSync(stagedMetaPath, 'utf8'));
+    if (meta.patchRevision !== NATIVE_PATCH_REVISION) return false;
+    const curVer = readAsarAppVersion(asarPath);
+    if (meta.appVersion && curVer && meta.appVersion !== curVer) return false;
+    const curStat = fs.statSync(asarPath);
+    if (meta.sourceSize && curStat.size !== meta.sourceSize) return false;
+    if (meta.sourceSha256 && sha256File(asarPath) !== meta.sourceSha256) return false;
+    return true;
+  } catch {
+    return false;
   }
 }
 
 async function cmdSelfHeal({ silent = false } = {}) {
+  appendHealLog(`self-heal invoked (silent=${silent})`);
   if (!silent) {
     console.log('\n=== [AGY-DSH] Initiating Single-Door Self-Healing Sequence ===');
   }
@@ -719,48 +1064,102 @@ async function cmdSelfHeal({ silent = false } = {}) {
       await cmdApply({ silent });
       const statusResults = await cmdStatus();
       liveResult = statusResults[0]?.value;
+      appendHealLog(`Step 1/3: Live CDP apply completed on port ${portInfo.port}.`);
     } else {
-      if (!silent) console.log('[AGY-DSH] Step 1/3: No active DevToolsActivePort found (Antigravity may be closed or cold).');
+      if (!silent) console.log('[AGY-DSH] Step 1/3: No active DevToolsActivePort found (Antigravity may be closed or in stock pre-CDP state).');
+      appendHealLog('Step 1/3: DevToolsActivePort not found (skipped live CDP apply).');
     }
   } catch (err) {
+    appendHealLog(`Step 1/3 warning: ${err.message}`);
     if (!silent) console.warn(`[AGY-DSH] Step 1/3 Warning: Live injection skipped or partial: ${err.message}`);
   }
 
-  // 2. Check native Main Process patch in app.asar
+  // 2. Check native Main Process patch in app.asar (with version-locked staged guard)
   if (!silent) console.log('[AGY-DSH] Step 2/3: Verifying native Main Process persistence in app.asar...');
-  const patched = isAsarPatched();
+  const resDir = appResourcesDir();
+  const asarPath = path.join(resDir, 'app.asar');
+  const backupPath = path.join(resDir, 'app.asar.backup');
+  const stagedPath = path.join(resDir, 'app.asar.staged');
+  const stagedMetaPath = `${stagedPath}.meta.json`;
+
+  let patched = isAsarPatched();
+  let nativeOutcome = { applied: patched, staged: false };
   if (!patched) {
-    if (!silent) {
-      console.log('[AGY-DSH] Native patch missing or overwritten by official Antigravity update.');
-      console.log('[AGY-DSH] Running hardened cmdInstallNative() with automatic backup synchronization...');
+    if (fs.existsSync(stagedPath)) {
+      if (isStagedArchiveValidForCurrentAsar(asarPath, stagedPath, stagedMetaPath)) {
+        const currentBuf = fs.existsSync(asarPath) ? fs.readFileSync(asarPath) : null;
+        if (!hasAnyDshPatch(currentBuf) && fs.existsSync(asarPath)) {
+          fs.copyFileSync(asarPath, backupPath);
+        }
+        nativeOutcome = tryApplyStagedAsar(asarPath, stagedPath, stagedMetaPath);
+        patched = isAsarPatched();
+        if (nativeOutcome.applied && !silent) {
+          console.log('[AGY-DSH] Applied verified version-matched app.asar.staged cleanly.');
+        }
+      } else {
+        // Stale staged archive from an older Antigravity version — discard to NEVER downgrade!
+        try { fs.rmSync(stagedPath, { force: true }); } catch {}
+        try { fs.rmSync(stagedMetaPath, { force: true }); } catch {}
+        appendHealLog('Discarded stale app.asar.staged (version/hash mismatch with installed Antigravity).');
+        if (!silent) {
+          console.log('[AGY-DSH] Discarded stale app.asar.staged from previous Antigravity version to protect upstream update.');
+        }
+      }
     }
-    await cmdInstallNative({ silent });
-    if (!silent) console.log('[AGY-DSH] Native patch successfully repaired. Cold-start persistence secured.');
+    if (!patched && !nativeOutcome.staged) {
+      if (!silent) {
+        console.log('[AGY-DSH] Native patch missing, outdated, or overwritten by official Antigravity update.');
+        console.log('[AGY-DSH] Running hardened cmdInstallNative() with integrity verification...');
+      }
+      nativeOutcome = await cmdInstallNative({ silent });
+      patched = isAsarPatched();
+      if (patched && !silent) {
+        console.log('[AGY-DSH] Native patch successfully repaired. Cold-start persistence secured.');
+      }
+    }
   } else {
+    for (const p of [stagedPath, stagedMetaPath]) {
+      if (fs.existsSync(p)) {
+        try { fs.rmSync(p, { force: true }); } catch {}
+      }
+    }
     if (!silent) console.log('[AGY-DSH] Native patch is active and healthy in app.asar.');
   }
+
+  appendHealLog(`Step 2/3: native=${patched ? 'VERIFIED' : (nativeOutcome.staged ? 'STAGED_LOCKED' : 'FAILED')}`);
 
   // 3. Final summary
   if (!silent) {
     console.log('[AGY-DSH] Step 3/3: Self-healing integrity verification:');
-    console.log(`  - Native app.asar Patch:   ${isAsarPatched() ? 'VERIFIED' : 'FAILED'}`);
+    console.log(`  - Native app.asar Patch:   ${patched ? 'VERIFIED' : (nativeOutcome.staged ? 'STAGED (restart/close Antigravity & run apply-staged-asar.cmd)' : 'FAILED')}`);
     if (liveResult) {
       console.log(`  - Live Theme Applied:      ${liveResult.themeApplied ? 'YES' : 'NO'}`);
       console.log(`  - Mini Context Pill:       ${liveResult.miniPillActive ? 'ACTIVE' : 'NOT FOUND'}`);
       console.log(`  - Seal Pill:               ${liveResult.sealPillActive ? 'ACTIVE' : 'NOT FOUND'}`);
     }
-    console.log('=== [AGY-DSH] Self-Healing Complete: All Systems Operational ===\n');
+    console.log('=== [AGY-DSH] Self-Healing Complete ===\n');
   }
 }
 
 async function cmdUninstallNative() {
   const resDir = appResourcesDir();
   const asarPath = path.join(resDir, 'app.asar');
+  const stagedPath = path.join(resDir, 'app.asar.staged');
+  const stagedMetaPath = `${stagedPath}.meta.json`;
+  const stagedDir = path.join(resDir, '.dsh-stage');
   const backupPath = path.join(resDir, 'app.asar.backup');
   const appDir = path.join(resDir, 'app');
+  const applyCmdPath = path.join(ROOT_DIR, 'scripts', 'apply-staged-asar.cmd');
 
-  if (fs.existsSync(appDir)) {
-    fs.rmSync(appDir, { recursive: true, force: true });
+  for (const p of [appDir, stagedDir]) {
+    if (fs.existsSync(p)) {
+      fs.rmSync(p, { recursive: true, force: true });
+    }
+  }
+  for (const p of [stagedPath, stagedMetaPath, applyCmdPath]) {
+    if (fs.existsSync(p)) {
+      fs.rmSync(p, { force: true });
+    }
   }
 
   if (fs.existsSync(backupPath)) {
@@ -846,6 +1245,9 @@ async function main() {
       process.exit(1);
     }
   } catch (err) {
+    if (command === 'self-heal' || command === 'install-native') {
+      appendHealLog(`${command} failed: ${err?.message || err}`);
+    }
     if (!silent) {
       console.error(`[AGY-DSH ERROR] ${err.message}`);
     }
@@ -856,8 +1258,11 @@ async function main() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const isHeavy = process.argv.includes('install-native') || process.argv.includes('uninstall-native') || process.argv.includes('self-heal');
   const watchdog = setTimeout(() => {
+    if (isHeavy) {
+      appendHealLog(`Watchdog expired after 90000ms (${process.argv[2] || 'unknown'}).`);
+    }
     process.exit(0);
-  }, isHeavy ? 30000 : 4000);
+  }, isHeavy ? 90000 : 4000);
   watchdog.unref();
 
   main();

@@ -1,7 +1,7 @@
 # 01 - Architecture Specification & Compute Budget (Zero-Bloat)
 
 ## 1. Visi Proyek
-Membangun **AGY-DSH Harness (Phase 6.1 / v3.0.0)**, sebuah plugin kustom untuk Google Antigravity 2.0 yang menggabungkan fondasi *zero-flash native persistence* (`app.asar` + `SessionStart` self-healing), tema Matte Dark `#111113` dengan Operate UI minimalis, serta modul telemetri dan interaksi (*Circular Context Gauges*, tab *View Usage*, *Model Quota Pool*, *Unified Segmented Effort Control*, *Lexical Smooth Caret*, dan *Duo Cowork Pixel Mascots*) tanpa daemon latar dan tanpa membebani CPU/GPU saat idle.
+Membangun **AGY-DSH Harness (Phase 6.2 / v3.1.0)**, sebuah plugin *function-first* untuk Google Antigravity 2.0 yang menggabungkan fondasi *update-safe zero-flash native persistence* (`app.asar` dengan dynamic `unpackDir`, 100% post-pack integrity gate, dan `SessionStart` self-healing), tema Matte Dark `#111113` aman terhadap Light Mode, serta modul telemetri dan interaksi (*Circular Context Gauges*, *Enum-Mapped Per-Step Cost & Est. Runway*, tab *View Usage*, *Model Quota Pool*, *Unified Segmented Effort Control*, *Cached-Focus Lexical Smooth Caret*, dan *Articulated Duo Mascots: Nova Astro-Cat & Bit Mini-Bot*) tanpa daemon latar dan tanpa mengorbankan fitur bawaan Antigravity.
 
 ## 2. Alur Sistem End-to-End (Cold Boot, Live Runtime, & Self-Healing)
 
