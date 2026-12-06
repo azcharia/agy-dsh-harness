@@ -438,6 +438,16 @@ async function createCdpSession(wsUrl) {
   return { ws, call, close: () => ws.close() };
 }
 
+function isHubPageTarget(t) {
+  if (!t || (t.type !== 'page' && t.type !== 'app')) return false;
+  const u = String(t.url || '');
+  if (!u || u.startsWith('devtools://') || u.startsWith('data:') || u.startsWith('plugin://') || u.startsWith('about:') || u.startsWith('chrome://')) {
+    return false;
+  }
+  // Antigravity Hub always serves from local loopback (127.0.0.1); never target external websites or embedded webviews
+  return u.startsWith('https://127.0.0.1:') || u.startsWith('http://127.0.0.1:');
+}
+
 async function executeAcrossAntigravityPages(expression, persistOnReload = true) {
   const active = readDevToolsActivePort();
   if (!active) {
@@ -451,13 +461,7 @@ async function executeAcrossAntigravityPages(expression, persistOnReload = true)
   let targets = [];
   try {
     const list = await httpGetJson(`http://127.0.0.1:${port}/json/list`);
-    targets = list.filter(
-      (t) =>
-        (t.type === 'page' || t.type === 'app' || t.type === 'webview') &&
-        t.webSocketDebuggerUrl &&
-        !String(t.url || '').startsWith('devtools://') &&
-        !String(t.url || '').startsWith('data:')
-    );
+    targets = list.filter((t) => isHubPageTarget(t) && t.webSocketDebuggerUrl);
   } catch {
     // Fall back to strategy 2
   }
@@ -474,10 +478,12 @@ async function executeAcrossAntigravityPages(expression, persistOnReload = true)
           expression,
           returnByValue: true,
         });
+        const exc = evalRes?.exceptionDetails;
         results.push({
           title: target.title || 'Antigravity Window',
           url: target.url,
           value: evalRes?.result?.value,
+          exception: exc ? (exc.exception?.description || exc.text || 'Runtime.evaluate exception') : null,
         });
       } finally {
         session.close();
@@ -491,12 +497,7 @@ async function executeAcrossAntigravityPages(expression, persistOnReload = true)
   const browserSession = await createCdpSession(browserWsUrl);
   try {
     const { targetInfos = [] } = await browserSession.call('Target.getTargets');
-    const pageTargets = targetInfos.filter(
-      (t) =>
-        (t.type === 'page' || t.type === 'app' || t.type === 'webview') &&
-        !String(t.url || '').startsWith('devtools://') &&
-        !String(t.url || '').startsWith('data:')
-    );
+    const pageTargets = targetInfos.filter((t) => isHubPageTarget(t));
 
     for (const target of pageTargets) {
       const { sessionId } = await browserSession.call('Target.attachToTarget', {
@@ -512,10 +513,12 @@ async function executeAcrossAntigravityPages(expression, persistOnReload = true)
         { expression, returnByValue: true },
         sessionId
       );
+      const exc = evalRes?.exceptionDetails;
       results.push({
         title: target.title || 'Antigravity Window',
         url: target.url,
         value: evalRes?.result?.value,
+        exception: exc ? (exc.exception?.description || exc.text || 'Runtime.evaluate exception') : null,
       });
     }
   } finally {
@@ -529,9 +532,26 @@ async function executeAcrossAntigravityPages(expression, persistOnReload = true)
 function buildApplyExpression(cssText, hudJs) {
   return `(() => {
     try {
+      // Strict Antigravity Hub DOM Guard (never touch user web apps or embedded browser tabs)
+      const isAntigravityHub = Boolean(
+        document.getElementById('root') &&
+        (
+          document.body?.classList?.contains('theme-standalone') ||
+          document.querySelector('.agy-sheet, .agy-home, [data-testid="sidebar-content"], [data-testid="autoscroll-viewport"], .surface-composer-card')
+        )
+      );
+      if (!isAntigravityHub) {
+        return { status: 'skipped-non-hub', title: document.title };
+      }
+
       // 0. Titlebar Native Controls Sync
+      const isLightMode = Boolean(
+        document.body?.classList?.contains('theme-light') ||
+        document.documentElement?.classList?.contains('light-theme') ||
+        document.documentElement?.getAttribute('data-theme') === 'light'
+      );
       try {
-        if (window.electronNative && typeof window.electronNative.setTitleBarOverlay === 'function') {
+        if (!isLightMode && window.electronNative && typeof window.electronNative.setTitleBarOverlay === 'function') {
           window.electronNative.setTitleBarOverlay({ color: '#0e0e10', symbolColor: '#dcdcde' });
         }
       } catch (e) {}
@@ -540,11 +560,6 @@ function buildApplyExpression(cssText, hudJs) {
       ${hudJs}
 
       // 2. Theme CSS Injection (Single idempotent stylesheet; respects Light Mode)
-      const isLightMode = Boolean(
-        document.body?.classList?.contains('theme-light') ||
-        document.documentElement?.classList?.contains('light-theme') ||
-        document.documentElement?.getAttribute('data-theme') === 'light'
-      );
       const STYLE_ID = 'agy-dsh-theme-css';
       let styleEl = document.getElementById(STYLE_ID);
       if (!styleEl || !styleEl.isConnected) {
@@ -671,11 +686,20 @@ async function cmdApply({ silent = false } = {}) {
   const expr = buildApplyExpression(cssText, hudJs);
 
   const results = await executeAcrossAntigravityPages(expr, true);
+  const errors = [];
+  for (const r of results) {
+    if (r.exception) errors.push(`${r.title}: ${r.exception}`);
+    else if (r.value?.status === 'error') errors.push(`${r.title}: ${r.value.message || 'apply error'}`);
+  }
   if (!silent) {
     console.log(`[AGY-DSH] Applied DSH Matte Theme and HUD to ${results.length} window(s):`);
     for (const r of results) {
-      console.log(`  * ${r.title}: ${r.value?.status || 'ok'}`);
+      const detail = r.exception ? `EXCEPTION: ${r.exception}` : (r.value?.status === 'error' ? `ERROR: ${r.value.message}` : (r.value?.status || 'ok'));
+      console.log(`  * ${r.title}: ${detail}`);
     }
+  }
+  if (errors.length > 0) {
+    throw new Error(`Live apply reported error(s): ${errors.join('; ')}`);
   }
   return results;
 }
@@ -723,7 +747,7 @@ async function cmdPanicRemove() {
 
 // Native Main Process Installation (Zero Background Process Mode via ASAR Repacking)
 const NATIVE_PATCH_MARKER = '// AGY-DSH Native Main Process Loader (Zero Background Process)';
-const NATIVE_PATCH_REVISION = '// AGY-DSH Patch Revision: v3.1.0-function-first';
+const NATIVE_PATCH_REVISION = '// AGY-DSH Patch Revision: v3.1.1-browser-safe';
 const CDP_SWITCH_MARKER_START = '// AGY-DSH Early CDP Port Switch (start)';
 const CDP_SWITCH_MARKER_END = '// AGY-DSH Early CDP Port Switch (end)';
 
@@ -879,6 +903,14 @@ async function cmdInstallNative({ silent = false } = {}) {
     const bundleContent = `(() => {
       try {
         const inject = () => {
+          const isHub = Boolean(
+            document.getElementById('root') &&
+            (
+              document.body?.classList?.contains('theme-standalone') ||
+              document.querySelector('.agy-sheet, .agy-home, [data-testid="sidebar-content"], [data-testid="autoscroll-viewport"], .surface-composer-card')
+            )
+          );
+          if (!isHub) return;
           const isLight = Boolean(
             document.body?.classList?.contains('theme-light') ||
             document.documentElement?.classList?.contains('light-theme') ||
@@ -937,7 +969,7 @@ async function cmdInstallNative({ silent = false } = {}) {
     }
     mainContent = injectEarlyCdpSwitch(mainContent);
 
-    const patchSnippet = `\n\n${NATIVE_PATCH_MARKER}\n${NATIVE_PATCH_REVISION}\n(function() {\n  try {\n    const electron = require('electron');\n    const fs = require('fs');\n    const path = require('path');\n    const liveCss = ${JSON.stringify(DIST_CSS)};\n    const liveHud = ${JSON.stringify(DIST_HUD)};\n    const fallbackBundle = path.join(__dirname, 'agy-dsh-bundle.js');\n\n    let cachedCssText = '';\n    let cachedHudText = '';\n    try {\n      if (fs.existsSync(liveCss) && fs.existsSync(liveHud)) {\n        cachedCssText = fs.readFileSync(liveCss, 'utf8');\n        cachedHudText = fs.readFileSync(liveHud, 'utf8');\n      } else if (fs.existsSync(fallbackBundle)) {\n        cachedHudText = fs.readFileSync(fallbackBundle, 'utf8');\n      }\n    } catch (e) {}\n\n    // Matte dark boot surface (respects Light Mode via nativeTheme)\n    electron.app.on('browser-window-created', function(_event, win) {\n      try {\n        if (!electron.nativeTheme || electron.nativeTheme.shouldUseDarkColors) {\n          win.setBackgroundColor('#111113');\n        }\n      } catch (e) {}\n    });\n\n    // Inject single idempotent <style id="agy-dsh-theme-css"> + HUD on local Hub windows only\n    electron.app.on('web-contents-created', function(_event, contents) {\n      contents.on('dom-ready', function() {\n        try {\n          const url = contents.getURL() || '';\n          if (!(url.startsWith('http://127.0.0.1') || url.startsWith('https://127.0.0.1') || url.startsWith('file://'))) {\n            return;\n          }\n          let css = cachedCssText;\n          let hud = cachedHudText;\n          try {\n            if (fs.existsSync(liveCss) && fs.existsSync(liveHud)) {\n              css = fs.readFileSync(liveCss, 'utf8');\n              hud = fs.readFileSync(liveHud, 'utf8');\n            }\n          } catch (e) {}\n\n          if (css) {\n            const cssInjector = "(function(){try{const isLight=Boolean(document.body?.classList?.contains('theme-light')||document.documentElement?.classList?.contains('light-theme')||document.documentElement?.getAttribute('data-theme')==='light');if(isLight)return;const id='agy-dsh-theme-css';let s=document.getElementById(id);if(!s||!s.isConnected){if(s)s.remove();s=document.createElement('style');s.id=id;s.setAttribute('data-dsh-injected','true');(document.head||document.documentElement).appendChild(s);}s.textContent=" + JSON.stringify(css) + ";document.documentElement?.setAttribute('data-agy-theme','dsh-matte');document.body?.setAttribute('data-agy-theme','dsh-matte');}catch(e){}})();";\n            contents.executeJavaScript(cssInjector).catch(function() {});\n          }\n          if (hud) {\n            contents.executeJavaScript(hud).catch(function() {});\n          }\n        } catch (e) {}\n      });\n    });\n  } catch (e) {}\n})();\n`;
+    const patchSnippet = `\n\n${NATIVE_PATCH_MARKER}\n${NATIVE_PATCH_REVISION}\n(function() {\n  try {\n    const electron = require('electron');\n    const fs = require('fs');\n    const path = require('path');\n    const liveCss = ${JSON.stringify(DIST_CSS)};\n    const liveHud = ${JSON.stringify(DIST_HUD)};\n    const fallbackBundle = path.join(__dirname, 'agy-dsh-bundle.js');\n\n    let cachedCssText = '';\n    let cachedHudText = '';\n    try {\n      if (fs.existsSync(liveCss) && fs.existsSync(liveHud)) {\n        cachedCssText = fs.readFileSync(liveCss, 'utf8');\n        cachedHudText = fs.readFileSync(liveHud, 'utf8');\n      } else if (fs.existsSync(fallbackBundle)) {\n        cachedHudText = fs.readFileSync(fallbackBundle, 'utf8');\n      }\n    } catch (e) {}\n\n    // Matte dark boot surface (respects Light Mode & skips webview popup windows)\n    electron.app.on('browser-window-created', function(_event, win) {\n      try {\n        if (win && win.__isWebviewPopupWindow) return;\n        if (!electron.nativeTheme || electron.nativeTheme.shouldUseDarkColors) {\n          win.setBackgroundColor('#111113');\n        }\n      } catch (e) {}\n    });\n\n    // Inject single idempotent <style id="agy-dsh-theme-css"> + HUD strictly on Antigravity Hub pages\n    // Never injects into embedded browser webviews, WCV guest tabs, or user localhost dev servers.\n    electron.app.on('web-contents-created', function(_event, contents) {\n      const injectIfHub = function() {\n        try {\n          if (typeof contents.getType === 'function' && contents.getType() === 'webview') return;\n          const url = contents.getURL() || '';\n          if (!(url.startsWith('https://127.0.0.1:') || url.startsWith('http://127.0.0.1:'))) {\n            return;\n          }\n          let css = cachedCssText;\n          let hud = cachedHudText;\n          try {\n            if (fs.existsSync(liveCss) && fs.existsSync(liveHud)) {\n              css = fs.readFileSync(liveCss, 'utf8');\n              hud = fs.readFileSync(liveHud, 'utf8');\n            }\n          } catch (e) {}\n\n          if (css) {\n            const cssInjector = "(function(){try{const isHub=Boolean(document.getElementById('root')&&(document.body?.classList?.contains('theme-standalone')||document.querySelector('.agy-sheet,.agy-home,[data-testid=\"sidebar-content\"],[data-testid=\"autoscroll-viewport\"]')));if(!isHub)return;const isLight=Boolean(document.body?.classList?.contains('theme-light')||document.documentElement?.classList?.contains('light-theme')||document.documentElement?.getAttribute('data-theme')==='light');if(isLight)return;const id='agy-dsh-theme-css';let s=document.getElementById(id);if(!s||!s.isConnected){if(s)s.remove();s=document.createElement('style');s.id=id;s.setAttribute('data-dsh-injected','true');(document.head||document.documentElement).appendChild(s);}s.textContent=" + JSON.stringify(css) + ";document.documentElement?.setAttribute('data-agy-theme','dsh-matte');document.body?.setAttribute('data-agy-theme','dsh-matte');}catch(e){}})();";\n            contents.executeJavaScript(cssInjector).catch(function() {});\n          }\n          if (hud) {\n            contents.executeJavaScript(hud).catch(function() {});\n          }\n        } catch (e) {}\n      };\n      contents.on('dom-ready', injectIfHub);\n      contents.on('did-finish-load', function() {\n        try {\n          if (typeof contents.getType === 'function' && contents.getType() === 'webview') return;\n          const url = contents.getURL() || '';\n          if (!(url.startsWith('https://127.0.0.1:') || url.startsWith('http://127.0.0.1:'))) return;\n          contents.executeJavaScript("Boolean(window.__AGY_DSH_HARNESS__ && document.getElementById('agy-dsh-theme-css'))").then(function(ok) {\n            if (!ok) injectIfHub();\n          }).catch(function() {});\n        } catch (e) {}\n      });\n    });\n  } catch (e) {}\n})();\n`;
 
     fs.writeFileSync(mainPath, mainContent + patchSnippet, 'utf8');
 
@@ -1175,13 +1207,7 @@ async function cmdBenchmark() {
   const active = readDevToolsActivePort();
   if (!active) throw new Error('DevToolsActivePort not found.');
   const list = await httpGetJson(`http://127.0.0.1:${active.port}/json/list`);
-  const targets = list.filter(
-    (t) =>
-      (t.type === 'page' || t.type === 'app' || t.type === 'webview') &&
-      t.webSocketDebuggerUrl &&
-      !String(t.url || '').startsWith('devtools://') &&
-      !String(t.url || '').startsWith('data:')
-  );
+  const targets = list.filter((t) => isHubPageTarget(t) && t.webSocketDebuggerUrl);
   const cssBytes = fs.existsSync(DIST_CSS) ? fs.statSync(DIST_CSS).size : 0;
   const hudBytes = fs.existsSync(DIST_HUD) ? fs.statSync(DIST_HUD).size : 0;
   console.log(`\n=== AGY-DSH Real-Time Device Compute Benchmark ===`);

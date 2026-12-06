@@ -1,40 +1,36 @@
 # Session State & Plan
-- **Session ID:** 20261206_103247
-- **Last Updated:** 2026-12-06T10:32:47Z
-- **Active Task:** Phase 6.2 End-to-End Audit, Function-First Patch Hardening, Exact Per-Step Pricing & Articulated Nova/Bit Mascots (v3.1.0)
+- **Session ID:** 20261206_152544
+- **Last Updated:** 2026-12-06T15:25:44Z
+- **Active Task:** Phase 6.2 Hotfix: TDZ-Safe Cold-Boot Teardown, WCV Three-Layer Browser-Hole Preservation & Hub-Only Isolation (v3.1.1)
 - **Status:** MILESTONE_COMPLETE
-- **Last Synced Marks:** ADR-026, FAIL-012
-- **Base Commit:** 77a69b0 (main)
+- **Last Synced Marks:** ADR-027, FAIL-013
+- **Base Commit:** 1a71408 (main)
 
 ## High-Level Goal
-Deliver a function-first, update-safe AGY-DSH Harness (`v3.1.0`) for Google Antigravity 2.0 that never breaks or downgrades upstream native features on app updates, runs with sub-millisecond idle ticks and zero background daemons, provides 100% auditable enum-mapped per-step API-equiv cost & session runway math, and features unmistakably clear, fluid Articulated Duo Mascots (Nova Astro-Cat & Bit Mini-Bot).
+Deliver a function-first, update-safe, WCV-browser-safe AGY-DSH Harness (`v3.1.1`) for Google Antigravity 2.0 that never breaks or downgrades upstream native features or occludes the embedded browser pane, survives loopback port changes with zero TDZ crashes, runs with `~1 ms` idle ticks, provides auditable per-step API-equiv cost & session runway math, and features Articulated Duo Mascots (Nova Astro-Cat & Bit Mini-Bot).
 
 ## Execution Plan & Progress
 - [x] Phase 1-4: Core Matte Theme, Native ASAR Persistence, Zero-Idle & 1-Click Seal (100% PASS - Ref: [ADR-001]..[ADR-020])
 - [x] Phase 5: Hybrid Integration, Audit Fixes, Real-Time Benchmark & Repo Sync (100% PASS - Ref: [ADR-021], [FAIL-010])
 - [x] Phase 6.0-6.1: Minimalist Redesign, Real Window Basis, Lexical Caret, Natural Mascots & Self-Heal Hardening (100% PASS - Ref: [ADR-022]..[ADR-025], [FAIL-011])
-- [x] Phase 6.2: 100% End-to-End Audit & v3.1.0 Upgrade (100% PASS - Ref: [ADR-026], [FAIL-012])
-  - [x] Task 6.2.1: Harden `cdp-injector.mjs` (dynamic `unpackDir`, 100% integrity gate, version/SHA-256 `app.asar.staged.meta.json`, zero Menu/Zoom hijack, single `#agy-dsh-theme-css`, Light-Mode safe)
-  - [x] Task 6.2.2: Fix live model enum mapping (`u.model -> clientModelConfigs`), separate `Gemini 4 Neon/Carbon/Hydrogen` & `Claude 5.5`, per-step multi-model cost with `>200k` tiering, `Pricing Basis` & `Est. Runway`
-  - [x] Task 6.2.3: Optimize performance (remove `body *`, scope CSS chrome/prose, `150ms`-debounced `rootObs`, Cached-Focus Smooth Caret `0` RAFs outside composer, `2000ms`-debounced `localStorage` write)
-  - [x] Task 6.2.4: Redesign Duo Mascots into persistent single-DOM Articulated Vector Rigs (Nova Astro-Cat `52px` & Bit Mini-Bot `34px`, zero `innerHTML` swaps, fluid CSS posture & expression transitions)
-  - [x] Task 6.2.5: Refresh 1:1 live `docs/assets/02..05.png`, remove stale root snapshots (`main.js`, `preload.js`, `utils.js`), sync docs/skills/rules, repack `app.asar`, seal `.handoff` & push to GitHub
+- [x] Phase 6.2: 100% End-to-End Audit, Function-First Patching, Per-Step Pricing & Articulated Nova/Bit Mascots (100% PASS - Ref: [ADR-026], [FAIL-012])
+- [x] Phase 6.2 Hotfix (v3.1.1): Fix Fresh-Port Cookie Migration TDZ Crash, WCV Browser-Hole Blank-Black Occlusion & Strict Hub-Only Isolation (100% PASS - Ref: [ADR-027], [FAIL-013])
 
 ## Working Context
-Phase 6.2 (`v3.1.0`) is verified live on Antigravity `v2.36.0` (`resources/app.asar` repacked with `v3.1.0-function-first`, 100% stock file & unpacked parity verified). Steady-state tick is `0.8 ms`, all 20 live models (`Gemini 4 Neon/Carbon/Hydrogen`, `Orchestrator`, `Claude 5.5`) resolve accurately with per-step `>200k` tiering and `Est. Runway`, and Nova (Astro-Cat) + Bit (Mini-Bot) render crisply with fluid single-DOM transitions.
+Phase 6.2 Hotfix (`v3.1.1`) resolved two production failures discovered after Antigravity restarted on a fresh loopback port (`30354`): (1) `totalsList` TDZ crash on cookie migration + poisoned `window.__AGY_DSH_HARNESS__.disconnectAll()` fixed via hoisted state refs & fault-tolerant teardown; (2) solid-black embedded browser pane fixed by preserving `transparent !important` for Antigravity's 3-layer WCV `data-has-browser-hole="true"` / `.agy-sheet[data-sheet-inset]` and isolating CDP/main.js strictly to Antigravity Hub pages (never `webview` or user localhost apps). `resources/app.asar` (`v2.36.0`) repacked & verified.
 
 ## Verification Target
 - **Active Target (Run on Resume):** `node scripts/cdp-injector.mjs self-heal && node scripts/cdp-injector.mjs status`
 - **Full Regression Suite (Run on Milestone Complete):** `node --check scripts/cdp-injector.mjs && node --check scripts/session-start-hook.mjs && node --check dist/hud-overlay.js && node --check mcp/dsh-core-server.mjs && node --check tools/system-health.mjs && node scripts/cdp-injector.mjs self-heal && node scripts/cdp-injector.mjs benchmark`
-- **Last Verification Result:** PASS (`node --check` 5/5 files, CSS brace parity 288/288, live CDP `v3.1.0` applied, `app.asar` v2.36.0 repacked with 100% stock integrity, `lastTickDurationMs: 0.8 ms`, live screenshots `docs/assets/02..05.png` verified)
+- **Last Verification Result:** PASS (`node --check` 5/5, CSS brace parity 290/290, WCV browser-hole test `holePass: true` & `mattePass: true`, fresh-origin cookie-migration apply `status: 'applied', exc: null`, `app.asar` v2.36.0 repacked with `v3.1.1-browser-safe` & 100% stock integrity, `lastTickDurationMs: 1 ms`)
 
 ## Narrative & Domain Anchors
 - **Narrative Thread / Last Paragraph:** N/A (Coding Phase)
 - **Data & Citation Anchors:** `docs/assets/02-chat-hud-dock.png`, `docs/assets/03-context-popover-breakdown.png`, `docs/assets/04-view-usage-analytics.png`, `docs/assets/05-effort-and-duo-mascots.png`
-- **Already Covered (Do Not Repeat):** Phase 1.0 to 6.1 baseline, `ADR-001`..`ADR-025`, `FAIL-001`..`FAIL-011`.
+- **Already Covered (Do Not Repeat):** Phase 1.0 to 6.2 baseline, `ADR-001`..`ADR-026`, `FAIL-001`..`FAIL-012`.
 
 ## Blockers & Critical Unknowns
 None.
 
 ## Immediate Next Action
-All Phase 6.2 (`v3.1.0`) end-to-end audit fixes, live CDP verification, native `app.asar` repack, refreshed 1:1 screenshots, handoff seal, and GitHub sync are complete.
+All Phase 6.2 Hotfix (`v3.1.1`) fixes, WCV browser-hole & fresh-origin regression tests, native `app.asar` repack, `.handoff` seal, and GitHub push are complete.

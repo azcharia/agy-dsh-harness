@@ -5,18 +5,18 @@ description: Diagnose, restore, and verify AGY-DSH Harness (Function-First Matte
 
 # AGY-DSH Self-Healing Protocol
 
-This skill provides an automated, multi-tier diagnostic and self-healing procedure for **AGY-DSH Harness (Phase 6.2 / v3.1.0)** in Google Antigravity 2.0.
+This skill provides an automated, multi-tier diagnostic and self-healing procedure for **AGY-DSH Harness (Phase 6.2 / v3.1.1)** in Google Antigravity 2.0.
 
 Use this skill whenever:
 1. Google Antigravity completes an official application update and reverts to stock styling (`#001B4C` / `#131313`) or exhibits a cold-boot flash.
 2. Any HUD component fails to mount or animate properly: `#agy-dsh-pill-bar`, `#agy-mini-context-pill`, `#agy-seal-pill`, `#agy-ctx-popover`, `#agy-effort-popover`, `.agy-smooth-caret`, or Articulated Duo Mascots (`#agy-mascot-duo`: `52px` Nova Astro-Cat `#agy-astro-cat` + `34px` Bit Mini-Bot `#agy-cowork-buddy`, `.mascot-stage-fx`).
-3. Live DOM behavior drifts after an Antigravity UI/Lexical/Protobuf schema update (e.g., inaccurate Smooth Caret offsets, new model enum IDs, stuck mascot states, or missing `View Usage` model data).
+3. Live DOM behavior drifts after an Antigravity UI/Lexical/Protobuf schema update (e.g., inaccurate Smooth Caret offsets, new model enum IDs, embedded WCV browser-hole occlusion, stuck mascot states, or missing `View Usage` model data).
 
 ---
 
-## Automated End-to-End Lifecycle Self-Healing (Function-First)
+## Automated End-to-End Lifecycle Self-Healing (Function-First & Browser-Safe)
 
-1. **Cold Boot (Function-First Native Preservation):** Patched `resources/app.asar` (`dist/main.js` + `dist/utils.js` + `app_storage.json`) injects early `app.commandLine.appendSwitch('remote-debugging-port', '0')` before `removeStaleActivePortFile` (preserving `DevToolsActivePort` in Antigravity `v2.36.0+`), sets `#111113` background only when not in Light Mode, and loads a single idempotent `<style id="agy-dsh-theme-css">` + `dist/hud-overlay.js` on `dom-ready`. It **never** hijacks native Application Menu items or Antigravity's built-in Zoom persistence (`storageManager`).
+1. **Cold Boot (Function-First & WCV Browser-Safe):** Patched `resources/app.asar` (`dist/main.js` + `dist/utils.js` + `app_storage.json`) injects early `app.commandLine.appendSwitch('remote-debugging-port', '0')` before `removeStaleActivePortFile` (preserving `DevToolsActivePort` in Antigravity `v2.36.0+`), sets `#111113` background only when not in Light Mode and not a webview popup, and loads a single idempotent `<style id="agy-dsh-theme-css">` + `dist/hud-overlay.js` **strictly on Antigravity Hub pages** (never on embedded browser `webview` targets or user `127.0.0.1` dev servers). CSS explicitly preserves `background-color: transparent !important` on `html`/`body`/`.agy-sheet[data-sheet-inset]` when `body[data-has-browser-hole="true"]` is active so Antigravity's 3-layer WCV Browser pane is never occluded. It **never** hijacks native Application Menu items or Antigravity's built-in Zoom persistence (`storageManager`).
 2. **Update-Safe Dynamic Unpacking & Integrity Gate:** `cmdInstallNative()` dynamically reads `asar.getRawHeader(sourceAsar)` to preserve **every** upstream unpacked directory/native addon, verifies 100% stock file & unpacked parity before swapping `app.asar`, and tags any `EBUSY`-staged archive with `app.asar.staged.meta.json` (version + SHA-256) so `self-heal` discards stale staged files and **never** downgrades an updated Antigravity binary.
 3. **Post-Update Hook:** When an official Antigravity update overwrites `app.asar`, `hooks.json` executes `scripts/session-start-hook.mjs` on `SessionStart`, spawning `node scripts/cdp-injector.mjs self-heal --silent` in the background (detached, unreferenced, `2500ms` hook watchdog, `90s` heavy CLI watchdog) and appending diagnostics to `logs/self-heal.log`. Because `SessionStart` runs on conversation turns rather than app startup, run manual `self-heal` if no new conversation started right after an update.
 

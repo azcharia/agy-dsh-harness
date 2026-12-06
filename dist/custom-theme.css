@@ -110,11 +110,31 @@ body.theme-dark[data-agy-theme="dsh-matte"][data-newux-theme="onyx"] {
   --vscode-list-inactiveSelectionBackground: rgba(255, 255, 255, 0.045) !important;
 }
 
-/* 2. Direct Component Surface Overrides (Scoped to Dark Matte, Function-First) */
-html[data-agy-theme="dsh-matte"],
-body[data-agy-theme="dsh-matte"] {
+/* 2. Direct Component Surface Overrides (Scoped to Dark Matte, WCV Browser-Hole Safe) */
+html[data-agy-theme="dsh-matte"]:not(:has(body[data-has-browser-hole="true"])):not(:has(body[data-has-drawer-browser-hole="true"])),
+body[data-agy-theme="dsh-matte"]:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]) {
   background-color: #111113 !important;
   color: #dcdcde !important;
+}
+
+/* 2.0 Antigravity WCV Three-Layer Browser Hole Preservation (NEVER occlude embedded browser pane!) */
+html[data-agy-theme="dsh-matte"]:has(body[data-has-browser-hole="true"]),
+html[data-agy-theme="dsh-matte"]:has(body[data-has-drawer-browser-hole="true"]),
+body[data-agy-theme="dsh-matte"][data-has-browser-hole="true"],
+body[data-agy-theme="dsh-matte"][data-has-drawer-browser-hole="true"] {
+  --body-background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  color: #dcdcde !important;
+}
+
+body[data-agy-theme="dsh-matte"] .agy-sheet[data-sheet-inset],
+body[data-agy-theme="dsh-matte"] .browser-hole-ancestor[data-has-browser-hole="true"],
+body[data-agy-theme="dsh-matte"][data-has-browser-hole="true"] [data-has-browser-hole="true"],
+body[data-agy-theme="dsh-matte"][data-has-browser-hole="true"] [data-pane-id][data-has-browser-hole="true"],
+body[data-agy-theme="dsh-matte"][data-has-browser-hole="true"] [data-browser-hole="true"] {
+  background-color: transparent !important;
+  background-image: none !important;
 }
 
 /* 2.1 Sidebar & Sash (Scoped to App Chrome, never clobbers embedded content) */
@@ -188,7 +208,7 @@ webview[style*="opacity: 0.005"] {
 /* 2.6 Home Screen Seamless Surface, Glow Kill & Multi-Color Pastel Cosmic Doodle */
 body[data-agy-home-glow] .agy-sheet:has(.agy-home),
 .agy-sheet:has(.agy-home),
-.agy-sheet {
+.agy-sheet:not([data-sheet-inset]):not([data-has-browser-hole="true"]):not(.browser-hole-ancestor) {
   background-image: none !important;
   background-color: #111113 !important;
   border: none !important;

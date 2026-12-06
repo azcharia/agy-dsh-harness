@@ -1,20 +1,46 @@
 /**
- * AGY-DSH Harness HUD Overlay (v3.1.0 - Phase 6.2 Audited & Fluid Articulated Duo)
+ * AGY-DSH Harness HUD Overlay (v3.1.1 - Phase 6.2 Hotfix: TDZ-Safe Boot & Browser-Hole Isolation)
  * Real Per-Model Window Basis, Exact Enum-Mapped Per-Step Pricing, In-Composer View Usage,
  * Unified Segmented Effort Control, Cached-Focus Lexical Smooth Caret & Articulated Duo Mascots (Nova & Bit)
  * Strict Zero-Idle Compute, Function-First Native Preservation & Clean Circuit Breaker Teardown
  */
 
 (() => {
+  // 0. Strict Antigravity Hub DOM Guard (never run inside user web apps or embedded browser tabs)
+  const isAntigravityHub = Boolean(
+    document.getElementById('root') &&
+    (
+      document.body?.classList?.contains('theme-standalone') ||
+      document.querySelector('.agy-sheet, .agy-home, [data-testid="sidebar-content"], [data-testid="autoscroll-viewport"], .surface-composer-card')
+    )
+  );
+  if (!isAntigravityHub) return;
+
   // ─────────────────────────────────────────────────────────────────────────────
-  // 1. Global Namespace & Emergency Circuit Breaker
+  // 1. Global Namespace & Emergency Circuit Breaker (Fault-Tolerant Teardown)
   // ─────────────────────────────────────────────────────────────────────────────
   if (window.__AGY_DSH_HARNESS__ && typeof window.__AGY_DSH_HARNESS__.disconnectAll === 'function') {
-    window.__AGY_DSH_HARNESS__.disconnectAll();
+    try {
+      window.__AGY_DSH_HARNESS__.disconnectAll();
+    } catch {
+      try { delete window.__AGY_DSH_HARNESS__; } catch {}
+    }
   }
 
+  // Hoist mutable state references safely before harness methods to prevent any TDZ ReferenceError
+  let composerResizeObserver = null;
+  let observedComposerTarget = null;
+  let popoverHideTimer = null;
+  let ctxPopoverEl = null;
+  let isPopoverOpen = false;
+  let isPopoverPinned = false;
+  let pillBarEl = null;
+  let miniPillEl = null;
+  let sealPillEl = null;
+  let totalsList = [];
+
   const harness = {
-    version: '3.1.0',
+    version: '3.1.1',
     observers: [],
     intervals: [],
     timeouts: [],
@@ -45,17 +71,26 @@
       if (typeof setCompactMode === 'function') setCompactMode(compact);
     },
     getDiagnostics() {
+      let catMode = null;
+      let duoActive = false;
+      let winSize = 1048576;
+      let modName = null;
+      let cacheSize = 0;
+      try { catMode = astroCatState.mode; } catch {}
+      try { duoActive = Boolean(astroCatState.el?.isConnected && document.getElementById('agy-cowork-buddy')); } catch {}
+      try { winSize = lastUsageState.windowSize; modName = lastUsageState.modelName; } catch {}
+      try { cacheSize = trajSummaryCache.size; } catch {}
       return {
         version: this.version,
         tickCount: this.tickCount,
         lastTickDurationMs: this.lastTickDurationMs,
-        astroCatState: astroCatState.mode,
-        mascotDuoActive: Boolean(astroCatState.el?.isConnected && document.getElementById('agy-cowork-buddy')),
-        effectiveLimit: lastUsageState.windowSize,
-        windowSize: lastUsageState.windowSize,
-        modelName: lastUsageState.modelName,
+        astroCatState: catMode,
+        mascotDuoActive: duoActive,
+        effectiveLimit: winSize,
+        windowSize: winSize,
+        modelName: modName,
         quotaLoaded: Boolean(this.cachedQuota),
-        trajCacheSize: trajSummaryCache.size,
+        trajCacheSize: cacheSize,
         observersCount: this.observers.length + (this.vpObserver ? 1 : 0) + (this.rootObserver ? 1 : 0),
       };
     },
@@ -586,7 +621,7 @@
     }
   }
 
-  let totalsList = readTotals();
+  totalsList = readTotals();
 
   function summarizeFullSteps(steps, traj = null, fallbackModel = '') {
     let input = 0;
@@ -932,17 +967,10 @@
   // ─────────────────────────────────────────────────────────────────────────────
   // 4. Minimalist Micro-Strip (#agy-dsh-pill-bar), Circular Gauges & Popover
   // ─────────────────────────────────────────────────────────────────────────────
-  let pillBarEl = null;
-  let miniPillEl = null;
-  let sealPillEl = null;
-  let ctxPopoverEl = null;
-  let composerResizeObserver = null;
-  let observedComposerTarget = null;
+  // (pillBarEl, miniPillEl, sealPillEl, ctxPopoverEl, composerResizeObserver, observedComposerTarget,
+  //  isPopoverOpen, isPopoverPinned, popoverHideTimer are hoisted at Section 1 for TDZ safety)
   let isCompactHUD = false;
-  let isPopoverOpen = false;
-  let isPopoverPinned = false;
   let activePopoverTab = 'session';
-  let popoverHideTimer = null;
 
   let lastUsageState = {
     hasData: false,
@@ -3337,5 +3365,5 @@
   const timer = setInterval(() => tick(false), 5000);
   harness.intervals.push(timer);
 
-  console.log('[AGY-DSH] HUD Overlay v3.1.0 initialized: Function-First, Exact Enum Pricing, Optimized Observers & Articulated Duo (Nova & Bit).');
+  console.log('[AGY-DSH] HUD Overlay v3.1.1 initialized: TDZ-Safe Boot, Browser-Hole Safe, Exact Enum Pricing & Articulated Duo (Nova & Bit).');
 })();
