@@ -1,8 +1,8 @@
 {
   "name": "agy-dsh-harness",
   "displayName": "AGY-DSH Harness",
-  "description": "Function-first Matte #111113 theme engine, exact enum-mapped per-step pricing & Est. Runway HUD, View Usage analytics, Unified Segmented Effort Control, Cached-Focus Lexical Smooth Caret, Articulated Duo Mascots (Nova Astro-Cat & Bit Mini-Bot, 30s sleep), and update-safe native ASAR self-healing for Google Antigravity 2.0.",
-  "version": "3.1.2",
+  "description": "Function-first Matte #111113 theme engine, optimistic Redux-synced Context/Quota HUD, post-/compact instant context update, 1:1 native Usage quota pools, exact enum-mapped per-step pricing, Unified Segmented Effort Control, layout-locked Lexical Smooth Caret, Gray Tabby Nova & Bit Articulated Mascots (dots-only thinking, grounded hover, 30s sleep), and update-safe native ASAR self-healing for Google Antigravity 2.0.",
+  "version": "3.2.0",
   "author": {
     "name": "AGY-DSH Team"
   },

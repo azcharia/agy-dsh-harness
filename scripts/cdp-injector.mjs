@@ -748,7 +748,7 @@ async function cmdPanicRemove() {
 
 // Native Main Process Installation (Zero Background Process Mode via ASAR Repacking)
 const NATIVE_PATCH_MARKER = '// AGY-DSH Native Main Process Loader (Zero Background Process)';
-const NATIVE_PATCH_REVISION = '// AGY-DSH Patch Revision: v3.1.2-browser-safe';
+const NATIVE_PATCH_REVISION = '// AGY-DSH Patch Revision: v3.2.0-optimistic';
 const CDP_SWITCH_MARKER_START = '// AGY-DSH Early CDP Port Switch (start)';
 const CDP_SWITCH_MARKER_END = '// AGY-DSH Early CDP Port Switch (end)';
 

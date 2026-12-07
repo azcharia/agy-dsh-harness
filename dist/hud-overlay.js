@@ -1,8 +1,8 @@
 /**
- * AGY-DSH Harness HUD Overlay (v3.1.1 - Phase 6.2 Hotfix: TDZ-Safe Boot & Browser-Hole Isolation)
- * Real Per-Model Window Basis, Exact Enum-Mapped Per-Step Pricing, In-Composer View Usage,
- * Unified Segmented Effort Control, Cached-Focus Lexical Smooth Caret & Articulated Duo Mascots (Nova & Bit)
- * Strict Zero-Idle Compute, Function-First Native Preservation & Clean Circuit Breaker Teardown
+ * AGY-DSH Harness HUD Overlay (v3.2.0 - Phase 6.3 Optimistic UI, Caret/Mascot Stability & Gray Tabby Nova)
+ * Real Per-Model Window Basis, Post-Compact Optimistic Context, 1:1 Native Quota Sync,
+ * Reactive Redux Store Subscription, Exact Enum-Mapped Per-Step Pricing, In-Composer View Usage,
+ * Unified Segmented Effort Control, Layout-Synced Lexical Smooth Caret & Articulated Duo Mascots (Gray Tabby Nova & Bit)
  */
 
 (() => {
@@ -40,13 +40,16 @@
   let totalsList = [];
 
   const harness = {
-    version: '3.1.1',
+    version: '3.2.0',
     observers: [],
     intervals: [],
     timeouts: [],
     vpObserver: null,
     rootObserver: null,
     composerResizeObserver: null,
+    storeUnsubscribe: null,
+    resyncCaret: null,
+    hideCaret: null,
     docClickHandler: null,
     docPointerHandler: null,
     zoomKeyHandler: null,
@@ -102,6 +105,10 @@
       if (this.rootObserver) {
         try { this.rootObserver.disconnect(); } catch {}
         this.rootObserver = null;
+      }
+      if (typeof this.storeUnsubscribe === 'function') {
+        try { this.storeUnsubscribe(); } catch {}
+        this.storeUnsubscribe = null;
       }
       if (composerResizeObserver) {
         try { composerResizeObserver.disconnect(); } catch {}
@@ -227,7 +234,7 @@
     9: 'Plugins', 10: 'Flows',
   };
   const BASE_TTL_MS = 60000;
-  const QUOTA_TTL_MS = 60000;
+  const QUOTA_TTL_MS = 8000;
   const ASTRO_CAT_SLEEP_MS = 30000;
   const USAGE_STORAGE_KEY = 'agy-dsh-usage-v2';
   const CHEVRON_SVG = '<svg viewBox="0 -960 960 960" aria-hidden="true" style="width:14px;height:14px;fill:currentColor;flex:none;"><path d="M517.85-480l-184-184L376-706.15L602.15-480L376-253.85L333.85-296l184-184Z"/></svg>';
@@ -400,10 +407,44 @@
     return { svc: harness.agentService, store: harness.rootStore };
   }
 
+  function isCheckpointStep(step) {
+    return Boolean(step && (step.step?.case === 'checkpoint' || Number(step.type) === 23));
+  }
+
   function readUsage(slice) {
     const steps = slice?.stepsInSlice ?? [];
     for (let i = steps.length - 1; i >= 0; i--) {
-      const u = steps[i]?.metadata?.modelUsage;
+      const s = steps[i];
+      const stepStatus = Number(s?.status || 0);
+      const u = s?.metadata?.modelUsage;
+
+      // Post-/compact checkpoint step: its modelUsage.inputTokens is the PRE-compaction
+      // transcript fed to the summarizer, while outputTokens is the compact summary.
+      // Show the optimistic compacted window immediately until the next plannerResponse arrives.
+      if (isCheckpointStep(s)) {
+        if (stepStatus === 3) {
+          const summaryOut = num(u?.outputTokens);
+          const compactedFrom = num(u?.inputTokens) + num(u?.cacheReadTokens) + num(u?.cacheWriteTokens);
+          const baseTokens = Array.isArray(harness.cachedBase)
+            ? harness.cachedBase.reduce((acc, g) => acc + num(g.tokens), 0)
+            : 18500;
+          const used = Math.max(summaryOut + baseTokens, summaryOut || 18500);
+          return {
+            used,
+            inputTokens: used,
+            cacheReadTokens: 0,
+            cacheWriteTokens: 0,
+            outputTokens: summaryOut,
+            thinkingTokens: 0,
+            cacheHitRate: 0,
+            stepStatus,
+            isCompacted: true,
+            compactedFrom,
+          };
+        }
+        continue;
+      }
+
       if (u) {
         const inputTokens = num(u.inputTokens);
         const cacheReadTokens = num(u.cacheReadTokens);
@@ -412,19 +453,51 @@
         const thinkingTokens = num(u.thinkingOutputTokens);
         const used = inputTokens + cacheReadTokens + cacheWriteTokens;
         const cacheHitRate = used > 0 ? (cacheReadTokens / used) * 100 : 0;
-        const stepStatus = Number(steps[i]?.status || 0);
-        return { used, inputTokens, cacheReadTokens, cacheWriteTokens, outputTokens, thinkingTokens, cacheHitRate, stepStatus };
+        return {
+          used,
+          inputTokens,
+          cacheReadTokens,
+          cacheWriteTokens,
+          outputTokens,
+          thinkingTokens,
+          cacheHitRate,
+          stepStatus,
+          isCompacted: false,
+          compactedFrom: 0,
+        };
       }
     }
     return null;
   }
 
   function readModelName(slice) {
+    // 1. Optimistic priority: live selected model from Redux modelSelection (updates immediately on click)
+    const convId = slice?.conversationId || slice?.cascadeId || slice?.trajectoryId || '';
+    const st = harness.rootStore?.getState?.();
+    const modelSel = st?.modelSelection;
+    const selEnum = Number((convId && modelSel?.byConversation?.[convId]?.model) || modelSel?.default?.model || 0);
+    if (selEnum > 0) {
+      const cfg = getModelCatalogMaps().byEnum.get(selEnum);
+      if (cfg?.modelId) return String(cfg.modelId);
+    }
+
+    // 2. Live DOM model selector trigger matched against catalog labels
+    const fromBtn = document.querySelector('[data-testid="model-selector-trigger"]')?.textContent?.trim();
+    if (fromBtn) {
+      const btnLow = fromBtn.toLowerCase().replace(/\s+/g, ' ');
+      const { cfgs } = getModelCatalogMaps();
+      const matched = cfgs.find((c) => {
+        const lbl = String(c.label || '').toLowerCase().replace(/[()]/g, '').replace(/\s+/g, ' ').trim();
+        return lbl && (btnLow === lbl || btnLow.includes(lbl));
+      });
+      if (matched?.modelId) return String(matched.modelId);
+    }
+
+    // 3. Trajectory planner / last-step fallbacks
     const gen = slice?.generatorMetadatasInSlice?.at(-1);
     const fromPlanner = gen?.plannerConfig?.modelName;
     const lastStepUsage = slice?.stepsInSlice?.at(-1)?.metadata?.modelUsage;
     const fromStep = resolveStepModelId(lastStepUsage, '');
-    const fromBtn = document.querySelector('[data-testid="model-selector-trigger"]')?.textContent?.trim();
     if (fromPlanner && !/^MODEL_PLACEHOLDER/i.test(fromPlanner)) return fromPlanner;
     if (fromStep) return fromStep;
     if (fromBtn) return fromBtn;
@@ -635,6 +708,7 @@
     let model = '';
     let firstPrompt = 0;
     let lastPrompt = 0;
+    let postCompactTurns = 0;
     const byModel = {};
 
     // Build fallback model hint from generatorMetadata if present
@@ -649,8 +723,16 @@
     }
 
     for (const s of steps) {
+      const isCp = isCheckpointStep(s);
       const u = s?.metadata?.modelUsage;
-      if (!u) continue;
+      if (!u) {
+        if (isCp && Number(s?.status || 0) === 3) {
+          firstPrompt = 0;
+          lastPrompt = 0;
+          postCompactTurns = 0;
+        }
+        continue;
+      }
       const tIn = num(u.inputTokens);
       const tOut = num(u.outputTokens);
       const tThink = num(u.thinkingOutputTokens);
@@ -673,10 +755,18 @@
       exactActual += stepCost.actual;
       exactRaw += stepCost.raw;
 
-      const promptSize = tIn + tCacheR + tCacheW;
-      if (promptSize > 0) {
-        if (!firstPrompt) firstPrompt = promptSize;
-        lastPrompt = promptSize;
+      if (isCp) {
+        // Reset runway growth baseline at compaction boundary so post-compact runway stays accurate
+        firstPrompt = 0;
+        lastPrompt = 0;
+        postCompactTurns = 0;
+      } else {
+        const promptSize = tIn + tCacheR + tCacheW;
+        if (promptSize > 0) {
+          if (!firstPrompt) firstPrompt = promptSize;
+          lastPrompt = promptSize;
+          postCompactTurns += 1;
+        }
       }
 
       const bKey = stepModel || plannerFallback || 'unknown';
@@ -695,7 +785,9 @@
     }
 
     if (!model && plannerFallback) model = plannerFallback;
-    const avgGrowth = turns >= 2 && lastPrompt > firstPrompt ? Math.round((lastPrompt - firstPrompt) / (turns - 1)) : 0;
+    const avgGrowth = postCompactTurns >= 2 && lastPrompt > firstPrompt
+      ? Math.round((lastPrompt - firstPrompt) / (postCompactTurns - 1))
+      : 0;
     return {
       input,
       output,
@@ -878,7 +970,7 @@
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // 3.2 On-Demand Model Quota Pool Telemetry (60s TTL, Zero Idle Polling)
+  // 3.2 Real-Time Empirical Model Quota Pool Telemetry (1:1 Native modelQuotaApi Sync)
   // ─────────────────────────────────────────────────────────────────────────────
   let quotaLoading = false;
 
@@ -890,63 +982,105 @@
     const d = Math.floor(diffSec / 86400);
     const h = Math.floor((diffSec % 86400) / 3600);
     const m = Math.floor((diffSec % 3600) / 60);
-    if (d > 0) return `${d}d ${h}h`;
+    if (d > 0) return h > 0 ? `${d}d ${h}h` : `${d}d`;
     if (h > 0) return `${h}h ${m}m`;
     return `${m}m`;
   }
 
-  function parseQuotaSummary(resp, modelName) {
-    const groups = resp?.response?.groups || resp?.groups || [];
+  function getFreshestQuotaGroups() {
+    const qApiEntry = harness.rootStore?.getState?.()?.modelQuotaApi?.queries?.all;
+    const apiTs = num(qApiEntry?.fulfilledTimeStamp);
+    const apiGroups = Array.isArray(qApiEntry?.data?.groups) ? qApiEntry.data.groups : [];
+    const cachedTs = num(harness.cachedQuotaAt);
+    const cachedGroups = harness.cachedQuota?.response?.groups || harness.cachedQuota?.groups || [];
+
+    if (apiGroups.length > 0 && apiTs >= cachedTs) {
+      return { groups: apiGroups, updatedAt: apiTs, source: 'redux-live' };
+    }
+    if (Array.isArray(cachedGroups) && cachedGroups.length > 0) {
+      return { groups: cachedGroups, updatedAt: cachedTs, source: 'rpc-live' };
+    }
+    if (apiGroups.length > 0) {
+      return { groups: apiGroups, updatedAt: apiTs, source: 'redux-live' };
+    }
+    return { groups: [], updatedAt: 0, source: 'none' };
+  }
+
+  function isGroupActiveForModel(group, modelName) {
     const mLow = String(modelName || '').toLowerCase();
     const familyLow = normalizeModelFamily(modelName).toLowerCase();
     const isThirdParty = mLow.includes('claude') || mLow.includes('gpt');
+    const desc = String(group?.description || '').toLowerCase();
+    const name = String(group?.displayName || '').toLowerCase();
+    if (familyLow && familyLow !== 'prior / mixed' && desc.includes(familyLow)) return true;
+    const base = stripEffortSuffix(formatModelDisplayName(modelName)).toLowerCase();
+    if (base && desc.includes(base)) return true;
+    return isThirdParty ? name.includes('claude') || name.includes('gpt') : name.includes('gemini');
+  }
 
-    let matchedGroup = groups.find((g) => {
-      const desc = String(g.description || '').toLowerCase();
-      const name = String(g.displayName || '').toLowerCase();
-      if (familyLow && familyLow !== 'prior / mixed' && desc.includes(familyLow)) return true;
-      const base = stripEffortSuffix(formatModelDisplayName(modelName)).toLowerCase();
-      if (base && desc.includes(base)) return true;
-      return isThirdParty ? name.includes('claude') || name.includes('gpt') : name.includes('gemini');
-    }) || groups[0];
+  function parseAllQuotaPools(resp, modelName) {
+    const explicitGroups = resp?.response?.groups || resp?.groups;
+    const { groups: freshGroups, updatedAt } = Array.isArray(explicitGroups) && explicitGroups.length > 0
+      ? { groups: explicitGroups, updatedAt: harness.cachedQuotaAt || Date.now() }
+      : getFreshestQuotaGroups();
 
-    if (matchedGroup && Array.isArray(matchedGroup.buckets)) {
-      const b5h = matchedGroup.buckets.find((b) => b.window === '5h' || String(b.bucketId).includes('5h'));
-      const bWeek = matchedGroup.buckets.find((b) => b.window === 'weekly' || String(b.bucketId).includes('weekly'));
-      const pct5h = b5h?.remaining?.value != null ? Math.round(num(b5h.remaining.value) * 100) : null;
-      const pctWeek = bWeek?.remaining?.value != null ? Math.round(num(bWeek.remaining.value) * 100) : null;
+    if (freshGroups.length > 0) {
+      let activeIdx = freshGroups.findIndex((g) => isGroupActiveForModel(g, modelName));
+      if (activeIdx < 0) activeIdx = 0;
+
+      const pools = freshGroups.map((g, idx) => {
+        const buckets = Array.isArray(g.buckets) ? g.buckets : [];
+        const b5h = buckets.find((b) => b.window === '5h' || String(b.bucketId).includes('5h'));
+        const bWeek = buckets.find((b) => b.window === 'weekly' || String(b.bucketId).includes('weekly'));
+        const pct5h = b5h?.remaining?.value != null ? Math.round(num(b5h.remaining.value) * 100) : null;
+        const pctWeek = bWeek?.remaining?.value != null ? Math.round(num(bWeek.remaining.value) * 100) : null;
+        return {
+          groupName: g.displayName || 'Quota Pool',
+          isActive: idx === activeIdx,
+          pct5h,
+          eta5h: formatResetEta(b5h?.resetTime?.seconds),
+          pctWeek,
+          etaWeek: formatResetEta(bWeek?.resetTime?.seconds),
+        };
+      });
+
+      const activePool = pools[activeIdx] || pools[0];
       return {
-        groupName: matchedGroup.displayName || 'Quota Pool',
-        pct5h,
-        eta5h: formatResetEta(b5h?.resetTime?.seconds),
-        pctWeek,
-        etaWeek: formatResetEta(bWeek?.resetTime?.seconds),
+        ...activePool,
+        pools,
+        updatedAt,
       };
     }
 
     const cfgs = harness.rootStore?.getState?.()?.userStatus?.cascadeModelConfigData?.clientModelConfigs || [];
+    const mLow = String(modelName || '').toLowerCase();
     const cfgMatch = cfgs.find((m) => String(m.modelId || '').toLowerCase() === mLow);
     if (cfgMatch?.quotaInfo?.remainingFraction != null) {
-      return {
+      const single = {
         groupName: cfgMatch.label || 'Model Quota',
+        isActive: true,
         pct5h: Math.round(num(cfgMatch.quotaInfo.remainingFraction) * 100),
         eta5h: formatResetEta(cfgMatch.quotaInfo.resetTime?.seconds),
         pctWeek: null,
         etaWeek: '',
       };
+      return { ...single, pools: [single], updatedAt: Date.now() };
     }
     return null;
   }
 
   function fetchQuotaData(force, modelName, onDone) {
+    // Emit optimistic/Redux-live snapshot immediately so UI never flashes "--"
+    const immediate = parseAllQuotaPools(null, modelName);
+    if (immediate && onDone) onDone(immediate);
+
     if (quotaLoading) return;
-    if (!force && harness.cachedQuota && Date.now() - harness.cachedQuotaAt < QUOTA_TTL_MS) {
-      if (onDone) onDone(parseQuotaSummary(harness.cachedQuota, modelName));
+    const { updatedAt } = getFreshestQuotaGroups();
+    if (!force && updatedAt && Date.now() - updatedAt < QUOTA_TTL_MS) {
       return;
     }
     const { svc } = ensureHostHooks();
     if (!svc || typeof svc.retrieveUserQuotaSummary !== 'function') {
-      if (onDone) onDone(parseQuotaSummary(null, modelName));
       return;
     }
     quotaLoading = true;
@@ -954,10 +1088,10 @@
       .then((res) => {
         harness.cachedQuota = res;
         harness.cachedQuotaAt = Date.now();
-        if (onDone) onDone(parseQuotaSummary(res, modelName));
+        if (onDone) onDone(parseAllQuotaPools(res, modelName));
       })
       .catch(() => {
-        if (onDone) onDone(parseQuotaSummary(harness.cachedQuota, modelName));
+        if (onDone) onDone(parseAllQuotaPools(null, modelName));
       })
       .finally(() => {
         quotaLoading = false;
@@ -1143,7 +1277,7 @@
       renderSessionTab();
     }
     positionCtxPopover(pop, miniPillEl);
-    fetchQuotaData(false, lastUsageState.modelName, (q) => {
+    fetchQuotaData(true, lastUsageState.modelName, (q) => {
       renderQuotaInPopover(q);
       if (isPopoverOpen && ctxPopoverEl) positionCtxPopover(ctxPopoverEl, miniPillEl);
     });
@@ -1182,6 +1316,10 @@
     } else {
       renderSessionTab();
     }
+    fetchQuotaData(false, lastUsageState.modelName, (q) => {
+      renderQuotaInPopover(q);
+      if (isPopoverOpen && ctxPopoverEl && miniPillEl) positionCtxPopover(ctxPopoverEl, miniPillEl);
+    });
     if (ctxPopoverEl && miniPillEl) {
       positionCtxPopover(ctxPopoverEl, miniPillEl);
     }
@@ -1244,23 +1382,29 @@
             <div class="agy-pop-row"><span class="agy-pop-lbl">Session Total</span><span class="agy-pop-val pop-total">--</span></div>
             <div class="agy-pop-row"><span class="agy-pop-lbl">Est. Runway</span><span class="agy-pop-val pop-runway">--</span></div>
             <div class="agy-pop-divider"></div>
-            <div class="agy-quota-row">
-              <div class="agy-quota-top"><span class="pop-quota-5h-lbl">Quota (5h)</span><span class="pop-val pop-quota-5h">--</span></div>
-              <div class="agy-quota-track"><div class="agy-quota-fill pop-quota-bar-5h" style="width:0%"></div></div>
-            </div>
-            <div class="agy-quota-row">
-              <div class="agy-quota-top"><span>Quota (Weekly)</span><span class="pop-val pop-quota-wk">--</span></div>
-              <div class="agy-quota-track"><div class="agy-quota-fill pop-quota-bar-wk" style="width:0%"></div></div>
+            <div class="agy-quota-pools pop-session-quotas">
+              <div class="agy-quota-row">
+                <div class="agy-quota-top"><span class="pop-quota-5h-lbl">Quota (5h)</span><span class="pop-val pop-quota-5h">--</span></div>
+                <div class="agy-quota-track"><div class="agy-quota-fill pop-quota-bar-5h" style="width:0%"></div></div>
+              </div>
+              <div class="agy-quota-row">
+                <div class="agy-quota-top"><span>Quota (Weekly)</span><span class="pop-val pop-quota-wk">--</span></div>
+                <div class="agy-quota-track"><div class="agy-quota-fill pop-quota-bar-wk" style="width:0%"></div></div>
+              </div>
             </div>
           </div>
           <div class="agy-pop-pane" data-pop-pane="usage" hidden>
+            <div class="agy-section-label" style="margin-top:0;">Live Account Quota (Native)</div>
+            <div class="agy-quota-pools pop-usage-quotas"></div>
+            <div class="agy-pop-divider"></div>
+            <div class="agy-section-label" style="margin-top:2px;">Local Session Analytics (API-Equiv Est.)</div>
             <div class="agy-usage-summary">
               <div class="agy-metric-cell">
-                <div class="agy-metric-lbl">Sessions</div>
+                <div class="agy-metric-lbl">Tracked</div>
                 <div class="agy-metric-val usage-sessions-count">0</div>
               </div>
               <div class="agy-metric-cell">
-                <div class="agy-metric-lbl">Total Cost</div>
+                <div class="agy-metric-lbl">Est. Cost</div>
                 <div class="agy-metric-val usage-total-cost" style="color:#89b4fa;">~$0.00</div>
               </div>
               <div class="agy-metric-cell">
@@ -1298,36 +1442,56 @@
     return ctxPopoverEl;
   }
 
-  function renderQuotaInPopover(quotaSummary) {
-    if (!ctxPopoverEl || !quotaSummary) return;
-    const lbl5h = ctxPopoverEl.querySelector('.pop-quota-5h-lbl');
-    if (lbl5h) {
-      const poolText = quotaSummary.groupName ? `Quota (5h) · ${quotaSummary.groupName}` : 'Quota (5h)';
-      if (lbl5h.textContent !== poolText) lbl5h.textContent = poolText;
+  function quotaBarColor(pctVal) {
+    if (pctVal === null || pctVal === undefined) return { cls: '', color: '#71717a' };
+    if (pctVal <= 10) return { cls: 'quota-danger', color: '#f38ba8' };
+    if (pctVal <= 30) return { cls: 'quota-warn', color: '#fab387' };
+    return { cls: 'quota-ok', color: '#a6e3a1' };
+  }
+
+  function buildQuotaPoolsHtml(pools, compact = false) {
+    if (!Array.isArray(pools) || pools.length === 0) {
+      return '<div class="agy-usage-empty" style="padding:6px 0;">Syncing live account quota...</div>';
     }
-    const applyRow = (valSel, barSel, pctVal, eta) => {
-      const el = ctxPopoverEl.querySelector(valSel);
-      const bar = ctxPopoverEl.querySelector(barSel);
-      if (!el) return;
-      if (pctVal === null || pctVal === undefined) {
-        if (el.textContent !== '--') el.textContent = '--';
-        if (bar) bar.style.width = '0%';
-        return;
-      }
-      const txt = eta ? `${pctVal}% · ${eta}` : `${pctVal}%`;
-      if (el.textContent !== txt) el.textContent = txt;
-      const cls = pctVal <= 10 ? 'quota-danger' : pctVal <= 30 ? 'quota-warn' : 'quota-ok';
-      const color = pctVal <= 10 ? '#f38ba8' : pctVal <= 30 ? '#fab387' : '#a6e3a1';
-      el.classList.remove('quota-ok', 'quota-warn', 'quota-danger');
-      el.classList.add(cls);
-      el.style.color = color;
-      if (bar) {
-        bar.style.width = `${Math.max(0, Math.min(100, pctVal))}%`;
-        bar.style.backgroundColor = color;
-      }
-    };
-    applyRow('.pop-quota-5h', '.pop-quota-bar-5h', quotaSummary.pct5h, quotaSummary.eta5h);
-    applyRow('.pop-quota-wk', '.pop-quota-bar-wk', quotaSummary.pctWeek, quotaSummary.etaWeek);
+    return pools.map((p) => {
+      const c5 = quotaBarColor(p.pct5h);
+      const cw = quotaBarColor(p.pctWeek);
+      const txt5 = p.pct5h != null ? (p.eta5h ? `${p.pct5h}% left · ${p.eta5h}` : `${p.pct5h}% left`) : '--';
+      const txtW = p.pctWeek != null ? (p.etaWeek ? `${p.pctWeek}% left · ${p.etaWeek}` : `${p.pctWeek}% left`) : '--';
+      const w5 = p.pct5h != null ? Math.max(0, Math.min(100, p.pct5h)) : 0;
+      const wW = p.pctWeek != null ? Math.max(0, Math.min(100, p.pctWeek)) : 0;
+      const badge = p.isActive ? '<span class="agy-pool-active-dot" title="Active model pool"></span>' : '';
+      return `<div class="agy-quota-pool-card${p.isActive ? ' is-active' : ''}${compact ? ' is-compact' : ''}">
+        <div class="agy-quota-pool-head">${badge}<span>${escapeHtml(p.groupName)}</span></div>
+        <div class="agy-quota-row">
+          <div class="agy-quota-top"><span>5h limit</span><span class="pop-val ${c5.cls}" style="color:${c5.color};">${txt5}</span></div>
+          <div class="agy-quota-track"><div class="agy-quota-fill" style="width:${w5}%;background-color:${c5.color};"></div></div>
+        </div>
+        ${p.pctWeek != null ? `<div class="agy-quota-row">
+          <div class="agy-quota-top"><span>Weekly limit</span><span class="pop-val ${cw.cls}" style="color:${cw.color};">${txtW}</span></div>
+          <div class="agy-quota-track"><div class="agy-quota-fill" style="width:${wW}%;background-color:${cw.color};"></div></div>
+        </div>` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  function renderQuotaInPopover(quotaSummary) {
+    if (!ctxPopoverEl) return;
+    const summary = quotaSummary || parseAllQuotaPools(null, lastUsageState.modelName);
+    if (!summary) return;
+    const pools = Array.isArray(summary.pools) && summary.pools.length > 0 ? summary.pools : [summary];
+    // Session tab shows active pool first (concise), View Usage tab shows all account pools 1:1 with native Usage
+    const activePool = pools.find((p) => p.isActive) || pools[0];
+    const sessionContainer = ctxPopoverEl.querySelector('.pop-session-quotas');
+    if (sessionContainer) {
+      const nextHtml = buildQuotaPoolsHtml([activePool], true);
+      if (sessionContainer.innerHTML !== nextHtml) sessionContainer.innerHTML = nextHtml;
+    }
+    const usageContainer = ctxPopoverEl.querySelector('.pop-usage-quotas');
+    if (usageContainer) {
+      const nextHtml = buildQuotaPoolsHtml(pools, true);
+      if (usageContainer.innerHTML !== nextHtml) usageContainer.innerHTML = nextHtml;
+    }
   }
 
   function renderSessionTab() {
@@ -1343,16 +1507,31 @@
       if (color && el.style.color !== color) el.style.color = color;
     };
 
+    const isCompacted = Boolean(usage?.isCompacted);
     setIfChanged('.agy-ring-40-pct', `${ctxPercent}%`);
     setIfChanged('.agy-hero-model', displayModel || formatModelDisplayName(modelName));
-    setIfChanged('.agy-hero-sub', `${fmt(used)} / ${fmt(windowSize)} tokens`);
+    setIfChanged(
+      '.agy-hero-sub',
+      isCompacted
+        ? `~${fmt(used)} / ${fmt(windowSize)} · compacted`
+        : `${fmt(used)} / ${fmt(windowSize)} tokens`
+    );
 
     const turnIn = usage ? fmt(usage.inputTokens) : '0';
     const turnOut = usage ? fmt(usage.outputTokens) : '0';
     const turnThink = usage && usage.thinkingTokens > 0 ? ` (${fmt(usage.thinkingTokens)} thk)` : '';
-    setIfChanged('.pop-turn-io', `${turnIn} · ${turnOut}${turnThink}`);
-    setIfChanged('.pop-hit', `${cachePercent}%`);
-    setIfChanged('.pop-win', `${fmt(used)} / ${fmt(windowSize)} (${(ratio * 100).toFixed(1)}%)`, ringColor);
+    setIfChanged(
+      '.pop-turn-io',
+      isCompacted ? `Compacted · ${turnOut} sum` : `${turnIn} · ${turnOut}${turnThink}`
+    );
+    setIfChanged('.pop-hit', isCompacted ? 'Reset' : `${cachePercent}%`);
+    setIfChanged(
+      '.pop-win',
+      isCompacted
+        ? `~${fmt(used)} / ${fmt(windowSize)} (${ctxPercent}%)`
+        : `${fmt(used)} / ${fmt(windowSize)} (${ctxPercent}%)`,
+      ringColor
+    );
 
     const activeRate = resolveModelPricing(modelName, used);
     setIfChanged('.pop-rate', `${activeRate.label} /1M · 0.1x cache`);
@@ -1408,9 +1587,68 @@
       setIfChanged('.pop-runway', `${fmt(remainingTokens)} tokens free`);
     }
 
-    if (harness.cachedQuota) {
-      renderQuotaInPopover(parseQuotaSummary(harness.cachedQuota, modelName));
-    }
+    renderQuotaInPopover(parseAllQuotaPools(null, modelName));
+  }
+
+  function scheduleRecentSummaryHydration(summaries) {
+    if (!summaries || typeof summaries !== 'object') return;
+    const { svc } = ensureHostHooks();
+    if (!svc || typeof svc.getCascadeTrajectory !== 'function') return;
+
+    const existingIds = new Set(totalsList.map((r) => r.id));
+    const recentMissing = Object.entries(summaries)
+      .filter(([id]) => id && !existingIds.has(id) && !trajFetchInFlight.has(id))
+      .sort((a, b) => num(b[1]?.lastModifiedTime?.seconds) - num(a[1]?.lastModifiedTime?.seconds))
+      .slice(0, 8);
+
+    if (!recentMissing.length) return;
+
+    Promise.allSettled(
+      recentMissing.map(async ([id]) => {
+        trajFetchInFlight.add(id);
+        try {
+          const res = await svc.getCascadeTrajectory({ cascadeId: id });
+          const traj = res?.response?.trajectory || res?.trajectory || res;
+          const steps = Array.isArray(traj?.steps) ? traj.steps : [];
+          if (!steps.length) return;
+          const sums = summarizeFullSteps(steps, traj, '');
+          if (!sums.input && !sums.output && !sums.cacheRead) return;
+          const rec = {
+            id,
+            input: sums.input,
+            output: sums.output,
+            thinking: sums.thinking,
+            cacheRead: sums.cacheRead,
+            cacheWrite: sums.cacheWrite,
+            turns: sums.turns,
+            model: sums.model || '',
+            byModel: sums.byModel,
+            exactActual: sums.exactActual,
+            exactSaved: sums.exactSaved,
+            avgGrowth: sums.avgGrowth,
+            from: 0,
+            last: steps.length - 1,
+            totalSteps: steps.length,
+            modelV4Checked: true,
+            fetchedAt: Date.now(),
+            updatedAt: Date.now(),
+          };
+          if (!totalsList.some((x) => x.id === id)) {
+            totalsList = [rec, ...totalsList].slice(0, 50);
+          }
+        } catch {
+          // skip unreadable remote/deleted trajectories
+        } finally {
+          trajFetchInFlight.delete(id);
+        }
+      })
+    ).then(() => {
+      writeTotals(totalsList);
+      if (isPopoverOpen && activePopoverTab === 'usage' && ctxPopoverEl) {
+        renderViewUsageTab(false);
+        if (miniPillEl) positionCtxPopover(ctxPopoverEl, miniPillEl);
+      }
+    });
   }
 
   function scheduleLegacyModelBackfill(records) {
@@ -1464,9 +1702,13 @@
 
   function renderViewUsageTab(allowBackfill = true) {
     if (!ctxPopoverEl) return;
+    renderQuotaInPopover(parseAllQuotaPools(null, lastUsageState.modelName));
     const records = totalsList.length > 0 ? totalsList : readTotals();
-    if (allowBackfill) scheduleLegacyModelBackfill(records);
     const summaries = harness.rootStore?.getState?.()?.trajectorySummaries?.summaries || {};
+    if (allowBackfill) {
+      scheduleLegacyModelBackfill(records);
+      scheduleRecentSummaryHydration(summaries);
+    }
     const hostCount = Object.keys(summaries).length;
     const currentId = lastUsageState.currentId;
 
@@ -1604,8 +1846,11 @@
               : 'Context <span class="agy-pill-num">--</span>';
           } else {
             const winFmt = fmt(lastUsageState.windowSize);
+            const prefix = lastUsageState.usage?.isCompacted ? '~' : '';
             if (isCompactHUD) {
-              nextHtml = `<span class="agy-pill-num">${lastUsageState.ctxPercent}% · ${fmt(lastUsageState.used)}</span>`;
+              nextHtml = `<span class="agy-pill-num">${prefix}${lastUsageState.ctxPercent}% · ${fmt(lastUsageState.used)}</span>`;
+            } else if (lastUsageState.usage?.isCompacted) {
+              nextHtml = `<span class="agy-pill-num">~${lastUsageState.ctxPercent}% · ${fmt(lastUsageState.used)} / ${winFmt} · Compacted</span>`;
             } else {
               nextHtml = `<span class="agy-pill-num">${lastUsageState.ctxPercent}% · ${fmt(lastUsageState.used)} / ${winFmt} · ${lastUsageState.cachePercent}%</span>`;
             }
@@ -1690,6 +1935,7 @@
             }
           }
         }
+        if (typeof harness.resyncCaret === 'function') harness.resyncCaret();
       });
       harness.composerResizeObserver = composerResizeObserver;
       window.addEventListener('resize', checkComposerWidth, { passive: true });
@@ -1842,7 +2088,9 @@
         container.insertBefore(pillBarEl, refNode);
         setupComposerResizeObserver(container);
         applyHUDDensity();
+        if (typeof harness.resyncCaret === 'function') harness.resyncCaret();
       }
+      if (typeof ensureMascotMounted === 'function') ensureMascotMounted();
       return true;
     }
     return false;
@@ -2318,6 +2566,13 @@
       }
       if (commit && step) {
         resolved.selectStep(step);
+        lastStateFingerprint = '';
+        tick(true);
+        const t = setTimeout(() => {
+          lastStateFingerprint = '';
+          tick(true);
+        }, 70);
+        harness.timeouts.push(t);
       }
     };
 
@@ -2380,6 +2635,7 @@
     };
 
     let cachedEditor = null;
+    let lastTrackedEditor = null;
     const isComposerEditor = (node) => {
       if (!node || node.nodeType !== 1) return false;
       const ed = node.closest?.('.surface-composer-card [contenteditable="true"], [data-testid="agent-input-box"] [contenteditable="true"]');
@@ -2494,7 +2750,15 @@
             const cs = getComputedStyle(sc);
             const lh = parseFloat(cs.lineHeight) || pr.height || 24;
             const pl = parseFloat(cs.paddingLeft) || 0;
-            if (isValidRect(pr)) return { left: sr.left + pl, top: pr.top + lh, height: pr.height };
+            // Empty Lexical paragraph (<p><br></p>) with offset 1: stay ON the <br> line, never jump +lh down onto Context pill!
+            const isSolePlaceholderBr = sc.childNodes.length === 1 && (sc.textContent || '').trim() === '';
+            if (isValidRect(pr)) {
+              return {
+                left: isSolePlaceholderBr ? (pr.left || sr.left + pl) : (sr.left + pl),
+                top: isSolePlaceholderBr ? pr.top : (pr.top + lh),
+                height: Math.min(pr.height || 18, 24),
+              };
+            }
           }
           const leaf = findLastLeaf(prev);
           if (leaf?.nodeType === 3) {
@@ -2570,14 +2834,30 @@
     const syncNow = () => {
       measureRaf = 0;
       if (isComposing) return;
+      if (!document.hasFocus()) {
+        hasPos = false;
+        hideCaret(false);
+        return;
+      }
       const editor = getEditor();
-      if (!editor || !editor.contains(document.activeElement)) {
+      if (editor !== lastTrackedEditor) {
+        lastTrackedEditor = editor;
+        hasPos = false;
+      }
+      if (!editor || !editor.isConnected || !editor.contains(document.activeElement)) {
+        hasPos = false;
+        hideCaret(false);
+        return;
+      }
+      const edRect = editor.getBoundingClientRect();
+      if (edRect.width < 10 || edRect.height < 10) {
         hasPos = false;
         hideCaret(false);
         return;
       }
       const r = measureCaretRect(editor);
       if (!r) {
+        hasPos = false;
         hideCaret(true);
         return;
       }
@@ -2586,8 +2866,17 @@
         hideCaret(false);
         return;
       }
-      const edRect = editor.getBoundingClientRect();
-      if (r.top + r.height < edRect.top - 2 || r.top > edRect.bottom + 2 || r.left < edRect.left - 4 || r.left > edRect.right + 4) {
+      // Strictly reject any coordinate outside the visible editor box or overlapping #agy-dsh-pill-bar
+      const pillRect = pillBarEl && pillBarEl.isConnected ? pillBarEl.getBoundingClientRect() : null;
+      const overlapsPillBar = Boolean(pillRect && pillRect.height > 0 && r.top + r.height > pillRect.top - 1);
+      if (
+        overlapsPillBar ||
+        r.top < edRect.top - 1 ||
+        r.top + r.height > edRect.bottom + 2 ||
+        r.left < edRect.left - 2 ||
+        r.left > edRect.right + 2
+      ) {
+        hasPos = false;
         hideCaret(false);
         return;
       }
@@ -2596,8 +2885,9 @@
       const el = ensureCaretEl();
       targetX = r.left;
       targetY = r.top;
-      targetH = r.height || 18;
-      if (!hasPos || Math.abs(targetY - curY) > 160) {
+      targetH = Math.min(r.height || 18, Math.max(14, edRect.height - 8));
+      // Snap cleanly on first focus, editor swap, or vertical layout shift (>24px) instead of drifting across rows
+      if (!hasPos || Math.abs(targetY - curY) > 24) {
         curX = targetX;
         curY = targetY;
         hasPos = true;
@@ -2609,7 +2899,7 @@
       if (hideTimer) clearTimeout(hideTimer);
       hideTimer = setTimeout(() => {
         const curEd = getEditor();
-        if (!curEd || !curEd.contains(document.activeElement)) {
+        if (!document.hasFocus() || !curEd || !curEd.contains(document.activeElement)) {
           hasPos = false;
           hideCaret(false);
         }
@@ -2621,14 +2911,38 @@
     const scheduleUpdate = () => {
       if (isComposing || measureRaf) return;
       const active = document.activeElement;
-      if (!active || !isComposerEditor(active)) {
-        if (hasPos) {
+      if (!document.hasFocus() || !active || !isComposerEditor(active)) {
+        if (hasPos || caretEl?.getAttribute('data-visible') === 'true') {
           hasPos = false;
           hideCaret(false);
         }
         return;
       }
       measureRaf = requestAnimationFrame(syncNow);
+    };
+
+    const onWindowBlur = () => {
+      if (measureRaf) {
+        cancelAnimationFrame(measureRaf);
+        measureRaf = 0;
+      }
+      hasPos = false;
+      hideCaret(false);
+    };
+
+    const onWindowResize = () => {
+      hasPos = false;
+      scheduleUpdate();
+    };
+
+    harness.resyncCaret = () => {
+      cachedEditor = null;
+      hasPos = false;
+      scheduleUpdate();
+    };
+    harness.hideCaret = () => {
+      hasPos = false;
+      hideCaret(false);
     };
 
     const onCompStart = () => {
@@ -2662,6 +2976,8 @@
     document.addEventListener('compositionstart', onCompStart, true);
     document.addEventListener('compositionend', onCompEnd, true);
     document.addEventListener('blur', onBlur, true);
+    window.addEventListener('blur', onWindowBlur);
+    window.addEventListener('resize', onWindowResize, { passive: true });
 
     harness.caretCleanup = () => {
       if (caretRaf) cancelAnimationFrame(caretRaf);
@@ -2678,6 +2994,10 @@
       document.removeEventListener('compositionstart', onCompStart, true);
       document.removeEventListener('compositionend', onCompEnd, true);
       document.removeEventListener('blur', onBlur, true);
+      window.removeEventListener('blur', onWindowBlur);
+      window.removeEventListener('resize', onWindowResize);
+      harness.resyncCaret = null;
+      harness.hideCaret = null;
       if (caretEl) caretEl.remove();
     };
   }
@@ -2715,43 +3035,59 @@
       <ellipse class="cat-shadow" cx="32" cy="59.2" rx="17.5" ry="3.1" fill="rgba(148,163,184,0.22)"/>
       <g class="cat-rig">
         <g class="cat-tail">
-          <path d="M21 51.5 C10.5 52.5 7 43.5 11.2 35.8 C13 32.4 16.5 33.4 15.2 36.8 C13.5 41.2 16 45.8 21.5 46.6" fill="none" stroke="#27272a" stroke-width="5.4" stroke-linecap="round"/>
-          <path d="M21 51.5 C10.5 52.5 7 43.5 11.2 35.8 C13 32.4 16.5 33.4 15.2 36.8 C13.5 41.2 16 45.8 21.5 46.6" fill="none" stroke="#f4f4f7" stroke-width="3.2" stroke-linecap="round"/>
-          <circle cx="13.2" cy="34.8" r="1.7" fill="#fab387"/>
+          <path d="M21 51.5 C10.5 52.5 7 43.5 11.2 35.8 C13 32.4 16.5 33.4 15.2 36.8 C13.5 41.2 16 45.8 21.5 46.6" fill="none" stroke="#23252c" stroke-width="5.6" stroke-linecap="round"/>
+          <path d="M21 51.5 C10.5 52.5 7 43.5 11.2 35.8 C13 32.4 16.5 33.4 15.2 36.8 C13.5 41.2 16 45.8 21.5 46.6" fill="none" stroke="#a8aebc" stroke-width="3.4" stroke-linecap="round"/>
+          <!-- Gray tabby tail rings -->
+          <path d="M21 51.5 C10.5 52.5 7 43.5 11.2 35.8 C13 32.4 16.5 33.4 15.2 36.8 C13.5 41.2 16 45.8 21.5 46.6" fill="none" stroke="#4e5463" stroke-width="3.4" stroke-dasharray="2.4 3.4" stroke-dashoffset="1.2" stroke-linecap="butt"/>
+          <circle cx="13.2" cy="34.9" r="1.8" fill="#4e5463"/>
         </g>
         <g class="cat-body">
-          <path d="M20.2 54.6 C19.5 43.5 23.2 36 32 36 C40.8 36 44.5 43.5 43.8 54.6 C43.6 57.4 40.4 58.6 32 58.6 C23.6 58.6 20.4 57.4 20.2 54.6 Z" fill="#f4f4f7" stroke="#27272a" stroke-width="1.45" stroke-linejoin="round"/>
-          <ellipse cx="32" cy="49.2" rx="7.2" ry="6.8" fill="#e2e8f0"/>
+          <path d="M20.2 54.6 C19.5 43.5 23.2 36 32 36 C40.8 36 44.5 43.5 43.8 54.6 C43.6 57.4 40.4 58.6 32 58.6 C23.6 58.6 20.4 57.4 20.2 54.6 Z" fill="#a8aebc" stroke="#23252c" stroke-width="1.45" stroke-linejoin="round"/>
+          <!-- Gray tabby mackerel body & flank stripes -->
+          <path d="M21.2 44.2 Q24.2 44.8 26.2 43.5 M20.5 48.2 Q23.8 49.0 26.2 47.7 M20.6 52.0 Q23.6 52.6 25.6 51.6" fill="none" stroke="#4e5463" stroke-width="1.65" stroke-linecap="round"/>
+          <path d="M42.8 44.2 Q39.8 44.8 37.8 43.5 M43.5 48.2 Q40.2 49.0 37.8 47.7 M43.4 52.0 Q40.4 52.6 38.4 51.6" fill="none" stroke="#4e5463" stroke-width="1.65" stroke-linecap="round"/>
+          <!-- Soft silver-cream chest & belly -->
+          <ellipse cx="32" cy="49.4" rx="6.6" ry="6.6" fill="#e4e7ef"/>
           <path d="M23.6 38.2 Q32 42.2 40.4 38.2" fill="none" stroke="#fab387" stroke-width="3" stroke-linecap="round"/>
-          <circle class="cat-collar-gem" cx="32" cy="40.6" r="2.2" fill="#89dceb" stroke="#27272a" stroke-width="0.9"/>
+          <circle class="cat-collar-gem" cx="32" cy="40.6" r="2.2" fill="#89dceb" stroke="#23252c" stroke-width="0.9"/>
+          <!-- Silver-white tabby mitten paws -->
           <g class="cat-paw-l">
-            <ellipse cx="24.5" cy="56.2" rx="4.2" ry="2.7" fill="#f4f4f7" stroke="#27272a" stroke-width="1.35"/>
+            <ellipse cx="24.5" cy="56.2" rx="4.2" ry="2.7" fill="#e4e7ef" stroke="#23252c" stroke-width="1.35"/>
             <circle cx="24.5" cy="56.4" r="1" fill="#f5c2e7"/>
           </g>
           <g class="cat-paw-r">
-            <ellipse cx="39.5" cy="56.2" rx="4.2" ry="2.7" fill="#f4f4f7" stroke="#27272a" stroke-width="1.35"/>
+            <ellipse cx="39.5" cy="56.2" rx="4.2" ry="2.7" fill="#e4e7ef" stroke="#23252c" stroke-width="1.35"/>
             <circle cx="39.5" cy="56.4" r="1" fill="#f5c2e7"/>
           </g>
         </g>
         <g class="cat-head">
-          <circle class="cat-helmet" cx="32" cy="24.5" r="19.2" fill="rgba(180,190,254,0.05)" stroke="rgba(180,190,254,0.34)" stroke-width="1.15"/>
-          <path class="cat-helmet-glint" d="M17.5 14.8 A16.5 16.5 0 0 1 26.8 8.8" fill="none" stroke="rgba(255,255,255,0.44)" stroke-width="1.6" stroke-linecap="round"/>
+          <circle class="cat-helmet" cx="32" cy="24.5" r="19.2" fill="rgba(180,190,254,0.06)" stroke="rgba(180,190,254,0.36)" stroke-width="1.15"/>
+          <path class="cat-helmet-glint" d="M17.5 14.8 A16.5 16.5 0 0 1 26.8 8.8" fill="none" stroke="rgba(255,255,255,0.46)" stroke-width="1.6" stroke-linecap="round"/>
           <g class="cat-ear-l">
-            <path d="M18.2 20.5 L15.2 6.8 L27.2 14.4 Z" fill="#f4f4f7" stroke="#27272a" stroke-width="1.45" stroke-linejoin="round"/>
-            <path d="M19 17.8 L17.3 10 L24.2 14.6 Z" fill="#f5c2e7"/>
+            <path d="M18.2 20.5 L15.2 6.8 L27.2 14.4 Z" fill="#a8aebc" stroke="#23252c" stroke-width="1.45" stroke-linejoin="round"/>
+            <path d="M16.1 10.6 L15.2 6.8 L19.2 9.4 Z" fill="#4e5463"/>
+            <path d="M19.2 17.8 L17.6 10.6 L24.1 14.8 Z" fill="#f5c2e7"/>
           </g>
           <g class="cat-ear-r">
-            <path d="M45.8 20.5 L48.8 6.8 L36.8 14.4 Z" fill="#f4f4f7" stroke="#27272a" stroke-width="1.45" stroke-linejoin="round"/>
-            <path d="M45 17.8 L46.7 10 L39.8 14.6 Z" fill="#f5c2e7"/>
+            <path d="M45.8 20.5 L48.8 6.8 L36.8 14.4 Z" fill="#a8aebc" stroke="#23252c" stroke-width="1.45" stroke-linejoin="round"/>
+            <path d="M47.9 10.6 L48.8 6.8 L44.8 9.4 Z" fill="#4e5463"/>
+            <path d="M44.8 17.8 L46.4 10.6 L39.9 14.8 Z" fill="#f5c2e7"/>
           </g>
-          <ellipse cx="32" cy="24.8" rx="14.2" ry="12.2" fill="#f4f4f7" stroke="#27272a" stroke-width="1.45"/>
-          <path d="M29.4 13.4 L29.8 16.4 M32 13 L32 16.8 M34.6 13.4 L34.2 16.4" stroke="#cbd5e1" stroke-width="1.4" stroke-linecap="round"/>
-          <path d="M15.4 24.4 L20.6 25.2 M14.6 27.3 L20.4 27.3 M15.8 30.1 L20.8 29.2" stroke="#71717a" stroke-width="1.1" stroke-linecap="round"/>
-          <path d="M48.6 24.4 L43.4 25.2 M49.4 27.3 L43.6 27.3 M48.2 30.1 L43.2 29.2" stroke="#71717a" stroke-width="1.1" stroke-linecap="round"/>
-          <ellipse class="cat-blush" cx="22.8" cy="28" rx="2.7" ry="1.35" fill="#f38ba8"/>
-          <ellipse class="cat-blush" cx="41.2" cy="28" rx="2.7" ry="1.35" fill="#f38ba8"/>
-          <polygon points="30.2,26.3 33.8,26.3 32,28.2" fill="#f38ba8"/>
-          <path d="M28.6 29.5 Q30.3 31.3 32 29.2 Q33.7 31.3 35.4 29.5" fill="none" stroke="#3f3f46" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+          <ellipse cx="32" cy="24.8" rx="14.2" ry="12.2" fill="#a8aebc" stroke="#23252c" stroke-width="1.45"/>
+          <!-- Lighter tabby muzzle & chin pad -->
+          <ellipse cx="32" cy="29.3" rx="6.6" ry="4.5" fill="#e4e7ef"/>
+          <!-- Classic gray tabby forehead "M" crown stripes -->
+          <path d="M27.6 14.1 L28.9 18.0 L30.4 15.2 L32 18.3 L33.6 15.2 L35.1 18.0 L36.4 14.1" fill="none" stroke="#4e5463" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Gray tabby cheek & temple stripes -->
+          <path d="M18.6 22.8 Q20.8 23.2 22.4 22.5 M18.3 25.8 Q20.6 26.2 22.2 25.6" fill="none" stroke="#4e5463" stroke-width="1.45" stroke-linecap="round"/>
+          <path d="M45.4 22.8 Q43.2 23.2 41.6 22.5 M45.7 25.8 Q43.4 26.2 41.8 25.6" fill="none" stroke="#4e5463" stroke-width="1.45" stroke-linecap="round"/>
+          <!-- Whiskers -->
+          <path d="M15.2 24.6 L20.4 25.3 M14.5 27.5 L20.2 27.5 M15.6 30.2 L20.6 29.3" stroke="#525866" stroke-width="1.05" stroke-linecap="round"/>
+          <path d="M48.8 24.6 L43.6 25.3 M49.5 27.5 L43.8 27.5 M48.4 30.2 L43.4 29.3" stroke="#525866" stroke-width="1.05" stroke-linecap="round"/>
+          <ellipse class="cat-blush" cx="22.8" cy="28" rx="2.6" ry="1.3" fill="#f38ba8"/>
+          <ellipse class="cat-blush" cx="41.2" cy="28" rx="2.6" ry="1.3" fill="#f38ba8"/>
+          <polygon points="30.3,26.4 33.7,26.4 32,28.2" fill="#f38ba8"/>
+          <path d="M28.6 29.6 Q30.3 31.3 32 29.3 Q33.7 31.3 35.4 29.6" fill="none" stroke="#2e313a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
           <g class="cat-eyes-group cat-eyes-awake">
             <g class="cat-blink">
               <circle cx="26.2" cy="23.5" r="2.55" fill="#18181b"/>
@@ -2781,8 +3117,8 @@
             <path d="M35.1 24.4 Q37.8 20.8 40.5 24.4" fill="none" stroke="#18181b" stroke-width="2" stroke-linecap="round"/>
           </g>
           <g class="cat-eyes-group cat-eyes-sleep">
-            <path d="M23.6 23.6 Q26.2 26.2 28.8 23.6" fill="none" stroke="#3f3f46" stroke-width="1.8" stroke-linecap="round"/>
-            <path d="M35.2 23.6 Q37.8 26.2 40.4 23.6" fill="none" stroke="#3f3f46" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M23.6 23.6 Q26.2 26.2 28.8 23.6" fill="none" stroke="#2e313a" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M35.2 23.6 Q37.8 26.2 40.4 23.6" fill="none" stroke="#2e313a" stroke-width="1.8" stroke-linecap="round"/>
           </g>
           <g class="cat-eyes-group cat-eyes-error">
             <path d="M24.2 21.6 L28.2 25.4 M28.2 21.6 L24.2 25.4" stroke="#f38ba8" stroke-width="1.9" stroke-linecap="round"/>
@@ -2866,18 +3202,19 @@
     }
   }
 
-  function renderAstroCat(nextMode, popupVisibleOverride = null) {
+  function ensureMascotMounted(popupVisibleOverride = null) {
     const card = document.querySelector('.surface-composer-card');
-    if (!card) return;
+    if (!card) return false;
     if (!astroCatState.el || !astroCatState.el.isConnected || astroCatState.el.parentElement !== card) {
       document.querySelectorAll('#agy-mascot-duo, #agy-astro-cat, #agy-cowork-buddy').forEach((n) => n.remove());
       const duo = document.createElement('div');
       duo.id = 'agy-mascot-duo';
       duo.setAttribute('data-dsh-injected', 'true');
+      duo.setAttribute('aria-label', 'Nova and Bit cowork mascots');
+      duo.setAttribute('data-state', astroCatState.mode || 'idle');
       duo.innerHTML = `
         <div class="mascot-stage-fx" aria-hidden="true">
           <div class="mascot-buffer">
-            <span class="mascot-buffer-spinner"></span>
             <span class="mascot-buffer-dot"></span>
             <span class="mascot-buffer-dot"></span>
             <span class="mascot-buffer-dot"></span>
@@ -2903,21 +3240,19 @@
       card.appendChild(duo);
       astroCatState.el = duo;
     }
+    syncAstroCatVisibility(popupVisibleOverride);
+    return true;
+  }
 
+  function renderAstroCat(nextMode, popupVisibleOverride = null) {
+    if (!ensureMascotMounted(popupVisibleOverride)) return;
     const prevState = astroCatState.el.getAttribute('data-state');
     if (prevState !== nextMode) {
       astroCatState.lastModeChangedAt = Date.now();
       astroCatState.el.setAttribute('data-state', nextMode);
-      const label = nextMode === 'thinking'
-        ? 'thinking'
-        : nextMode === 'working'
-          ? 'working together'
-          : nextMode === 'resting'
-            ? 'settling calmly'
-            : (nextMode === 'idle' || nextMode === 'sleeping')
-              ? 'napping peacefully'
-              : nextMode;
-      astroCatState.el.setAttribute('title', `Nova (Astro-Cat) & Bit (Mini-Bot) · ${label} · Click to pat`);
+    }
+    if (astroCatState.el.hasAttribute('title')) {
+      astroCatState.el.removeAttribute('title');
     }
     astroCatState.mode = nextMode;
     syncAstroCatVisibility(popupVisibleOverride);
@@ -2939,6 +3274,9 @@
     const now = Date.now();
     const curMode = astroCatState.mode;
 
+    // Always verify DOM attachment first so Home / session switches never lose the mascot when curMode === next
+    ensureMascotMounted(popupVisibleOverride);
+
     if (!astroCatState.initialized) {
       astroCatState.initialized = true;
       astroCatState.bridgeTarget = null;
@@ -2953,6 +3291,9 @@
       if (astroCatState.bridgeTimer) {
         clearTimeout(astroCatState.bridgeTimer);
         astroCatState.bridgeTimer = null;
+      }
+      if (astroCatState.el && astroCatState.el.getAttribute('data-state') !== next) {
+        astroCatState.el.setAttribute('data-state', next);
       }
       syncAstroCatVisibility(popupVisibleOverride);
       return;
@@ -3088,6 +3429,8 @@
       astroCatState.wasRunning = false;
       astroCatState.happyUntil = now + MASCOT_BRIDGE_MS.switch + 2000;
       astroCatState.lastActivityAt = now;
+      // Turn just completed: refresh live account quota immediately so HUD stays empirical
+      fetchQuotaData(true, lastUsageState.modelName, renderQuotaInPopover);
     }
 
     let next = 'idle';
@@ -3250,6 +3593,7 @@
     if (!rootEl) return;
 
     let rootSyncTimer = null;
+    let lastCardEl = null;
     const rootObs = new MutationObserver((mutations) => {
       let hasExternalChange = false;
       for (const m of mutations) {
@@ -3258,14 +3602,24 @@
         break;
       }
       if (!hasExternalChange || rootSyncTimer) return;
-      // 150ms debounce prevents per-frame layout reflows during token streaming
+      // Fast 50ms debounce for crisp optimistic mounting on Home / session switch without per-frame reflows
       rootSyncTimer = setTimeout(() => {
         rootSyncTimer = null;
+        const prevVp = harness.activeViewport;
         reattachViewportObserver();
         mountPillBar();
+        ensureMascotMounted();
         tagEffortBadge();
         syncAstroCatVisibility();
-      }, 150);
+        const curCard = document.querySelector('.surface-composer-card');
+        const routeOrCardSwapped = curCard !== lastCardEl || harness.activeViewport !== prevVp;
+        if (routeOrCardSwapped) {
+          lastCardEl = curCard;
+          if (typeof harness.resyncCaret === 'function') harness.resyncCaret();
+          lastStateFingerprint = '';
+          tick(true);
+        }
+      }, 50);
       harness.timeouts.push(rootSyncTimer);
     });
 
@@ -3273,12 +3627,62 @@
     harness.rootObserver = rootObs;
   }
 
+  function setupStoreSubscription() {
+    const { store } = ensureHostHooks();
+    if (!store || typeof store.subscribe !== 'function') return;
+    if (typeof harness.storeUnsubscribe === 'function') {
+      try { harness.storeUnsubscribe(); } catch {}
+      harness.storeUnsubscribe = null;
+    }
+
+    let prevState = store.getState?.() || {};
+    let prevQuotaApi = prevState.modelQuotaApi;
+    let prevModelSel = prevState.modelSelection;
+    let prevConvo = prevState.conversation;
+    let prevSummaries = prevState.trajectorySummaries;
+    let prevUserStatus = prevState.userStatus;
+    let storeTickTimer = null;
+
+    harness.storeUnsubscribe = store.subscribe(() => {
+      try {
+        const st = store.getState?.();
+        if (!st) return;
+        const quotaChanged = st.modelQuotaApi !== prevQuotaApi;
+        const modelChanged = st.modelSelection !== prevModelSel;
+        const convoChanged = st.conversation !== prevConvo;
+        const sumChanged = st.trajectorySummaries !== prevSummaries;
+        const userChanged = st.userStatus !== prevUserStatus;
+
+        if (!quotaChanged && !modelChanged && !convoChanged && !sumChanged && !userChanged) return;
+
+        prevQuotaApi = st.modelQuotaApi;
+        prevModelSel = st.modelSelection;
+        prevConvo = st.conversation;
+        prevSummaries = st.trajectorySummaries;
+        prevUserStatus = st.userStatus;
+
+        if (quotaChanged && isPopoverOpen && ctxPopoverEl) {
+          renderQuotaInPopover(parseAllQuotaPools(null, lastUsageState.modelName));
+        }
+
+        if (!storeTickTimer) {
+          storeTickTimer = setTimeout(() => {
+            storeTickTimer = null;
+            lastStateFingerprint = '';
+            tick(true);
+          }, 60);
+          harness.timeouts.push(storeTickTimer);
+        }
+      } catch {}
+    });
+  }
+
   // ─────────────────────────────────────────────────────────────────────────────
   // 12. Main Loop Tick with Strict Equality, Throttling & Idle Fingerprinting
   // ─────────────────────────────────────────────────────────────────────────────
   let lastTickTimestamp = 0;
   let lastStateFingerprint = '';
-  const TICK_COOLDOWN_MS = 500;
+  const TICK_COOLDOWN_MS = 250;
 
   function tick(force = false) {
     const t0 = performance.now();
@@ -3305,9 +3709,9 @@
 
       updateAstroCatState(slice, usage, popupVisible);
 
-      const qKey = harness.cachedQuotaAt || 0;
+      const { updatedAt: qKey } = getFreshestQuotaGroups();
       const convCache = convTotal ? num(convTotal.cacheRead ?? convTotal.cache) : 0;
-      const currentFingerprint = `${slice?.totalStepsLength || 0}:${usage?.used || 0}:${usage?.inputTokens || 0}:${usage?.outputTokens || 0}:${usage?.cacheHitRate || 0}:${modelName || ''}:${limits.windowSize}:${convTotal?.input || 0}:${convTotal?.output || 0}:${convCache}:${convTotal?.turns || 0}:${qKey}:${isCompactHUD ? 1 : 0}`;
+      const currentFingerprint = `${currentId}:${slice?.totalStepsLength || 0}:${usage?.used || 0}:${usage?.isCompacted ? 1 : 0}:${usage?.inputTokens || 0}:${usage?.outputTokens || 0}:${usage?.cacheHitRate || 0}:${modelName || ''}:${limits.windowSize}:${convTotal?.input || 0}:${convTotal?.output || 0}:${convCache}:${convTotal?.turns || 0}:${qKey}:${isCompactHUD ? 1 : 0}`;
 
       if (!force && currentFingerprint === lastStateFingerprint) {
         harness.lastTickDurationMs = Number((performance.now() - t0).toFixed(3));
@@ -3353,17 +3757,19 @@
   applyCodePref();
   initThemeVariables();
   mountPillBar();
+  ensureMascotMounted();
   tagEffortBadge();
   setupDocumentEventDelegation();
   setupKeyboardShortcuts();
   setupSmoothCaret();
   reattachViewportObserver();
   setupRootLayoutObserver();
+  setupStoreSubscription();
 
   tick(true);
   fetchQuotaData(false, lastUsageState.modelName, renderQuotaInPopover);
   const timer = setInterval(() => tick(false), 5000);
   harness.intervals.push(timer);
 
-  console.log('[AGY-DSH] HUD Overlay v3.1.1 initialized: TDZ-Safe Boot, Browser-Hole Safe, Exact Enum Pricing & Articulated Duo (Nova & Bit).');
+  console.log('[AGY-DSH] HUD Overlay v3.2.0 initialized: Optimistic Redux Sync, 1:1 Native Quota, Post-Compact Context, Caret/Mascot Lock & Gray Tabby Nova.');
 })();

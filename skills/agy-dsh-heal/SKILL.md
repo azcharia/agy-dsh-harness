@@ -5,7 +5,7 @@ description: Diagnose, restore, and verify AGY-DSH Harness (Function-First Matte
 
 # AGY-DSH Self-Healing Protocol
 
-This skill provides an automated, multi-tier diagnostic and self-healing procedure for **AGY-DSH Harness (Phase 6.2 / v3.1.2)** in Google Antigravity 2.0.
+This skill provides an automated, multi-tier diagnostic and self-healing procedure for **AGY-DSH Harness (Phase 6.3 / v3.2.0)** in Google Antigravity 2.0.
 
 Use this skill whenever:
 1. Google Antigravity completes an official application update and reverts to stock styling (`#001B4C` / `#131313`) or exhibits a cold-boot flash.
@@ -57,7 +57,7 @@ node "D:/WORK/agy dsh harness/scripts/cdp-injector.mjs" self-heal
      ```
   2. Cross-check failing surfaces against `docs/04-DOM-AND-PORT-REGISTRY.md`:
      - Composer micro-strip & Duo Mascots host: `.surface-composer-card`
-     - Duo Mascots & Stage FX: `#agy-mascot-duo` (`48px` `#agy-astro-cat` + `28px` `#agy-cowork-buddy`, `.mascot-buffer`, `.mascot-play-orb`, `.mascot-zzz-wrap`, plus neutral `resting` transition bridge); verify `trajectorySummaries.summaries[convId].status === 2` (`RUNNING`) and `lastStep.step.case === 'plannerResponse'`.
+     - Duo Mascots & Stage FX: `#agy-mascot-duo` (`52px` Gray Tabby `#agy-astro-cat` + `34px` `#agy-cowork-buddy`, dots-only `.mascot-buffer` with 3 `.mascot-buffer-dot` elements and zero spinner ring, grounded hover with no `title` tooltip, `.mascot-play-orb`, `.mascot-zzz-wrap`, `ensureMascotMounted()` re-attachment on Home/session switches, plus neutral `resting` transition bridge); verify `trajectorySummaries.summaries[convId].status === 2` (`RUNNING`) and `lastStep.step.case === 'plannerResponse'`.
      - Lexical Smooth Caret: `.surface-composer-card [contenteditable="true"]` (`data-lexical-editor="true"`), `.agy-smooth-caret` (`data-visible="true|false"`), `.agy-smooth-caret-host`.
      - Viewport & Transcript Store: `[data-testid="autoscroll-viewport"]`, `memoizedProps.trajectorySlice`.
      - Home Doodle Canvas: `.agy-home` and `.agy-sheet:has(.agy-home)`.
