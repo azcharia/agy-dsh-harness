@@ -4,9 +4,12 @@
  * Inspects Antigravity.exe memory usage and CDP debugging port connection status.
  */
 
-import { execSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import http from 'node:http';
 import { readDevToolsActivePort } from '../scripts/cdp-injector.mjs';
+
+const execFileAsync = promisify(execFile);
 
 export const metadata = {
   name: 'system_health',
@@ -43,25 +46,37 @@ export async function execute(_params = {}) {
   const timestamp = new Date().toISOString();
   let processCount = 0;
   let totalMemoryMb = 0;
+  let processError = null;
+  let platformUnsupported = false;
 
-  try {
-    const raw = execSync('tasklist /FI "IMAGENAME eq Antigravity.exe" /FO CSV /NH', { encoding: 'utf8', timeout: 3000 });
-    const lines = raw.trim().split(/\r?\n/).filter(Boolean);
-    let totalKb = 0;
+  if (process.platform !== 'win32') {
+    platformUnsupported = true;
+    processError = `Process inspection via tasklist is only supported on win32 (current platform: ${process.platform})`;
+  } else {
+    try {
+      const { stdout } = await execFileAsync(
+        'tasklist',
+        ['/FI', 'IMAGENAME eq Antigravity.exe', '/FO', 'CSV', '/NH'],
+        { encoding: 'utf8', timeout: 3000 }
+      );
+      const lines = (stdout || '').trim().split(/\r?\n/).filter(Boolean);
+      let totalKb = 0;
 
-    for (const line of lines) {
-      if (!line.includes('Antigravity.exe')) continue;
-      processCount++;
-      const match = line.match(/"([^"]+)\s*K"/);
-      if (match) {
-        const kb = parseInt(match[1].replace(/,/g, ''), 10);
-        if (!isNaN(kb)) totalKb += kb;
+      for (const line of lines) {
+        if (!line.toLowerCase().includes('antigravity.exe')) continue;
+        processCount++;
+        const match = line.match(/"([^"]*\d[^"]*)\s*[Kk][BbOo]?"/);
+        if (match) {
+          const digits = match[1].replace(/[^\d]/g, '');
+          const kb = parseInt(digits, 10);
+          if (!Number.isNaN(kb)) totalKb += kb;
+        }
       }
-    }
 
-    totalMemoryMb = Math.round((totalKb / 1024) * 10) / 10;
-  } catch (err) {
-    // Graceful fallback
+      totalMemoryMb = Math.round((totalKb / 1024) * 10) / 10;
+    } catch (err) {
+      processError = err.message || String(err);
+    }
   }
 
   const activePortInfo = readDevToolsActivePort();
@@ -78,12 +93,22 @@ export async function execute(_params = {}) {
     };
   }
 
+  const antigravityStatus = platformUnsupported
+    ? 'UNSUPPORTED_PLATFORM'
+    : processError
+      ? 'ERROR'
+      : processCount > 0
+        ? 'RUNNING'
+        : 'NOT_FOUND';
+
   return {
     timestamp,
     antigravity: {
       processCount,
       totalWorkingSetMb: totalMemoryMb,
-      status: processCount > 0 ? 'RUNNING' : 'NOT_FOUND',
+      status: antigravityStatus,
+      platformUnsupported,
+      error: processError,
     },
     cdp: cdpStatus,
     healthy: processCount > 0 && cdpStatus.connected,

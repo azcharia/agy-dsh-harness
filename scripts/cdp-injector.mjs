@@ -49,6 +49,13 @@ let cachedAsarMod = undefined;
 function resolveAsarModule() {
   if (cachedAsarMod !== undefined) return cachedAsarMod;
   const req = createRequire(import.meta.url);
+  const localAsarDir = path.join(ROOT_DIR, 'node_modules', '@electron', 'asar');
+  if (fs.existsSync(path.join(localAsarDir, 'package.json'))) {
+    try {
+      cachedAsarMod = req(localAsarDir);
+      return cachedAsarMod;
+    } catch {}
+  }
   try {
     cachedAsarMod = req('@electron/asar');
     return cachedAsarMod;
@@ -158,7 +165,15 @@ function sha256File(filePath) {
 
 function verifyRepackedIntegrity(sourceAsar, repackedAsar, expectedUnpackedFiles = []) {
   const asarMod = resolveAsarModule();
-  if (!asarMod || typeof asarMod.listPackage !== 'function') return { ok: true, skipped: true };
+  if (!asarMod || typeof asarMod.listPackage !== 'function') {
+    return {
+      ok: false,
+      skipped: true,
+      reason: 'ASAR_MODULE_UNAVAILABLE',
+      missingFiles: [],
+      missingUnpacked: [],
+    };
+  }
   const stockList = asarMod.listPackage(sourceAsar).filter((f) => !f.endsWith('agy-dsh-bundle.js'));
   const repackedSet = new Set(asarMod.listPackage(repackedAsar));
   const missingFiles = stockList.filter((f) => !repackedSet.has(f));
@@ -205,13 +220,16 @@ export function appResourcesDir() {
   return '/opt/Antigravity/resources';
 }
 
-// Minimal RFC 6455 WebSocket Client (Zero external dependencies)
+// Minimal RFC 6455 WebSocket Client (Fallback when globalThis.WebSocket is unavailable)
 class MiniWebSocket {
   constructor(urlString) {
     this.url = new URL(urlString);
     this.socket = null;
     this.buffer = Buffer.alloc(0);
     this.listeners = new Map();
+    this.fragments = [];
+    this.fragmentOpcode = null;
+    this.closed = false;
   }
 
   on(event, fn) {
@@ -225,8 +243,9 @@ class MiniWebSocket {
     }
   }
 
-  connect() {
+  connect(timeoutMs = 3000) {
     return new Promise((resolve, reject) => {
+      let settled = false;
       const key = crypto.randomBytes(16).toString('base64');
       const req = http.request({
         hostname: this.url.hostname || '127.0.0.1',
@@ -241,18 +260,52 @@ class MiniWebSocket {
         },
       });
 
-      req.on('error', reject);
+      const fail = (err) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(connectTimer);
+        reject(err);
+      };
+
+      const connectTimer = setTimeout(() => {
+        const err = new Error(`WebSocket connect timeout after ${timeoutMs}ms`);
+        req.destroy(err);
+        fail(err);
+      }, timeoutMs);
+      connectTimer.unref?.();
+
+      req.on('error', fail);
+      req.on('response', (res) => {
+        res.resume();
+        req.destroy();
+        fail(new Error(`WebSocket upgrade rejected with HTTP ${res.statusCode}`));
+      });
       req.on('upgrade', (res, socket, head) => {
-        this.socket = socket;
-        if (head && head.length > 0) {
-          this.buffer = Buffer.concat([this.buffer, head]);
+        if (settled) {
+          socket.destroy();
+          return;
         }
+        if (res.statusCode && res.statusCode !== 101) {
+          socket.destroy();
+          fail(new Error(`WebSocket upgrade rejected with HTTP ${res.statusCode}`));
+          return;
+        }
+        settled = true;
+        clearTimeout(connectTimer);
+        this.socket = socket;
         socket.on('data', (chunk) => {
           this.buffer = Buffer.concat([this.buffer, chunk]);
           this._drainFrames();
         });
         socket.on('error', (err) => this.emit('error', err));
-        socket.on('close', () => this.emit('close'));
+        socket.on('close', () => {
+          this.closed = true;
+          this.emit('close');
+        });
+        if (head && head.length > 0) {
+          this.buffer = Buffer.concat([this.buffer, head]);
+          this._drainFrames();
+        }
         resolve(this);
       });
       req.end();
@@ -263,6 +316,7 @@ class MiniWebSocket {
     while (this.buffer.length >= 2) {
       const firstByte = this.buffer[0];
       const secondByte = this.buffer[1];
+      const fin = (firstByte & 0x80) !== 0;
       const opcode = firstByte & 0x0f;
       const isMasked = (secondByte & 0x80) !== 0;
       let payloadLen = secondByte & 0x7f;
@@ -274,7 +328,13 @@ class MiniWebSocket {
         offset = 4;
       } else if (payloadLen === 127) {
         if (this.buffer.length < 10) return;
-        payloadLen = Number(this.buffer.readBigUInt64BE(2));
+        const bigLen = this.buffer.readBigUInt64BE(2);
+        if (bigLen > BigInt(Number.MAX_SAFE_INTEGER)) {
+          this.emit('error', new Error('WebSocket frame too large'));
+          this.close();
+          return;
+        }
+        payloadLen = Number(bigLen);
         offset = 10;
       }
 
@@ -288,21 +348,54 @@ class MiniWebSocket {
         for (let i = 0; i < payload.length; i++) {
           payload[i] ^= mask[i & 3];
         }
+      } else {
+        payload = Buffer.from(payload);
       }
 
       this.buffer = this.buffer.subarray(offset + maskLen + payloadLen);
 
-      if (opcode === 0x1) {
-        this.emit('message', payload.toString('utf8'));
-      } else if (opcode === 0x8) {
+      if (opcode === 0x8) {
         this.close();
+        return;
       } else if (opcode === 0x9) {
         this._sendFrame(0x0a, payload); // Pong
+        continue;
+      } else if (opcode === 0x0a) {
+        continue; // Pong
+      }
+
+      if (opcode === 0x1 || opcode === 0x2) {
+        if (fin) {
+          this.fragments = [];
+          this.fragmentOpcode = null;
+          if (opcode === 0x1) {
+            this.emit('message', payload.toString('utf8'));
+          }
+        } else {
+          this.fragmentOpcode = opcode;
+          this.fragments = [payload];
+        }
+      } else if (opcode === 0x0) {
+        if (this.fragmentOpcode !== null) {
+          this.fragments.push(payload);
+          if (fin) {
+            const assembled = Buffer.concat(this.fragments);
+            const msgOpcode = this.fragmentOpcode;
+            this.fragments = [];
+            this.fragmentOpcode = null;
+            if (msgOpcode === 0x1) {
+              this.emit('message', assembled.toString('utf8'));
+            }
+          }
+        }
       }
     }
   }
 
   send(text) {
+    if (this.closed || !this.socket || this.socket.destroyed) {
+      throw new Error('WebSocket is closed');
+    }
     const payload = Buffer.from(text, 'utf8');
     this._sendFrame(0x01, payload);
   }
@@ -338,37 +431,129 @@ class MiniWebSocket {
   }
 
   close() {
+    this.closed = true;
     if (this.socket && !this.socket.destroyed) {
       try {
         this._sendFrame(0x08, Buffer.alloc(0));
-      } catch (e) {}
+      } catch {}
       this.socket.destroy();
     }
   }
 }
 
-// DevToolsActivePort Reader & HTTP JSON Helpers
-export function readDevToolsActivePort() {
-  for (const filePath of ACTIVE_PORT_FILES) {
-    if (fs.existsSync(filePath)) {
+function connectNativeWebSocket(wsUrl, timeoutMs = 3000) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const ws = new globalThis.WebSocket(wsUrl);
+    const messageHandlers = [];
+    const errorHandlers = [];
+    const closeHandlers = [];
+
+    const failConnect = (err) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(connectTimer);
       try {
-        const raw = fs.readFileSync(filePath, 'utf8').trim();
-        const [portStr, wsPath] = raw.split(/\r?\n/);
-        const port = Number(portStr);
-        if (port > 0) {
-          return { port, wsPath: wsPath || '/devtools/browser', filePath };
-        }
-      } catch {
-        // proceed to next path
+        ws.close();
+      } catch {}
+      reject(err);
+    };
+
+    const connectTimer = setTimeout(() => {
+      failConnect(new Error(`WebSocket connect timeout after ${timeoutMs}ms`));
+    }, timeoutMs);
+    connectTimer.unref?.();
+
+    ws.addEventListener('open', () => {
+      if (settled) {
+        try {
+          ws.close();
+        } catch {}
+        return;
       }
-    }
-  }
-  return null;
+      settled = true;
+      clearTimeout(connectTimer);
+      resolve({
+        on(event, fn) {
+          if (event === 'message') messageHandlers.push(fn);
+          else if (event === 'error') errorHandlers.push(fn);
+          else if (event === 'close') closeHandlers.push(fn);
+        },
+        send(text) {
+          if (ws.readyState !== globalThis.WebSocket.OPEN) {
+            throw new Error('WebSocket is not open');
+          }
+          ws.send(text);
+        },
+        close() {
+          try {
+            if (ws.readyState === globalThis.WebSocket.OPEN || ws.readyState === globalThis.WebSocket.CONNECTING) {
+              ws.close();
+            }
+          } catch {}
+        },
+      });
+    });
+
+    ws.addEventListener('message', async (ev) => {
+      let text = '';
+      if (typeof ev.data === 'string') {
+        text = ev.data;
+      } else if (ev.data instanceof ArrayBuffer) {
+        text = Buffer.from(ev.data).toString('utf8');
+      } else if (ev.data && typeof ev.data.arrayBuffer === 'function') {
+        text = Buffer.from(await ev.data.arrayBuffer()).toString('utf8');
+      }
+      for (const fn of messageHandlers) fn(text);
+    });
+
+    ws.addEventListener('error', (ev) => {
+      const err = ev?.error instanceof Error ? ev.error : new Error(ev?.message || 'WebSocket error');
+      if (!settled) {
+        failConnect(err);
+        return;
+      }
+      for (const fn of errorHandlers) fn(err);
+    });
+
+    ws.addEventListener('close', () => {
+      if (!settled) {
+        failConnect(new Error('WebSocket closed before opening'));
+        return;
+      }
+      for (const fn of closeHandlers) fn();
+    });
+  });
 }
 
-function httpGetJson(url) {
+// DevToolsActivePort Reader & HTTP JSON Helpers
+export function readAllDevToolsActivePorts() {
+  const seenPorts = new Set();
+  const entries = [];
+  for (const filePath of ACTIVE_PORT_FILES) {
+    if (!fs.existsSync(filePath)) continue;
+    try {
+      const raw = fs.readFileSync(filePath, 'utf8').trim();
+      const [portStr, wsPath] = raw.split(/\r?\n/);
+      const port = Number(portStr);
+      if (port > 0 && !seenPorts.has(port)) {
+        seenPorts.add(port);
+        entries.push({ port, wsPath: wsPath || '/devtools/browser', filePath });
+      }
+    } catch {
+      // proceed to next path
+    }
+  }
+  return entries;
+}
+
+export function readDevToolsActivePort() {
+  return readAllDevToolsActivePorts()[0] || null;
+}
+
+function httpGetJson(url, timeoutMs = 2500) {
   return new Promise((resolve, reject) => {
-    const req = http.get(url, { timeout: 2500 }, (res) => {
+    const req = http.get(url, { timeout: timeoutMs }, (res) => {
       if (res.statusCode !== 200) {
         res.resume();
         return reject(new Error(`HTTP ${res.statusCode}`));
@@ -392,10 +577,65 @@ function httpGetJson(url) {
   });
 }
 
+async function probeLiveDevToolsPort() {
+  const retryDelays = [0, 250, 500];
+  let lastCandidates = [];
+
+  for (let attempt = 0; attempt < retryDelays.length; attempt++) {
+    if (retryDelays[attempt] > 0) {
+      await new Promise((r) => setTimeout(r, retryDelays[attempt]));
+    }
+    const candidates = readAllDevToolsActivePorts();
+    lastCandidates = candidates;
+    for (const candidate of candidates) {
+      try {
+        const versionInfo = await httpGetJson(`http://127.0.0.1:${candidate.port}/json/version`, 1000);
+        let wsPath = candidate.wsPath;
+        if (versionInfo?.webSocketDebuggerUrl) {
+          try {
+            wsPath = new URL(versionInfo.webSocketDebuggerUrl).pathname || wsPath;
+          } catch {}
+        }
+        return { port: candidate.port, wsPath, filePath: candidate.filePath, version: versionInfo };
+      } catch {
+        // stale or unresponsive candidate port; try next
+      }
+    }
+  }
+
+  if (lastCandidates.length === 0) {
+    throw new Error('Antigravity DevToolsActivePort was not found. Please ensure Antigravity 2.0 is running.');
+  }
+  throw new Error(
+    `No live Antigravity DevTools endpoint responded on candidate port(s): ${lastCandidates.map((c) => c.port).join(', ')}.`
+  );
+}
+
 async function createCdpSession(wsUrl) {
-  const ws = await new MiniWebSocket(wsUrl).connect();
+  const ws = typeof globalThis.WebSocket === 'function'
+    ? await connectNativeWebSocket(wsUrl, 3000)
+    : await new MiniWebSocket(wsUrl).connect(3000);
   let nextId = 1;
+  let closed = false;
   const pending = new Map();
+
+  const rejectAllPending = (err) => {
+    const error = err instanceof Error ? err : new Error(String(err || 'CDP socket closed'));
+    for (const [id, entry] of pending.entries()) {
+      pending.delete(id);
+      entry.reject(error);
+    }
+  };
+
+  ws.on('error', (err) => {
+    closed = true;
+    rejectAllPending(err || new Error('CDP WebSocket error'));
+  });
+
+  ws.on('close', () => {
+    closed = true;
+    rejectAllPending(new Error('CDP WebSocket closed'));
+  });
 
   ws.on('message', (data) => {
     try {
@@ -412,6 +652,9 @@ async function createCdpSession(wsUrl) {
   });
 
   function call(method, params = {}, sessionId = undefined) {
+    if (closed) {
+      return Promise.reject(new Error(`CDP session closed before calling ${method}`));
+    }
     return new Promise((resolve, reject) => {
       const id = nextId++;
       const timer = setTimeout(() => {
@@ -432,11 +675,27 @@ async function createCdpSession(wsUrl) {
 
       const payload = { id, method, params };
       if (sessionId) payload.sessionId = sessionId;
-      ws.send(JSON.stringify(payload));
+      try {
+        ws.send(JSON.stringify(payload));
+      } catch (err) {
+        const entry = pending.get(id);
+        if (entry) {
+          pending.delete(id);
+          entry.reject(err);
+        }
+      }
     });
   }
 
-  return { ws, call, close: () => ws.close() };
+  return {
+    ws,
+    call,
+    close: () => {
+      closed = true;
+      rejectAllPending(new Error('CDP session closed'));
+      ws.close();
+    },
+  };
 }
 
 function isHubPageTarget(t) {
@@ -449,12 +708,8 @@ function isHubPageTarget(t) {
   return u.startsWith('https://127.0.0.1:') || u.startsWith('http://127.0.0.1:');
 }
 
-async function executeAcrossAntigravityPages(expression, persistOnReload = true) {
-  const active = readDevToolsActivePort();
-  if (!active) {
-    throw new Error('Antigravity DevToolsActivePort was not found. Please ensure Antigravity 2.0 is running.');
-  }
-
+async function executeAcrossAntigravityPages(expression, _persistOnReload = false) {
+  const active = await probeLiveDevToolsPort();
   const { port, wsPath } = active;
   const results = [];
 
@@ -471,10 +726,6 @@ async function executeAcrossAntigravityPages(expression, persistOnReload = true)
     for (const target of targets) {
       const session = await createCdpSession(target.webSocketDebuggerUrl);
       try {
-        if (persistOnReload) {
-          await session.call('Page.enable').catch(() => {});
-          await session.call('Page.addScriptToEvaluateOnNewDocument', { source: expression }).catch(() => {});
-        }
         const evalRes = await session.call('Runtime.evaluate', {
           expression,
           returnByValue: true,
@@ -505,10 +756,6 @@ async function executeAcrossAntigravityPages(expression, persistOnReload = true)
         targetId: target.targetId,
         flatten: true,
       });
-      if (persistOnReload) {
-        await browserSession.call('Page.enable', {}, sessionId).catch(() => {});
-        await browserSession.call('Page.addScriptToEvaluateOnNewDocument', { source: expression }, sessionId).catch(() => {});
-      }
       const evalRes = await browserSession.call(
         'Runtime.evaluate',
         { expression, returnByValue: true },
@@ -557,10 +804,7 @@ function buildApplyExpression(cssText, hudJs) {
         }
       } catch (e) {}
 
-      // 1. HUD Overlay JS Execution
-      ${hudJs}
-
-      // 2. Theme CSS Injection (Single idempotent stylesheet; respects Light Mode)
+      // 1. Theme CSS Injection BEFORE executing HUD JS (matching native loader; respects Light Mode)
       const STYLE_ID = 'agy-dsh-theme-css';
       let styleEl = document.getElementById(STYLE_ID);
       if (!styleEl || !styleEl.isConnected) {
@@ -570,8 +814,8 @@ function buildApplyExpression(cssText, hudJs) {
         styleEl.setAttribute('data-dsh-injected', 'true');
         (document.head || document.documentElement).appendChild(styleEl);
       }
-      styleEl.textContent = ${JSON.stringify(cssText)};
       if (!isLightMode) {
+        styleEl.textContent = ${JSON.stringify(cssText)};
         if (document.documentElement?.getAttribute('data-agy-theme') !== 'dsh-matte') {
           document.documentElement?.setAttribute('data-agy-theme', 'dsh-matte');
         }
@@ -579,9 +823,13 @@ function buildApplyExpression(cssText, hudJs) {
           document.body.setAttribute('data-agy-theme', 'dsh-matte');
         }
       } else {
+        styleEl.textContent = '';
         document.documentElement?.removeAttribute('data-agy-theme');
         document.body?.removeAttribute('data-agy-theme');
       }
+
+      // 2. HUD Overlay JS Execution
+      ${hudJs}
 
       return {
         status: 'applied',
@@ -748,7 +996,7 @@ async function cmdPanicRemove() {
 
 // Native Main Process Installation (Zero Background Process Mode via ASAR Repacking)
 const NATIVE_PATCH_MARKER = '// AGY-DSH Native Main Process Loader (Zero Background Process)';
-const NATIVE_PATCH_REVISION = '// AGY-DSH Patch Revision: v3.2.0-optimistic';
+const NATIVE_PATCH_REVISION = '// AGY-DSH Patch Revision: v3.3.0-pixelcore';
 const CDP_SWITCH_MARKER_START = '// AGY-DSH Early CDP Port Switch (start)';
 const CDP_SWITCH_MARKER_END = '// AGY-DSH Early CDP Port Switch (end)';
 
@@ -786,12 +1034,17 @@ function isAsarPatched() {
 
 function tryApplyStagedAsar(asarPath, stagedPath, stagedMetaPath = `${stagedPath}.meta.json`) {
   if (!fs.existsSync(stagedPath)) return { applied: false, reason: 'NO_STAGED_FILE' };
+  const tempAsarPath = path.join(path.dirname(asarPath), 'app.asar.new');
   try {
-    fs.copyFileSync(stagedPath, asarPath);
+    fs.copyFileSync(stagedPath, tempAsarPath);
+    fs.renameSync(tempAsarPath, asarPath);
     fs.rmSync(stagedPath, { force: true });
     if (fs.existsSync(stagedMetaPath)) fs.rmSync(stagedMetaPath, { force: true });
     return { applied: true, staged: false };
   } catch (err) {
+    try {
+      if (fs.existsSync(tempAsarPath)) fs.rmSync(tempAsarPath, { force: true });
+    } catch {}
     if (err && (err.code === 'EBUSY' || err.code === 'EPERM' || err.code === 'EACCES')) {
       return { applied: false, staged: true, code: err.code, message: err.message };
     }
@@ -986,7 +1239,7 @@ async function cmdInstallNative({ silent = false } = {}) {
     const cssInjectorSuffix = ";document.documentElement?.setAttribute('data-agy-theme','dsh-matte');document.body?.setAttribute('data-agy-theme','dsh-matte');}catch(e){}})();";
     assertValidJsSyntax(`${cssInjectorPrefix}""${cssInjectorSuffix}`, 'cssInjector(runtime)', { isCommonJs: false });
 
-    const patchSnippet = `\n\n${NATIVE_PATCH_MARKER}\n${NATIVE_PATCH_REVISION}\n(function() {\n  try {\n    const electron = require('electron');\n    const fs = require('fs');\n    const path = require('path');\n    const liveCss = ${JSON.stringify(DIST_CSS)};\n    const liveHud = ${JSON.stringify(DIST_HUD)};\n    const fallbackBundle = path.join(__dirname, 'agy-dsh-bundle.js');\n\n    let cachedCssText = '';\n    let cachedHudText = '';\n    try {\n      if (fs.existsSync(liveCss) && fs.existsSync(liveHud)) {\n        cachedCssText = fs.readFileSync(liveCss, 'utf8');\n        cachedHudText = fs.readFileSync(liveHud, 'utf8');\n      } else if (fs.existsSync(fallbackBundle)) {\n        cachedHudText = fs.readFileSync(fallbackBundle, 'utf8');\n      }\n    } catch (e) {}\n\n    // Matte dark boot surface (respects Light Mode & skips webview popup windows)\n    electron.app.on('browser-window-created', function(_event, win) {\n      try {\n        if (win && win.__isWebviewPopupWindow) return;\n        if (!electron.nativeTheme || electron.nativeTheme.shouldUseDarkColors) {\n          win.setBackgroundColor('#111113');\n        }\n      } catch (e) {}\n    });\n\n    // Inject single idempotent <style id="agy-dsh-theme-css"> + HUD strictly on Antigravity Hub pages\n    // Never injects into embedded browser webviews, WCV guest tabs, or user localhost dev servers.\n    electron.app.on('web-contents-created', function(_event, contents) {\n      const injectIfHub = function() {\n        try {\n          if (typeof contents.getType === 'function' && contents.getType() === 'webview') return;\n          const url = contents.getURL() || '';\n          if (!(url.startsWith('https://127.0.0.1:') || url.startsWith('http://127.0.0.1:'))) {\n            return;\n          }\n          let css = cachedCssText;\n          let hud = cachedHudText;\n          try {\n            if (fs.existsSync(liveCss) && fs.existsSync(liveHud)) {\n              css = fs.readFileSync(liveCss, 'utf8');\n              hud = fs.readFileSync(liveHud, 'utf8');\n            }\n          } catch (e) {}\n\n          if (css) {\n            const cssInjector = ${JSON.stringify(cssInjectorPrefix)} + JSON.stringify(css) + ${JSON.stringify(cssInjectorSuffix)};\n            contents.executeJavaScript(cssInjector).catch(function() {});\n          }\n          if (hud) {\n            contents.executeJavaScript(hud).catch(function() {});\n          }\n        } catch (e) {}\n      };\n      contents.on('dom-ready', injectIfHub);\n      contents.on('did-finish-load', function() {\n        try {\n          if (typeof contents.getType === 'function' && contents.getType() === 'webview') return;\n          const url = contents.getURL() || '';\n          if (!(url.startsWith('https://127.0.0.1:') || url.startsWith('http://127.0.0.1:'))) return;\n          contents.executeJavaScript("Boolean(window.__AGY_DSH_HARNESS__ && document.getElementById('agy-dsh-theme-css'))").then(function(ok) {\n            if (!ok) injectIfHub();\n          }).catch(function() {});\n        } catch (e) {}\n      });\n    });\n  } catch (e) {}\n})();\n`;
+    const patchSnippet = `\n\n${NATIVE_PATCH_MARKER}\n${NATIVE_PATCH_REVISION}\n(function() {\n  try {\n    const electron = require('electron');\n    const fs = require('fs');\n    const path = require('path');\n    const liveCss = ${JSON.stringify(DIST_CSS)};\n    const liveHud = ${JSON.stringify(DIST_HUD)};\n    const fallbackBundle = path.join(__dirname, 'agy-dsh-bundle.js');\n\n    let cachedCssText = '';\n    let cachedHudText = '';\n    let cachedCssMtimeMs = -1;\n    let cachedHudMtimeMs = -1;\n    try {\n      if (fs.existsSync(liveCss) && fs.existsSync(liveHud)) {\n        cachedCssMtimeMs = fs.statSync(liveCss).mtimeMs;\n        cachedHudMtimeMs = fs.statSync(liveHud).mtimeMs;\n        cachedCssText = fs.readFileSync(liveCss, 'utf8');\n        cachedHudText = fs.readFileSync(liveHud, 'utf8');\n      } else if (fs.existsSync(fallbackBundle)) {\n        cachedHudText = fs.readFileSync(fallbackBundle, 'utf8');\n      }\n    } catch (e) {}\n\n    // Matte dark boot surface (respects Light Mode & skips webview popup windows)\n    electron.app.on('browser-window-created', function(_event, win) {\n      try {\n        if (win && win.__isWebviewPopupWindow) return;\n        if (!electron.nativeTheme || electron.nativeTheme.shouldUseDarkColors) {\n          win.setBackgroundColor('#111113');\n        }\n      } catch (e) {}\n    });\n\n    // Inject single idempotent <style id="agy-dsh-theme-css"> + HUD strictly on Antigravity Hub pages\n    // Never injects into embedded browser webviews, WCV guest tabs, or user localhost dev servers.\n    electron.app.on('web-contents-created', function(_event, contents) {\n      const injectIfHub = function() {\n        try {\n          if (typeof contents.getType === 'function' && contents.getType() === 'webview') return;\n          const url = contents.getURL() || '';\n          if (!(url.startsWith('https://127.0.0.1:') || url.startsWith('http://127.0.0.1:'))) {\n            return;\n          }\n          try {\n            if (fs.existsSync(liveCss) && fs.existsSync(liveHud)) {\n              const cssMtimeMs = fs.statSync(liveCss).mtimeMs;\n              const hudMtimeMs = fs.statSync(liveHud).mtimeMs;\n              if (cssMtimeMs !== cachedCssMtimeMs || !cachedCssText) {\n                cachedCssText = fs.readFileSync(liveCss, 'utf8');\n                cachedCssMtimeMs = cssMtimeMs;\n              }\n              if (hudMtimeMs !== cachedHudMtimeMs || !cachedHudText) {\n                cachedHudText = fs.readFileSync(liveHud, 'utf8');\n                cachedHudMtimeMs = hudMtimeMs;\n              }\n            }\n          } catch (e) {}\n          const css = cachedCssText;\n          const hud = cachedHudText;\n\n          if (css) {\n            const cssInjector = ${JSON.stringify(cssInjectorPrefix)} + JSON.stringify(css) + ${JSON.stringify(cssInjectorSuffix)};\n            contents.executeJavaScript(cssInjector).catch(function() {});\n          }\n          if (hud) {\n            contents.executeJavaScript(hud).catch(function() {});\n          }\n        } catch (e) {}\n      };\n      contents.on('dom-ready', injectIfHub);\n      contents.on('did-finish-load', function() {\n        try {\n          if (typeof contents.getType === 'function' && contents.getType() === 'webview') return;\n          const url = contents.getURL() || '';\n          if (!(url.startsWith('https://127.0.0.1:') || url.startsWith('http://127.0.0.1:'))) return;\n          contents.executeJavaScript("Boolean(window.__AGY_DSH_HARNESS__ && document.getElementById('agy-dsh-theme-css'))").then(function(ok) {\n            if (!ok) injectIfHub();\n          }).catch(function() {});\n        } catch (e) {}\n      });\n    });\n  } catch (e) {}\n})();\n`;
 
     const patchedMainContent = mainContent + patchSnippet;
     assertValidJsSyntax(patchedMainContent, 'dist/main.js', { isCommonJs: true });
@@ -1033,14 +1286,16 @@ async function cmdInstallNative({ silent = false } = {}) {
     const integrity = verifyRepackedIntegrity(baselineAsar, stagedArchive, unpackedFiles);
     if (!integrity.ok) {
       throw new Error(
-        `Repack integrity gate failed! Missing stock files: ${integrity.missingFiles.length}, missing unpacked files: ${integrity.missingUnpacked.length}. Aborting swap to protect upstream Antigravity features.`
+        `Repack integrity gate failed${integrity.reason ? ` (${integrity.reason})` : ''}! Missing stock files: ${integrity.missingFiles.length}, missing unpacked files: ${integrity.missingUnpacked.length}. Aborting swap to protect upstream Antigravity features.`
       );
     }
 
+    const applyHelperPath = path.join(resDir, 'apply-staged-asar.cmd');
     applyOutcome = tryApplyStagedAsar(asarPath, stagedArchive, stagedMetaPath);
     if (applyOutcome.applied) {
-      if (fs.existsSync(stagedPath)) fs.rmSync(stagedPath, { force: true });
-      if (fs.existsSync(stagedMetaPath)) fs.rmSync(stagedMetaPath, { force: true });
+      for (const p of [stagedPath, stagedMetaPath, applyHelperPath]) {
+        if (fs.existsSync(p)) fs.rmSync(p, { force: true });
+      }
       appendHealLog(`install-native applied patched app.asar (v${sourceAppVersion || '?'}, integrity=100%).`);
       if (!silent) {
         console.log(`[AGY-DSH] Successfully repacked native Main Process loader into app.asar (v${sourceAppVersion || '?'}, 100% stock integrity verified).`);
@@ -1059,13 +1314,35 @@ async function cmdInstallNative({ silent = false } = {}) {
         }, null, 2),
         'utf8'
       );
-      const applyHelper = `@echo off\r\nsetlocal\r\nset "RES=${resDir}"\r\ntaskkill /F /IM Antigravity.exe >nul 2>&1\r\ntimeout /t 1 /nobreak >nul\r\ncopy /Y "%RES%\\app.asar.staged" "%RES%\\app.asar" >nul\r\nif %ERRORLEVEL% EQU 0 (\r\n  del /Q "%RES%\\app.asar.staged" >nul 2>&1\r\n  del /Q "%RES%\\app.asar.staged.meta.json" >nul 2>&1\r\n  echo [AGY-DSH] Staged app.asar applied successfully.\r\n) else (\r\n  echo [AGY-DSH] Failed to copy staged app.asar. Close Antigravity and retry.\r\n  exit /b 1\r\n)\r\n`;
-      fs.writeFileSync(path.join(ROOT_DIR, 'scripts', 'apply-staged-asar.cmd'), applyHelper, 'utf8');
+      const applyHelper = [
+        '@echo off',
+        'setlocal',
+        `set "RES=${resDir}"`,
+        'taskkill /IM Antigravity.exe >nul 2>&1',
+        'timeout /t 2 /nobreak >nul',
+        'tasklist /FI "IMAGENAME eq Antigravity.exe" 2>nul | find /I "Antigravity.exe" >nul',
+        'if %ERRORLEVEL% EQU 0 (',
+        '  taskkill /F /IM Antigravity.exe >nul 2>&1',
+        '  timeout /t 1 /nobreak >nul',
+        ')',
+        'copy /Y "%RES%\\app.asar.staged" "%RES%\\app.asar.new" >nul && move /Y "%RES%\\app.asar.new" "%RES%\\app.asar" >nul',
+        'if %ERRORLEVEL% EQU 0 (',
+        '  del /Q "%RES%\\app.asar.staged" >nul 2>&1',
+        '  del /Q "%RES%\\app.asar.staged.meta.json" >nul 2>&1',
+        '  echo [AGY-DSH] Staged app.asar applied successfully.',
+        ') else (',
+        '  del /Q "%RES%\\app.asar.new" >nul 2>&1',
+        '  echo [AGY-DSH] Failed to apply staged app.asar. Close Antigravity and retry.',
+        '  exit /b 1',
+        ')',
+        '',
+      ].join('\r\n');
+      fs.writeFileSync(applyHelperPath, applyHelper, 'utf8');
       appendHealLog(`install-native staged app.asar.staged (v${sourceAppVersion || '?'}, ${applyOutcome.code || 'LOCKED'}): app.asar is in use by Antigravity.`);
       if (!silent) {
         console.warn(`[AGY-DSH] app.asar is locked by running Antigravity (${applyOutcome.code || 'EBUSY'}).`);
         console.warn(`[AGY-DSH] Patched archive staged at: ${stagedPath}`);
-        console.warn(`[AGY-DSH] Close Antigravity and run scripts\\apply-staged-asar.cmd (or self-heal) to finalize.`);
+        console.warn(`[AGY-DSH] Close Antigravity and run "${applyHelperPath}" (or self-heal) to finalize.`);
       }
     }
   } finally {
@@ -1110,13 +1387,17 @@ async function cmdSelfHeal({ silent = false } = {}) {
   // 1. Live DOM theme and HUD injection across active windows
   let liveResult = null;
   try {
-    const portInfo = readDevToolsActivePort();
-    if (portInfo) {
-      if (!silent) console.log(`[AGY-DSH] Step 1/3: Connected to active Antigravity window via CDP port ${portInfo.port}...`);
+    const candidatePorts = readAllDevToolsActivePorts();
+    if (candidatePorts.length > 0) {
+      if (!silent) {
+        console.log(`[AGY-DSH] Step 1/3: Probing active Antigravity window via CDP candidate port(s) (${candidatePorts.map((p) => p.port).join(', ')})...`);
+      }
       await cmdApply({ silent });
-      const statusResults = await cmdStatus();
-      liveResult = statusResults[0]?.value;
-      appendHealLog(`Step 1/3: Live CDP apply completed on port ${portInfo.port}.`);
+      if (!silent) {
+        const statusResults = await cmdStatus();
+        liveResult = statusResults[0]?.value;
+      }
+      appendHealLog(`Step 1/3: Live CDP apply completed (candidates=${candidatePorts.map((p) => p.port).join(',')}).`);
     } else {
       if (!silent) console.log('[AGY-DSH] Step 1/3: No active DevToolsActivePort found (Antigravity may be closed or in stock pre-CDP state).');
       appendHealLog('Step 1/3: DevToolsActivePort not found (skipped live CDP apply).');
@@ -1133,6 +1414,7 @@ async function cmdSelfHeal({ silent = false } = {}) {
   const backupPath = path.join(resDir, 'app.asar.backup');
   const stagedPath = path.join(resDir, 'app.asar.staged');
   const stagedMetaPath = `${stagedPath}.meta.json`;
+  const applyHelperPath = path.join(resDir, 'apply-staged-asar.cmd');
 
   let patched = isAsarPatched();
   let nativeOutcome = { applied: patched, staged: false };
@@ -1145,13 +1427,19 @@ async function cmdSelfHeal({ silent = false } = {}) {
         }
         nativeOutcome = tryApplyStagedAsar(asarPath, stagedPath, stagedMetaPath);
         patched = isAsarPatched();
-        if (nativeOutcome.applied && !silent) {
-          console.log('[AGY-DSH] Applied verified version-matched app.asar.staged cleanly.');
+        if (nativeOutcome.applied) {
+          try {
+            if (fs.existsSync(applyHelperPath)) fs.rmSync(applyHelperPath, { force: true });
+          } catch {}
+          if (!silent) {
+            console.log('[AGY-DSH] Applied verified version-matched app.asar.staged cleanly.');
+          }
         }
       } else {
         // Stale staged archive from an older Antigravity version — discard to NEVER downgrade!
         try { fs.rmSync(stagedPath, { force: true }); } catch {}
         try { fs.rmSync(stagedMetaPath, { force: true }); } catch {}
+        try { fs.rmSync(applyHelperPath, { force: true }); } catch {}
         appendHealLog('Discarded stale app.asar.staged (version/hash mismatch with installed Antigravity).');
         if (!silent) {
           console.log('[AGY-DSH] Discarded stale app.asar.staged from previous Antigravity version to protect upstream update.');
@@ -1170,7 +1458,7 @@ async function cmdSelfHeal({ silent = false } = {}) {
       }
     }
   } else {
-    for (const p of [stagedPath, stagedMetaPath]) {
+    for (const p of [stagedPath, stagedMetaPath, applyHelperPath]) {
       if (fs.existsSync(p)) {
         try { fs.rmSync(p, { force: true }); } catch {}
       }
@@ -1183,7 +1471,7 @@ async function cmdSelfHeal({ silent = false } = {}) {
   // 3. Final summary
   if (!silent) {
     console.log('[AGY-DSH] Step 3/3: Self-healing integrity verification:');
-    console.log(`  - Native app.asar Patch:   ${patched ? 'VERIFIED' : (nativeOutcome.staged ? 'STAGED (restart/close Antigravity & run apply-staged-asar.cmd)' : 'FAILED')}`);
+    console.log(`  - Native app.asar Patch:   ${patched ? 'VERIFIED' : (nativeOutcome.staged ? `STAGED (restart/close Antigravity & run ${applyHelperPath})` : 'FAILED')}`);
     if (liveResult) {
       console.log(`  - Live Theme Applied:      ${liveResult.themeApplied ? 'YES' : 'NO'}`);
       console.log(`  - Mini Context Pill:       ${liveResult.miniPillActive ? 'ACTIVE' : 'NOT FOUND'}`);
@@ -1201,14 +1489,15 @@ async function cmdUninstallNative() {
   const stagedDir = path.join(resDir, '.dsh-stage');
   const backupPath = path.join(resDir, 'app.asar.backup');
   const appDir = path.join(resDir, 'app');
-  const applyCmdPath = path.join(ROOT_DIR, 'scripts', 'apply-staged-asar.cmd');
+  const applyCmdPath = path.join(resDir, 'apply-staged-asar.cmd');
+  const legacyApplyCmdPath = path.join(ROOT_DIR, 'scripts', 'apply-staged-asar.cmd');
 
   for (const p of [appDir, stagedDir]) {
     if (fs.existsSync(p)) {
       fs.rmSync(p, { recursive: true, force: true });
     }
   }
-  for (const p of [stagedPath, stagedMetaPath, applyCmdPath]) {
+  for (const p of [stagedPath, stagedMetaPath, applyCmdPath, legacyApplyCmdPath]) {
     if (fs.existsSync(p)) {
       fs.rmSync(p, { force: true });
     }
@@ -1224,8 +1513,7 @@ async function cmdUninstallNative() {
 }
 
 async function cmdBenchmark() {
-  const active = readDevToolsActivePort();
-  if (!active) throw new Error('DevToolsActivePort not found.');
+  const active = await probeLiveDevToolsPort();
   const list = await httpGetJson(`http://127.0.0.1:${active.port}/json/list`);
   const targets = list.filter((t) => isHubPageTarget(t) && t.webSocketDebuggerUrl);
   const cssBytes = fs.existsSync(DIST_CSS) ? fs.statSync(DIST_CSS).size : 0;
@@ -1301,13 +1589,24 @@ async function main() {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+function normalizeEntryPath(p) {
+  if (!p) return '';
+  let resolved = path.resolve(p);
+  try {
+    resolved = fs.realpathSync(resolved);
+  } catch {
+    // keep path.resolve fallback if realpath fails
+  }
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+}
+
+if (process.argv[1] && normalizeEntryPath(process.argv[1]) === normalizeEntryPath(fileURLToPath(import.meta.url))) {
   const isHeavy = process.argv.includes('install-native') || process.argv.includes('uninstall-native') || process.argv.includes('self-heal');
   const watchdog = setTimeout(() => {
     if (isHeavy) {
       appendHealLog(`Watchdog expired after 90000ms (${process.argv[2] || 'unknown'}).`);
     }
-    process.exit(0);
+    process.exit(124);
   }, isHeavy ? 90000 : 4000);
   watchdog.unref();
 

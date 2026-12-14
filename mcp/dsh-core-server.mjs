@@ -9,12 +9,32 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { execSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
 const TOOLS_DIR = path.resolve(ROOT_DIR, 'tools');
 const SCRIPTS_DIR = path.resolve(ROOT_DIR, 'scripts');
+
+const SUPPORTED_PROTOCOL_VERSIONS = new Set([
+  '2024-11-05',
+  '2025-03-26',
+  '2025-06-18',
+  '2025-11-25',
+]);
+const DEFAULT_PROTOCOL_VERSION = '2024-11-05';
+
+const PROTECTED_TOOL_FILES = new Set(['system-health.mjs', 'system-health.js']);
+const PROTECTED_TOOL_NAMES = new Set([
+  'system_health',
+  'system-health',
+  'dsh_list_tools',
+  'dsh_create_or_update_tool',
+  'dsh_apply_live_ui',
+]);
 
 function ensureToolsDir() {
   if (!fs.existsSync(TOOLS_DIR)) {
@@ -22,13 +42,31 @@ function ensureToolsDir() {
   }
 }
 
-// In-memory registry of dynamic tools: name -> { filePath, metadata, execute }
+// In-memory registry of dynamic tools: name -> { name, filePath, fileName, description, inputSchema, execute, mtimeMs, loadedAt }
 const dynamicTools = new Map();
 
-async function loadDynamicTool(filePath) {
+function deleteDynamicToolsByPath(filePath, keepName = null) {
+  for (const [toolName, dyn] of dynamicTools.entries()) {
+    if (dyn.filePath === filePath && toolName !== keepName) {
+      dynamicTools.delete(toolName);
+    }
+  }
+}
+
+async function loadDynamicTool(filePath, options = {}) {
+  const { register = true, force = false } = options;
   try {
+    const stat = fs.statSync(filePath);
+    if (!force && register) {
+      for (const dyn of dynamicTools.values()) {
+        if (dyn.filePath === filePath && dyn.mtimeMs === stat.mtimeMs) {
+          return dyn;
+        }
+      }
+    }
+
     const fileUrl = pathToFileURL(filePath).href;
-    const cacheBuster = `?t=${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const cacheBuster = `?mtime=${stat.mtimeMs}_${Date.now()}`;
     const mod = await import(fileUrl + cacheBuster);
 
     if (mod.metadata && typeof mod.metadata.name === 'string') {
@@ -39,9 +77,13 @@ async function loadDynamicTool(filePath) {
         description: mod.metadata.description || '',
         inputSchema: mod.metadata.inputSchema || { type: 'object', properties: {} },
         execute: mod.execute || (async () => ({ message: 'No execute function defined' })),
+        mtimeMs: stat.mtimeMs,
         loadedAt: new Date().toISOString(),
       };
-      dynamicTools.set(mod.metadata.name, toolRecord);
+      if (register) {
+        deleteDynamicToolsByPath(filePath, mod.metadata.name);
+        dynamicTools.set(mod.metadata.name, toolRecord);
+      }
       return toolRecord;
     }
   } catch (err) {
@@ -52,12 +94,39 @@ async function loadDynamicTool(filePath) {
 
 async function refreshAllDynamicTools() {
   ensureToolsDir();
-  const files = fs.readdirSync(TOOLS_DIR).filter((f) => f.endsWith('.mjs') || f.endsWith('.js'));
-  const loaded = [];
+  const files = fs
+    .readdirSync(TOOLS_DIR)
+    .filter((f) => !f.startsWith('.') && (f.endsWith('.mjs') || f.endsWith('.js')));
+  const diskPaths = new Set(files.map((f) => path.resolve(TOOLS_DIR, f)));
 
+  for (const [toolName, dyn] of dynamicTools.entries()) {
+    if (!diskPaths.has(dyn.filePath) || !fs.existsSync(dyn.filePath)) {
+      dynamicTools.delete(toolName);
+    }
+  }
+
+  const cachedByPath = new Map();
+  for (const dyn of dynamicTools.values()) {
+    cachedByPath.set(dyn.filePath, dyn);
+  }
+
+  const loaded = [];
   for (const file of files) {
     const fullPath = path.resolve(TOOLS_DIR, file);
-    const res = await loadDynamicTool(fullPath);
+    let stat;
+    try {
+      stat = fs.statSync(fullPath);
+    } catch {
+      continue;
+    }
+
+    const existing = cachedByPath.get(fullPath);
+    if (existing && existing.mtimeMs === stat.mtimeMs) {
+      loaded.push(existing);
+      continue;
+    }
+
+    const res = await loadDynamicTool(fullPath, { force: true });
     if (res && !res.error) loaded.push(res);
   }
   return loaded;
@@ -142,54 +211,108 @@ async function handleToolsCall(name, args = {}) {
 
   // 2. Built-in: Create or update dynamic tool (Hot-Swap)
   if (name === 'dsh_create_or_update_tool') {
+    if (process.env.DSH_ALLOW_DYNAMIC_TOOLS !== '1') {
+      throw new Error(
+        'Dynamic tool creation/updates are disabled. Set DSH_ALLOW_DYNAMIC_TOOLS=1 to enable dsh_create_or_update_tool.'
+      );
+    }
+
     ensureToolsDir();
     const rawName = String(args.name || '').trim();
     if (!rawName) throw new Error('Tool name is required.');
     const safeBase = path.basename(rawName);
-    if (!safeBase || safeBase !== rawName || !/^[a-zA-Z0-9._-]+$/.test(safeBase)) {
-      throw new Error('Invalid tool name: only alphanumeric, dot, underscore, and hyphen characters are allowed.');
+    if (!safeBase || safeBase !== rawName || safeBase.startsWith('.') || !/^[a-zA-Z0-9._-]+$/.test(safeBase)) {
+      throw new Error('Invalid tool name: only alphanumeric, dot, underscore, and hyphen characters are allowed (cannot start with a dot).');
     }
     const fileName = safeBase.endsWith('.mjs') || safeBase.endsWith('.js') ? safeBase : `${safeBase}.mjs`;
+    if (PROTECTED_TOOL_FILES.has(fileName.toLowerCase()) || PROTECTED_TOOL_NAMES.has(safeBase.toLowerCase())) {
+      throw new Error(`Cannot overwrite protected built-in tool: ${safeBase}`);
+    }
+
     const targetPath = path.resolve(TOOLS_DIR, fileName);
     if (!targetPath.startsWith(TOOLS_DIR + path.sep)) {
       throw new Error('Invalid tool path.');
     }
-    const code = String(args.code || '');
-
-    fs.writeFileSync(targetPath, code, 'utf8');
-
-    // Hot-swap with cache busting
-    const loaded = await loadDynamicTool(targetPath);
-    if (!loaded || loaded.error) {
-      throw new Error(`Failed to hot-swap tool ${fileName}: ${loaded?.error || 'No metadata exported'}`);
+    const code = typeof args.code === 'string' ? args.code : '';
+    if (!code.trim()) {
+      throw new Error('Tool code is required.');
     }
 
-    return {
-      content: [
-        {
-          type: 'text',
-          text: JSON.stringify({
-            status: 'HOT_SWAP_SUCCESS',
-            tool: loaded.name,
-            fileName: loaded.fileName,
-            description: loaded.description,
-            loadedAt: loaded.loadedAt,
-          }, null, 2),
-        },
-      ],
-    };
+    const tmpPath = path.resolve(
+      TOOLS_DIR,
+      `.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${fileName}`
+    );
+
+    try {
+      fs.writeFileSync(tmpPath, code, 'utf8');
+
+      try {
+        await execFileAsync(process.execPath, ['--check', tmpPath], {
+          encoding: 'utf8',
+          timeout: 5000,
+        });
+      } catch (syntaxErr) {
+        const detail = (syntaxErr.stderr || syntaxErr.message || String(syntaxErr)).trim();
+        throw new Error(`Syntax check failed for ${fileName}: ${detail}`);
+      }
+
+      const loaded = await loadDynamicTool(tmpPath, { register: false, force: true });
+      if (!loaded || loaded.error) {
+        throw new Error(`Failed to load dynamic tool ${fileName}: ${loaded?.error || 'No metadata exported'}`);
+      }
+      if (PROTECTED_TOOL_NAMES.has(loaded.name.toLowerCase())) {
+        throw new Error(`Cannot register protected built-in tool name: ${loaded.name}`);
+      }
+
+      fs.renameSync(tmpPath, targetPath);
+      const stat = fs.statSync(targetPath);
+      loaded.filePath = targetPath;
+      loaded.fileName = path.basename(targetPath);
+      loaded.mtimeMs = stat.mtimeMs;
+
+      deleteDynamicToolsByPath(targetPath, loaded.name);
+      dynamicTools.set(loaded.name, loaded);
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({
+              status: 'HOT_SWAP_SUCCESS',
+              tool: loaded.name,
+              fileName: loaded.fileName,
+              description: loaded.description,
+              loadedAt: loaded.loadedAt,
+            }, null, 2),
+          },
+        ],
+      };
+    } finally {
+      try {
+        if (fs.existsSync(tmpPath)) {
+          fs.unlinkSync(tmpPath);
+        }
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
   }
 
   // 3. Built-in: Apply live UI via CDP
   if (name === 'dsh_apply_live_ui') {
     const cdpScript = path.resolve(SCRIPTS_DIR, 'cdp-injector.mjs');
+    const cliArgs = [cdpScript, 'apply', ...(args?.silent ? ['--silent'] : [])];
     try {
-      const output = execSync(`node "${cdpScript}" apply`, { encoding: 'utf8', timeout: 8000 });
+      const { stdout, stderr } = await execFileAsync(process.execPath, cliArgs, {
+        encoding: 'utf8',
+        timeout: 8000,
+      });
+      const output = (stdout || stderr || '').trim();
       return {
         content: [
           {
             type: 'text',
-            text: JSON.stringify({ status: 'LIVE_UI_APPLIED', output: output.trim() }, null, 2),
+            text: JSON.stringify({ status: 'LIVE_UI_APPLIED', output }, null, 2),
           },
         ],
       };
@@ -246,6 +369,12 @@ async function processMessage(line) {
   try {
     msg = JSON.parse(trimmed);
   } catch {
+    sendResponse(null, null, { code: -32700, message: 'Parse error' });
+    return;
+  }
+
+  if (!msg || typeof msg !== 'object' || Array.isArray(msg)) {
+    sendResponse(null, null, { code: -32600, message: 'Invalid Request' });
     return;
   }
 
@@ -261,14 +390,20 @@ async function processMessage(line) {
 
   try {
     if (method === 'initialize') {
+      const requestedVersion = params?.protocolVersion;
+      const protocolVersion =
+        typeof requestedVersion === 'string' && SUPPORTED_PROTOCOL_VERSIONS.has(requestedVersion)
+          ? requestedVersion
+          : DEFAULT_PROTOCOL_VERSION;
+
       sendResponse(id, {
-        protocolVersion: '2024-11-05',
+        protocolVersion,
         capabilities: {
           tools: {},
         },
         serverInfo: {
           name: 'dsh-core',
-          version: '1.0.0',
+          version: '3.3.0',
         },
       });
     } else if (method === 'ping') {
@@ -289,15 +424,12 @@ async function processMessage(line) {
   }
 }
 
-let messageQueue = Promise.resolve();
+// Pre-load dynamic tools before processing queued stdio messages
+let messageQueue = refreshAllDynamicTools().catch(() => {});
 
 function main() {
-  // Pre-load dynamic tools
-  refreshAllDynamicTools().catch(() => {});
-
   const rl = readline.createInterface({
     input: process.stdin,
-    output: process.stdout,
     terminal: false,
   });
 

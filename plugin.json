@@ -1,14 +1,14 @@
 {
   "name": "agy-dsh-harness",
   "displayName": "AGY-DSH Harness",
-  "description": "Function-first Matte #111113 theme engine, optimistic Redux-synced Context/Quota HUD, post-/compact instant context update, 1:1 native Usage quota pools, exact enum-mapped per-step pricing, Unified Segmented Effort Control, layout-locked Lexical Smooth Caret, Gray Tabby Nova & Bit Articulated Mascots (dots-only thinking, grounded hover, 30s sleep), and update-safe native ASAR self-healing for Google Antigravity 2.0.",
-  "version": "3.2.0",
+  "description": "Light-Mode-safe Matte #111113 theme, Expressive 560x560 Soft-Fade Home Doodle, optimistic Redux-synced Context/Quota HUD, Home-guarded 1-click Seal, Segmented Effort Control, Layout-Locked Lexical Smooth Caret, Pixelcore Duo Mascots (56px Nova & 36px Bit PNG strips), and hardened ASAR/MCP runtime for Google Antigravity 2.0.",
+  "version": "3.3.0",
   "author": {
     "name": "AGY-DSH Team"
   },
   "suggestedPrompts": [
     "Diagnose and heal AGY-DSH Harness after an Antigravity update",
-    "Show AGY-DSH Harness injection status, Duo Mascot state, and real-time benchmark",
+    "Show AGY-DSH Harness injection status, Pixelcore Duo Mascots state, and real-time benchmark",
     "Inject AGY-DSH Harness theme and HUD overlay into Antigravity"
   ]
 }

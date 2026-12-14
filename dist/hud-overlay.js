@@ -1,8 +1,8 @@
 /**
- * AGY-DSH Harness HUD Overlay (v3.2.0 - Phase 6.3 Optimistic UI, Caret/Mascot Stability & Gray Tabby Nova)
+ * AGY-DSH Harness HUD Overlay (v3.3.0 - Pixelcore Mascots, Home HUD Guard & Memory Hygiene)
  * Real Per-Model Window Basis, Post-Compact Optimistic Context, 1:1 Native Quota Sync,
  * Reactive Redux Store Subscription, Exact Enum-Mapped Per-Step Pricing, In-Composer View Usage,
- * Unified Segmented Effort Control, Layout-Synced Lexical Smooth Caret & Articulated Duo Mascots (Gray Tabby Nova & Bit)
+ * Unified Segmented Effort Control, Layout-Synced Lexical Smooth Caret & Pixelcore Duo Mascots (Nova & Bit)
  */
 
 (() => {
@@ -31,19 +31,24 @@
   let composerResizeObserver = null;
   let observedComposerTarget = null;
   let popoverHideTimer = null;
+  let sealFeedbackTimer = null;
   let ctxPopoverEl = null;
   let isPopoverOpen = false;
   let isPopoverPinned = false;
   let pillBarEl = null;
   let miniPillEl = null;
   let sealPillEl = null;
+  let cardHostEl = null;
+  let shadow = null;
+  let cardState = null;
+  let isCardOpen = true;
+  let lastCardStateKey = '';
   let totalsList = [];
 
   const harness = {
-    version: '3.2.0',
-    observers: [],
+    version: '3.3.0',
     intervals: [],
-    timeouts: [],
+    timeouts: new Set(),
     vpObserver: null,
     rootObserver: null,
     composerResizeObserver: null,
@@ -52,7 +57,7 @@
     hideCaret: null,
     docClickHandler: null,
     docPointerHandler: null,
-    zoomKeyHandler: null,
+    keyHandler: null,
     visibilityHandler: null,
     beforeUnloadHandler: null,
     caretCleanup: null,
@@ -94,7 +99,6 @@
         modelName: modName,
         quotaLoaded: Boolean(this.cachedQuota),
         trajCacheSize: cacheSize,
-        observersCount: this.observers.length + (this.vpObserver ? 1 : 0) + (this.rootObserver ? 1 : 0),
       };
     },
     disconnectAll() {
@@ -114,10 +118,6 @@
         try { composerResizeObserver.disconnect(); } catch {}
         composerResizeObserver = null;
       }
-      for (const obs of this.observers) {
-        try { obs.disconnect(); } catch {}
-      }
-      this.observers = [];
       observedComposerTarget = null;
       this.composerResizeObserver = null;
 
@@ -136,9 +136,9 @@
         } catch {}
         this.docPointerHandler = null;
       }
-      if (this.zoomKeyHandler) {
-        try { window.removeEventListener('keydown', this.zoomKeyHandler, { capture: true }); } catch {}
-        this.zoomKeyHandler = null;
+      if (this.keyHandler) {
+        try { window.removeEventListener('keydown', this.keyHandler, { capture: true }); } catch {}
+        this.keyHandler = null;
       }
       if (this.visibilityHandler) {
         try { document.removeEventListener('visibilitychange', this.visibilityHandler); } catch {}
@@ -170,11 +170,15 @@
       for (const t of this.timeouts) {
         try { clearTimeout(t); } catch {}
       }
-      this.timeouts = [];
+      this.timeouts.clear();
 
       if (popoverHideTimer) {
         clearTimeout(popoverHideTimer);
         popoverHideTimer = null;
+      }
+      if (sealFeedbackTimer) {
+        clearTimeout(sealFeedbackTimer);
+        sealFeedbackTimer = null;
       }
       if (ctxPopoverEl) {
         try { ctxPopoverEl.remove(); } catch {}
@@ -185,12 +189,20 @@
       document.querySelectorAll('#agy-dsh-pill-bar, #agy-mascot-duo, #agy-astro-cat, #agy-cowork-buddy, #agy-effort-popover, .agy-smooth-caret').forEach((el) => {
         try { el.remove(); } catch {}
       });
-      document.querySelectorAll('#agy-mini-context-pill, #agy-seal-pill, #agy-events-pill, #agy-creator-pill').forEach((el) => {
+      document.querySelectorAll('#agy-mini-context-pill, #agy-seal-pill').forEach((el) => {
+        try { el.remove(); } catch {}
+      });
+      document.querySelectorAll('#agy-context-card').forEach((el) => {
         try { el.remove(); } catch {}
       });
       pillBarEl = null;
       miniPillEl = null;
       sealPillEl = null;
+      cardHostEl = null;
+      shadow = null;
+      cardState = null;
+      isCardOpen = true;
+      lastCardStateKey = '';
       document.querySelectorAll('[data-dsh-injected="true"]').forEach((el) => {
         try {
           if (el.id !== 'agy-dsh-theme-css') el.remove();
@@ -206,6 +218,15 @@
     },
   };
   window.__AGY_DSH_HARNESS__ = harness;
+
+  function trackTimeout(fn, delayMs) {
+    const id = setTimeout(() => {
+      harness.timeouts.delete(id);
+      fn();
+    }, delayMs);
+    harness.timeouts.add(id);
+    return id;
+  }
 
   // 1.1 Native Windows Titlebar Control Synchronization (respects Light Mode)
   try {
@@ -1126,7 +1147,7 @@
   function initThemeVariables() {
     try {
       document.documentElement.style.setProperty('--dsh-accent', '#fab387');
-      document.documentElement.style.setProperty('--dsh-doodle-opacity', '0.06');
+      document.documentElement.style.setProperty('--dsh-doodle-opacity', '0.08');
     } catch {}
   }
 
@@ -1382,16 +1403,7 @@
             <div class="agy-pop-row"><span class="agy-pop-lbl">Session Total</span><span class="agy-pop-val pop-total">--</span></div>
             <div class="agy-pop-row"><span class="agy-pop-lbl">Est. Runway</span><span class="agy-pop-val pop-runway">--</span></div>
             <div class="agy-pop-divider"></div>
-            <div class="agy-quota-pools pop-session-quotas">
-              <div class="agy-quota-row">
-                <div class="agy-quota-top"><span class="pop-quota-5h-lbl">Quota (5h)</span><span class="pop-val pop-quota-5h">--</span></div>
-                <div class="agy-quota-track"><div class="agy-quota-fill pop-quota-bar-5h" style="width:0%"></div></div>
-              </div>
-              <div class="agy-quota-row">
-                <div class="agy-quota-top"><span>Quota (Weekly)</span><span class="pop-val pop-quota-wk">--</span></div>
-                <div class="agy-quota-track"><div class="agy-quota-fill pop-quota-bar-wk" style="width:0%"></div></div>
-              </div>
-            </div>
+            <div class="agy-quota-pools pop-session-quotas"></div>
           </div>
           <div class="agy-pop-pane" data-pop-pane="usage" hidden>
             <div class="agy-section-label" style="margin-top:0;">Live Account Quota (Native)</div>
@@ -1534,7 +1546,8 @@
     );
 
     const activeRate = resolveModelPricing(modelName, used);
-    setIfChanged('.pop-rate', `${activeRate.label} /1M · 0.1x cache`);
+    const cacheMult = activeRate.in > 0 ? +(activeRate.cacheRead / activeRate.in).toFixed(2) : 0.1;
+    setIfChanged('.pop-rate', `${activeRate.label} /1M · ${cacheMult}x cache`);
 
     const cRead = usage ? fmt(usage.cacheReadTokens) : '0';
     const cWrite = usage ? fmt(usage.cacheWriteTokens) : '0';
@@ -1842,8 +1855,8 @@
           let nextHtml = '';
           if (!lastUsageState.hasData) {
             nextHtml = isCompactHUD
-              ? '<span class="agy-pill-num">-- · --</span>'
-              : 'Context <span class="agy-pill-num">--</span>';
+              ? '<span class="agy-pill-num">--</span>'
+              : '<span class="agy-pill-num">Ready</span>';
           } else {
             const winFmt = fmt(lastUsageState.windowSize);
             const prefix = lastUsageState.usage?.isCompacted ? '~' : '';
@@ -1861,16 +1874,25 @@
         }
       }
 
+      const isActiveChat = Boolean(lastUsageState.currentId || lastUsageState.hasData);
       if (sealPillEl) {
-        const isAlert = lastUsageState.hasData && (lastUsageState.ratio >= 0.80 || lastUsageState.level === 'warn' || lastUsageState.level === 'critical');
-        sealPillEl.classList.toggle('alert', isAlert);
+        sealPillEl.hidden = !isActiveChat;
+        sealPillEl.disabled = !isActiveChat;
+        if (!isActiveChat) {
+          sealPillEl.style.setProperty('display', 'none', 'important');
+          sealPillEl.classList.remove('alert');
+        } else {
+          sealPillEl.style.removeProperty('display');
+          const isAlert = lastUsageState.hasData && (lastUsageState.ratio >= 0.80 || lastUsageState.level === 'warn' || lastUsageState.level === 'critical');
+          sealPillEl.classList.toggle('alert', isAlert);
 
-        if (!sealPillEl.hasAttribute('data-custom-status')) {
-          const nextHtml = isCompactHUD
-            ? `${SEAL_ICON_SVG}<span class="seal-label">${isAlert ? 'Seal!' : 'Seal'}</span>`
-            : `${SEAL_ICON_SVG}<span class="seal-label">${isAlert ? 'Seal Now' : 'Seal'}</span>`;
-          if (sealPillEl.innerHTML !== nextHtml) {
-            sealPillEl.innerHTML = nextHtml;
+          if (!sealPillEl.hasAttribute('data-custom-status')) {
+            const nextHtml = isCompactHUD
+              ? `${SEAL_ICON_SVG}<span class="seal-label">${isAlert ? 'Seal!' : 'Seal'}</span>`
+              : `${SEAL_ICON_SVG}<span class="seal-label">${isAlert ? 'Seal Now' : 'Seal'}</span>`;
+            if (sealPillEl.innerHTML !== nextHtml) {
+              sealPillEl.innerHTML = nextHtml;
+            }
           }
         }
       }
@@ -1945,16 +1967,19 @@
     checkComposerWidth();
   }
 
-  let sealFeedbackTimer = null;
   function setSealFeedback(html, type = 'warn', durationMs = 2000) {
     if (!sealPillEl) return;
-    if (sealFeedbackTimer) clearTimeout(sealFeedbackTimer);
+    if (sealFeedbackTimer) {
+      clearTimeout(sealFeedbackTimer);
+      harness.timeouts.delete(sealFeedbackTimer);
+      sealFeedbackTimer = null;
+    }
     sealPillEl.setAttribute('data-custom-status', 'true');
     sealPillEl.innerHTML = html;
     sealPillEl.classList.remove('status-active', 'status-warn');
     sealPillEl.classList.add(type === 'active' ? 'status-active' : 'status-warn');
 
-    sealFeedbackTimer = setTimeout(() => {
+    sealFeedbackTimer = trackTimeout(() => {
       if (sealPillEl) {
         sealPillEl.removeAttribute('data-custom-status');
         sealPillEl.classList.remove('status-active', 'status-warn');
@@ -1969,6 +1994,11 @@
     const now = Date.now();
     if (now - lastSealClickAt < 250) return;
     lastSealClickAt = now;
+
+    if (!lastUsageState.currentId && !lastUsageState.hasData) {
+      setSealFeedback(`${WARN_ICON_SVG}<span>No active session</span>`, 'warn', 2000);
+      return;
+    }
 
     const card = document.querySelector('.surface-composer-card');
     if (!card) return;
@@ -2001,7 +2031,7 @@
       editor.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
-    setTimeout(() => {
+    trackTimeout(() => {
       const sendBtn = card.querySelector('[data-testid="send-button"]') ||
                       card.querySelector('button[aria-label*="Send"]') ||
                       card.querySelector('.agy-send-button');
@@ -2021,7 +2051,7 @@
 
     if (!pillBarEl || !pillBarEl.isConnected) {
       document.querySelectorAll('#agy-dsh-pill-bar').forEach((b) => b.remove());
-      document.querySelectorAll('#agy-mini-context-pill, #agy-seal-pill, #agy-events-pill, #agy-creator-pill').forEach((el) => el.remove());
+      document.querySelectorAll('#agy-mini-context-pill, #agy-seal-pill').forEach((el) => el.remove());
       pillBarEl = null;
       miniPillEl = null;
       sealPillEl = null;
@@ -2029,7 +2059,7 @@
       document.querySelectorAll('#agy-dsh-pill-bar').forEach((b) => {
         if (b !== pillBarEl) b.remove();
       });
-      document.querySelectorAll('#agy-mini-context-pill, #agy-seal-pill, #agy-events-pill, #agy-creator-pill').forEach((el) => {
+      document.querySelectorAll('#agy-mini-context-pill, #agy-seal-pill').forEach((el) => {
         if (!pillBarEl.contains(el)) el.remove();
       });
     }
@@ -2049,7 +2079,7 @@
       miniPillEl.setAttribute('data-pinned', 'false');
       miniPillEl.setAttribute('aria-expanded', 'false');
       miniPillEl.setAttribute('title', 'Hover to preview session context · Click to pin & View Usage');
-      miniPillEl.innerHTML = `<span class="agy-ring-wrap">${buildRingMarkup(16, 2, 6)}</span><span class="pill-text">Context <span class="agy-pill-num">--</span></span><span class="agy-pin-dot" aria-hidden="true"></span>`;
+      miniPillEl.innerHTML = `<span class="agy-ring-wrap">${buildRingMarkup(16, 2, 6)}</span><span class="pill-text"><span class="agy-pill-num">Ready</span></span><span class="agy-pin-dot" aria-hidden="true"></span>`;
 
       miniPillEl.addEventListener('mouseenter', () => {
         if (!isPopoverPinned) {
@@ -2069,6 +2099,8 @@
       sealPillEl.className = 'agy-pill-btn';
       sealPillEl.setAttribute('data-dsh-injected', 'true');
       sealPillEl.setAttribute('title', '1-Click Seal Session & Generate Handoff Bootstrap Prompt');
+      sealPillEl.hidden = true;
+      sealPillEl.disabled = true;
       sealPillEl.innerHTML = `${SEAL_ICON_SVG}<span class="seal-label">Seal</span>`;
 
       pillBarEl.appendChild(miniPillEl);
@@ -2142,10 +2174,7 @@
   // ─────────────────────────────────────────────────────────────────────────────
   // 5. Visual Context Meter (Overview Panel Full Card)
   // ─────────────────────────────────────────────────────────────────────────────
-  let cardHostEl = null;
-  let shadow = null;
-  let cardState = null;
-  let isCardOpen = true;
+  // (cardHostEl, shadow, cardState, isCardOpen, lastCardStateKey hoisted at Section 1)
 
   function mountContextCard() {
     const list = document.querySelector('[data-testid="overview-panel"] > .overflow-y-auto');
@@ -2214,7 +2243,6 @@
     return true;
   }
 
-  let lastCardStateKey = '';
   function renderContextCard(usage, limits, convTotal, groups) {
     if (!mountContextCard() || !cardState) return;
 
@@ -2248,16 +2276,19 @@
       .map((p) => `<span class="seg${p.id === 'free' ? ' free' : ''}" style="--v:${Math.max(p.tokens / Math.max(windowSize, 1), 0.003)};--c:${p.color}"></span>`)
       .join('');
 
-    cardState.legend.innerHTML = parts
-      .filter((p) => p.id !== 'free' && p.tokens > 0)
-      .map((p) => `
+    let legendHtml = '';
+    for (const p of parts) {
+      if (p.id === 'free' || !(p.tokens > 0)) continue;
+      legendHtml += `
         <li class="row">
           <span class="dot" style="--c:${p.color}"></span>
           <span class="name">${escapeHtml(p.name)}</span>
           <span class="n">${fmt(p.tokens)}</span>
           <span class="p">${pct(p.tokens, windowSize)}</span>
         </li>
-      `).join('');
+      `;
+    }
+    cardState.legend.innerHTML = legendHtml;
 
     if (convTotal && (convTotal.input || convTotal.output)) {
       cardState.total.hidden = false;
@@ -2568,11 +2599,10 @@
         resolved.selectStep(step);
         lastStateFingerprint = '';
         tick(true);
-        const t = setTimeout(() => {
+        trackTimeout(() => {
           lastStateFingerprint = '';
           tick(true);
         }, 70);
-        harness.timeouts.push(t);
       }
     };
 
@@ -3003,8 +3033,8 @@
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // 10. Articulated Duo Cowork Mascots (#agy-mascot-duo: Nova Astro-Cat & Bit Mini-Bot)
-  //     Persistent Single-DOM Vector Rig (Zero innerHTML Swaps -> Butter-Smooth CSS Transitions)
+  // 10. Pixelcore Duo Cowork Mascots (#agy-mascot-duo: Nova Astro-Cat & Bit Mini-Bot)
+  //     Persistent Single-DOM Sprite Containers (Zero innerHTML Swaps -> Smooth State Bridge)
   // ─────────────────────────────────────────────────────────────────────────────
   const MASCOT_MIN_DWELL_MS = 1100;
   const MASCOT_BRIDGE_MS = {
@@ -3029,158 +3059,6 @@
     el: null,
     wasRunning: false,
   };
-
-  function buildNovaCatRigSvg() {
-    return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <ellipse class="cat-shadow" cx="32" cy="59.2" rx="17.5" ry="3.1" fill="rgba(148,163,184,0.22)"/>
-      <g class="cat-rig">
-        <g class="cat-tail">
-          <path d="M21 51.5 C10.5 52.5 7 43.5 11.2 35.8 C13 32.4 16.5 33.4 15.2 36.8 C13.5 41.2 16 45.8 21.5 46.6" fill="none" stroke="#23252c" stroke-width="5.6" stroke-linecap="round"/>
-          <path d="M21 51.5 C10.5 52.5 7 43.5 11.2 35.8 C13 32.4 16.5 33.4 15.2 36.8 C13.5 41.2 16 45.8 21.5 46.6" fill="none" stroke="#a8aebc" stroke-width="3.4" stroke-linecap="round"/>
-          <!-- Gray tabby tail rings -->
-          <path d="M21 51.5 C10.5 52.5 7 43.5 11.2 35.8 C13 32.4 16.5 33.4 15.2 36.8 C13.5 41.2 16 45.8 21.5 46.6" fill="none" stroke="#4e5463" stroke-width="3.4" stroke-dasharray="2.4 3.4" stroke-dashoffset="1.2" stroke-linecap="butt"/>
-          <circle cx="13.2" cy="34.9" r="1.8" fill="#4e5463"/>
-        </g>
-        <g class="cat-body">
-          <path d="M20.2 54.6 C19.5 43.5 23.2 36 32 36 C40.8 36 44.5 43.5 43.8 54.6 C43.6 57.4 40.4 58.6 32 58.6 C23.6 58.6 20.4 57.4 20.2 54.6 Z" fill="#a8aebc" stroke="#23252c" stroke-width="1.45" stroke-linejoin="round"/>
-          <!-- Gray tabby mackerel body & flank stripes -->
-          <path d="M21.2 44.2 Q24.2 44.8 26.2 43.5 M20.5 48.2 Q23.8 49.0 26.2 47.7 M20.6 52.0 Q23.6 52.6 25.6 51.6" fill="none" stroke="#4e5463" stroke-width="1.65" stroke-linecap="round"/>
-          <path d="M42.8 44.2 Q39.8 44.8 37.8 43.5 M43.5 48.2 Q40.2 49.0 37.8 47.7 M43.4 52.0 Q40.4 52.6 38.4 51.6" fill="none" stroke="#4e5463" stroke-width="1.65" stroke-linecap="round"/>
-          <!-- Soft silver-cream chest & belly -->
-          <ellipse cx="32" cy="49.4" rx="6.6" ry="6.6" fill="#e4e7ef"/>
-          <path d="M23.6 38.2 Q32 42.2 40.4 38.2" fill="none" stroke="#fab387" stroke-width="3" stroke-linecap="round"/>
-          <circle class="cat-collar-gem" cx="32" cy="40.6" r="2.2" fill="#89dceb" stroke="#23252c" stroke-width="0.9"/>
-          <!-- Silver-white tabby mitten paws -->
-          <g class="cat-paw-l">
-            <ellipse cx="24.5" cy="56.2" rx="4.2" ry="2.7" fill="#e4e7ef" stroke="#23252c" stroke-width="1.35"/>
-            <circle cx="24.5" cy="56.4" r="1" fill="#f5c2e7"/>
-          </g>
-          <g class="cat-paw-r">
-            <ellipse cx="39.5" cy="56.2" rx="4.2" ry="2.7" fill="#e4e7ef" stroke="#23252c" stroke-width="1.35"/>
-            <circle cx="39.5" cy="56.4" r="1" fill="#f5c2e7"/>
-          </g>
-        </g>
-        <g class="cat-head">
-          <circle class="cat-helmet" cx="32" cy="24.5" r="19.2" fill="rgba(180,190,254,0.06)" stroke="rgba(180,190,254,0.36)" stroke-width="1.15"/>
-          <path class="cat-helmet-glint" d="M17.5 14.8 A16.5 16.5 0 0 1 26.8 8.8" fill="none" stroke="rgba(255,255,255,0.46)" stroke-width="1.6" stroke-linecap="round"/>
-          <g class="cat-ear-l">
-            <path d="M18.2 20.5 L15.2 6.8 L27.2 14.4 Z" fill="#a8aebc" stroke="#23252c" stroke-width="1.45" stroke-linejoin="round"/>
-            <path d="M16.1 10.6 L15.2 6.8 L19.2 9.4 Z" fill="#4e5463"/>
-            <path d="M19.2 17.8 L17.6 10.6 L24.1 14.8 Z" fill="#f5c2e7"/>
-          </g>
-          <g class="cat-ear-r">
-            <path d="M45.8 20.5 L48.8 6.8 L36.8 14.4 Z" fill="#a8aebc" stroke="#23252c" stroke-width="1.45" stroke-linejoin="round"/>
-            <path d="M47.9 10.6 L48.8 6.8 L44.8 9.4 Z" fill="#4e5463"/>
-            <path d="M44.8 17.8 L46.4 10.6 L39.9 14.8 Z" fill="#f5c2e7"/>
-          </g>
-          <ellipse cx="32" cy="24.8" rx="14.2" ry="12.2" fill="#a8aebc" stroke="#23252c" stroke-width="1.45"/>
-          <!-- Lighter tabby muzzle & chin pad -->
-          <ellipse cx="32" cy="29.3" rx="6.6" ry="4.5" fill="#e4e7ef"/>
-          <!-- Classic gray tabby forehead "M" crown stripes -->
-          <path d="M27.6 14.1 L28.9 18.0 L30.4 15.2 L32 18.3 L33.6 15.2 L35.1 18.0 L36.4 14.1" fill="none" stroke="#4e5463" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
-          <!-- Gray tabby cheek & temple stripes -->
-          <path d="M18.6 22.8 Q20.8 23.2 22.4 22.5 M18.3 25.8 Q20.6 26.2 22.2 25.6" fill="none" stroke="#4e5463" stroke-width="1.45" stroke-linecap="round"/>
-          <path d="M45.4 22.8 Q43.2 23.2 41.6 22.5 M45.7 25.8 Q43.4 26.2 41.8 25.6" fill="none" stroke="#4e5463" stroke-width="1.45" stroke-linecap="round"/>
-          <!-- Whiskers -->
-          <path d="M15.2 24.6 L20.4 25.3 M14.5 27.5 L20.2 27.5 M15.6 30.2 L20.6 29.3" stroke="#525866" stroke-width="1.05" stroke-linecap="round"/>
-          <path d="M48.8 24.6 L43.6 25.3 M49.5 27.5 L43.8 27.5 M48.4 30.2 L43.4 29.3" stroke="#525866" stroke-width="1.05" stroke-linecap="round"/>
-          <ellipse class="cat-blush" cx="22.8" cy="28" rx="2.6" ry="1.3" fill="#f38ba8"/>
-          <ellipse class="cat-blush" cx="41.2" cy="28" rx="2.6" ry="1.3" fill="#f38ba8"/>
-          <polygon points="30.3,26.4 33.7,26.4 32,28.2" fill="#f38ba8"/>
-          <path d="M28.6 29.6 Q30.3 31.3 32 29.3 Q33.7 31.3 35.4 29.6" fill="none" stroke="#2e313a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-          <g class="cat-eyes-group cat-eyes-awake">
-            <g class="cat-blink">
-              <circle cx="26.2" cy="23.5" r="2.55" fill="#18181b"/>
-              <circle cx="25.4" cy="22.6" r="0.95" fill="#ffffff"/>
-              <circle cx="37.8" cy="23.5" r="2.55" fill="#18181b"/>
-              <circle cx="37" cy="22.6" r="0.95" fill="#ffffff"/>
-            </g>
-          </g>
-          <g class="cat-eyes-group cat-eyes-think">
-            <circle cx="26.4" cy="23.2" r="2.65" fill="#18181b"/>
-            <circle cx="27.2" cy="22.1" r="1.05" fill="#b4befe"/>
-            <circle cx="38" cy="23.2" r="2.65" fill="#18181b"/>
-            <circle cx="38.8" cy="22.1" r="1.05" fill="#b4befe"/>
-          </g>
-          <g class="cat-eyes-group cat-eyes-work">
-            <g class="cat-blink">
-              <circle cx="26.2" cy="23.4" r="2.65" fill="#18181b"/>
-              <circle cx="25.3" cy="22.4" r="1.05" fill="#fab387"/>
-              <circle cx="27.2" cy="24.2" r="0.55" fill="#ffffff"/>
-              <circle cx="37.8" cy="23.4" r="2.65" fill="#18181b"/>
-              <circle cx="36.9" cy="22.4" r="1.05" fill="#fab387"/>
-              <circle cx="38.8" cy="24.2" r="0.55" fill="#ffffff"/>
-            </g>
-          </g>
-          <g class="cat-eyes-group cat-eyes-happy">
-            <path d="M23.5 24.4 Q26.2 20.8 28.9 24.4" fill="none" stroke="#18181b" stroke-width="2" stroke-linecap="round"/>
-            <path d="M35.1 24.4 Q37.8 20.8 40.5 24.4" fill="none" stroke="#18181b" stroke-width="2" stroke-linecap="round"/>
-          </g>
-          <g class="cat-eyes-group cat-eyes-sleep">
-            <path d="M23.6 23.6 Q26.2 26.2 28.8 23.6" fill="none" stroke="#2e313a" stroke-width="1.8" stroke-linecap="round"/>
-            <path d="M35.2 23.6 Q37.8 26.2 40.4 23.6" fill="none" stroke="#2e313a" stroke-width="1.8" stroke-linecap="round"/>
-          </g>
-          <g class="cat-eyes-group cat-eyes-error">
-            <path d="M24.2 21.6 L28.2 25.4 M28.2 21.6 L24.2 25.4" stroke="#f38ba8" stroke-width="1.9" stroke-linecap="round"/>
-            <path d="M35.8 21.6 L39.8 25.4 M39.8 21.6 L35.8 25.4" stroke="#f38ba8" stroke-width="1.9" stroke-linecap="round"/>
-          </g>
-        </g>
-      </g>
-    </svg>`;
-  }
-
-  function buildBitBotRigSvg() {
-    return `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <ellipse class="bot-shadow" cx="20" cy="36.8" rx="9.5" ry="2.1" fill="rgba(137,220,235,0.22)"/>
-      <g class="bot-rig">
-        <g class="bot-antenna">
-          <line x1="20" y1="11" x2="20" y2="5.8" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
-          <circle class="bot-led" cx="20" cy="4.6" r="2.4" fill="#89dceb" stroke="#27272a" stroke-width="0.9"/>
-        </g>
-        <g class="bot-wing-l">
-          <rect x="4.5" y="17" width="4" height="7.5" rx="2" fill="#cbd5e1" stroke="#27272a" stroke-width="1.2"/>
-        </g>
-        <g class="bot-wing-r">
-          <rect x="31.5" y="17" width="4" height="7.5" rx="2" fill="#cbd5e1" stroke="#27272a" stroke-width="1.2"/>
-        </g>
-        <g class="bot-body">
-          <rect x="8.2" y="10.8" width="23.6" height="18.6" rx="8.2" fill="#e4e4eb" stroke="#27272a" stroke-width="1.35"/>
-          <path d="M13.5 12.8 L26.5 12.8" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity="0.72"/>
-          <rect x="11.4" y="14.5" width="17.2" height="11.4" rx="4.8" fill="#141418"/>
-          <g class="bot-face-group bot-face-awake">
-            <circle cx="16.4" cy="19.8" r="1.75" fill="#89dceb"/>
-            <circle cx="23.6" cy="19.8" r="1.75" fill="#89dceb"/>
-            <path d="M18.2 22.8 Q20 24.1 21.8 22.8" fill="none" stroke="#89dceb" stroke-width="1.2" stroke-linecap="round"/>
-          </g>
-          <g class="bot-face-group bot-face-think">
-            <circle cx="15.2" cy="20.2" r="1.4" fill="#b4befe"/>
-            <circle cx="20" cy="20.2" r="1.4" fill="#b4befe"/>
-            <circle cx="24.8" cy="20.2" r="1.4" fill="#b4befe"/>
-          </g>
-          <g class="bot-face-group bot-face-work">
-            <path d="M14.4 20.6 Q16.4 17.8 18.4 20.6" fill="none" stroke="#fab387" stroke-width="1.75" stroke-linecap="round"/>
-            <path d="M21.6 20.6 Q23.6 17.8 25.6 20.6" fill="none" stroke="#fab387" stroke-width="1.75" stroke-linecap="round"/>
-            <path d="M18.2 23 Q20 24.4 21.8 23" fill="none" stroke="#a6e3a1" stroke-width="1.2" stroke-linecap="round"/>
-          </g>
-          <g class="bot-face-group bot-face-happy">
-            <path d="M14.4 20.6 Q16.4 17.8 18.4 20.6" fill="none" stroke="#a6e3a1" stroke-width="1.85" stroke-linecap="round"/>
-            <path d="M21.6 20.6 Q23.6 17.8 25.6 20.6" fill="none" stroke="#a6e3a1" stroke-width="1.85" stroke-linecap="round"/>
-            <path d="M17.8 22.8 Q20 24.8 22.2 22.8" fill="none" stroke="#a6e3a1" stroke-width="1.3" stroke-linecap="round"/>
-          </g>
-          <g class="bot-face-group bot-face-sleep">
-            <line x1="14.5" y1="20.3" x2="18.2" y2="20.3" stroke="#89dceb" stroke-width="1.6" stroke-linecap="round" opacity="0.82"/>
-            <line x1="21.8" y1="20.3" x2="25.5" y2="20.3" stroke="#89dceb" stroke-width="1.6" stroke-linecap="round" opacity="0.82"/>
-          </g>
-          <g class="bot-face-group bot-face-error">
-            <line x1="20" y1="16.8" x2="20" y2="21" stroke="#f38ba8" stroke-width="2" stroke-linecap="round"/>
-            <circle cx="20" cy="23.4" r="1.2" fill="#f38ba8"/>
-          </g>
-          <path d="M15.4 29.5 L24.6 29.5 L23 32.4 L17 32.4 Z" fill="#94a3b8" stroke="#27272a" stroke-width="1.1" stroke-linejoin="round"/>
-          <ellipse class="bot-thrust" cx="20" cy="33.4" rx="3.4" ry="1.1" fill="#89dceb" opacity="0.65"/>
-        </g>
-      </g>
-    </svg>`;
-  }
 
   function computePopupVisible() {
     const popups = document.querySelectorAll('[role="listbox"], .agy-overlay[role="menu"]');
@@ -3230,8 +3108,8 @@
           </div>
           <div class="mascot-error-fx">!</div>
         </div>
-        <div id="agy-astro-cat"><span class="cat-art">${buildNovaCatRigSvg()}</span></div>
-        <div id="agy-cowork-buddy"><span class="buddy-art">${buildBitBotRigSvg()}</span></div>
+        <div id="agy-astro-cat"><div class="pixel-sprite nova-sprite" aria-hidden="true"></div></div>
+        <div id="agy-cowork-buddy"><div class="pixel-sprite bit-sprite" aria-hidden="true"></div></div>
       `;
       duo.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -3603,7 +3481,7 @@
       }
       if (!hasExternalChange || rootSyncTimer) return;
       // Fast 50ms debounce for crisp optimistic mounting on Home / session switch without per-frame reflows
-      rootSyncTimer = setTimeout(() => {
+      rootSyncTimer = trackTimeout(() => {
         rootSyncTimer = null;
         const prevVp = harness.activeViewport;
         reattachViewportObserver();
@@ -3620,7 +3498,6 @@
           tick(true);
         }
       }, 50);
-      harness.timeouts.push(rootSyncTimer);
     });
 
     rootObs.observe(rootEl, { childList: true, subtree: true });
@@ -3666,12 +3543,11 @@
         }
 
         if (!storeTickTimer) {
-          storeTickTimer = setTimeout(() => {
+          storeTickTimer = trackTimeout(() => {
             storeTickTimer = null;
             lastStateFingerprint = '';
             tick(true);
           }, 60);
-          harness.timeouts.push(storeTickTimer);
         }
       } catch {}
     });
@@ -3746,7 +3622,7 @@
         markAstroActivity(false);
       }
     };
-    harness.zoomKeyHandler = keyHandler;
+    harness.keyHandler = keyHandler;
     window.addEventListener('keydown', keyHandler, { capture: true });
   }
 
@@ -3771,5 +3647,5 @@
   const timer = setInterval(() => tick(false), 5000);
   harness.intervals.push(timer);
 
-  console.log('[AGY-DSH] HUD Overlay v3.2.0 initialized: Optimistic Redux Sync, 1:1 Native Quota, Post-Compact Context, Caret/Mascot Lock & Gray Tabby Nova.');
+  console.log('[AGY-DSH] HUD Overlay v3.3.0 initialized: Pixelcore Mascots, Home HUD Guard, Light-Mode Isolation & Memory Hygiene.');
 })();
