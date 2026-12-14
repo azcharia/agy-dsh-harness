@@ -1,0 +1,14 @@
+{
+  "project": "agy-dsh-harness",
+  "profiles": ["software"],
+  "allowedMarkdownDirs": [],
+  "protectedPaths": [
+    ".agents/hooks.json",
+    ".agents/hooks/**",
+    ".agents/project-profile.json",
+    ".oxlintrc.json",
+    "tests/acceptance/**",
+    "**/*.acceptance.*",
+    "**/*.spec.*"
+  ]
+}

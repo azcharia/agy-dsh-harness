@@ -19,3 +19,8 @@ logs/*.jsonl
 scratch/
 tmp/
 *.tmp
+.verify-artifacts/
+
+# Generated & staged artifacts
+scripts/apply-staged-asar.cmd
+tools/pixelcore-mascots/shots/

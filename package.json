@@ -1,0 +1,21 @@
+{
+  "name": "agy-dsh-harness",
+  "version": "3.3.0",
+  "private": true,
+  "description": "AGY-DSH Harness for Google Antigravity 2.0",
+  "scripts": {
+    "lint": "oxlint",
+    "test": "node --test tests/acceptance/*.test.mjs",
+    "verify": "node scripts/verify-cli.mjs gate"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@electron/asar": "4.3.4"
+  },
+  "devDependencies": {
+    "@oxlint/plugins": "1.98.0",
+    "oxlint": "1.98.0"
+  }
+}
