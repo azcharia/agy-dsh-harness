@@ -3132,24 +3132,30 @@
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // 10. Minimalist Corner Status Sign (#agypulse-status-sign — Zero Mascots)
+  // 10. Pure-Animation Minimalist Corner Status Sign (#agypulse-status-sign)
   // ─────────────────────────────────────────────────────────────────────────────
-  const STATUS_MIN_DWELL_MS = 900;
-  const STATUS_LABELS = {
+  const STATUS_MIN_DWELL_MS = 950;
+  const STATUS_MORPH_PAUSE_MS = 140;
+  const STATUS_ARIA_LABELS = {
     thinking: 'Reasoning',
-    working: 'Working',
-    done: 'Done',
-    error: 'Attention',
+    working: 'Executing tools',
+    responding: 'Streaming response',
+    waiting: 'Awaiting input',
+    done: 'Completed',
+    error: 'Attention required',
     idle: '',
     resting: '',
     sleeping: '',
   };
+  const ACTIVE_PHASES = new Set(['thinking', 'working', 'responding', 'waiting']);
   const astroCatState = {
     mode: 'idle',
+    pendingMode: null,
     lastActivityAt: Date.now(),
     dwellUntil: 0,
     doneUntil: 0,
     syncTimer: null,
+    morphTimer: null,
     el: null,
     wasRunning: false,
   };
@@ -3194,11 +3200,12 @@
       sign.innerHTML = `
         <span class="agypulse-sign-glyph" aria-hidden="true">
           <span class="agypulse-sign-bars"><i></i><i></i><i></i></span>
-          <span class="agypulse-sign-pulse"></span>
+          <svg class="agypulse-sign-orbit" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 2.2A5.8 5.8 0 0 1 13.8 8"/><path d="M8 13.8A5.8 5.8 0 0 1 2.2 8" opacity="0.45"/></svg>
+          <span class="agypulse-sign-dots"><i></i><i></i><i></i></span>
+          <span class="agypulse-sign-beacon"></span>
           <svg class="agypulse-sign-svg agypulse-sign-check" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 6.3 L4.8 8.9 L9.8 3.2"/></svg>
           <svg class="agypulse-sign-svg agypulse-sign-alert" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 2.5 L6 6.8"/><circle cx="6" cy="9.4" r="0.8" fill="currentColor" stroke="none"/></svg>
         </span>
-        <span class="agypulse-sign-label"></span>
       `;
       host.appendChild(sign);
       astroCatState.el = sign;
@@ -3207,17 +3214,56 @@
     return true;
   }
 
-  function renderAstroCat(nextMode, popupVisibleOverride = null) {
-    if (!ensureMascotMounted(popupVisibleOverride)) return;
+  function commitStatusState(nextMode) {
+    if (!astroCatState.el) return;
     if (astroCatState.el.getAttribute('data-state') !== nextMode) {
       astroCatState.el.setAttribute('data-state', nextMode);
     }
-    const labelEl = astroCatState.el.querySelector('.agypulse-sign-label');
-    const nextLabel = STATUS_LABELS[nextMode] || '';
-    if (labelEl && labelEl.textContent !== nextLabel) {
-      labelEl.textContent = nextLabel;
+    const aria = STATUS_ARIA_LABELS[nextMode] || '';
+    if (aria) {
+      if (astroCatState.el.getAttribute('aria-label') !== aria) astroCatState.el.setAttribute('aria-label', aria);
+      if (astroCatState.el.getAttribute('title') !== aria) astroCatState.el.setAttribute('title', aria);
+    } else {
+      astroCatState.el.removeAttribute('aria-label');
+      astroCatState.el.removeAttribute('title');
     }
     astroCatState.mode = nextMode;
+  }
+
+  function renderAstroCat(nextMode, popupVisibleOverride = null) {
+    if (!ensureMascotMounted(popupVisibleOverride)) return;
+    const curMode = astroCatState.mode;
+    const isHidden = (m) => m === 'idle' || m === 'resting' || m === 'sleeping';
+
+    if (nextMode === curMode && !astroCatState.pendingMode) {
+      syncAstroCatVisibility(popupVisibleOverride);
+      return;
+    }
+    if (nextMode === astroCatState.pendingMode) {
+      syncAstroCatVisibility(popupVisibleOverride);
+      return;
+    }
+
+    if (astroCatState.morphTimer) {
+      clearTimeout(astroCatState.morphTimer);
+      astroCatState.morphTimer = null;
+    }
+
+    if (!isHidden(curMode) && !isHidden(nextMode) && curMode !== nextMode) {
+      astroCatState.pendingMode = nextMode;
+      astroCatState.el.setAttribute('data-morph', 'out');
+      astroCatState.morphTimer = setTimeout(() => {
+        astroCatState.morphTimer = null;
+        const targetMode = astroCatState.pendingMode || nextMode;
+        astroCatState.pendingMode = null;
+        commitStatusState(targetMode);
+        if (astroCatState.el) astroCatState.el.removeAttribute('data-morph');
+      }, STATUS_MORPH_PAUSE_MS);
+    } else {
+      astroCatState.pendingMode = null;
+      astroCatState.el.removeAttribute('data-morph');
+      commitStatusState(nextMode);
+    }
     syncAstroCatVisibility(popupVisibleOverride);
   }
 
@@ -3257,12 +3303,14 @@
     const isPlannerStep = stepCase === 'plannerResponse' || stepType === 15;
     const isUserInputStep = stepCase === 'userInput' || stepType === 14;
     const pv = lastStep?.step?.value;
-    const isThinking = isRunning && (
+    const isWaiting = stepStatus === 9 || sum?.status === 4;
+    const isThinking = isRunning && !isWaiting && (
       (isPlannerStep && !pv?.response && !(pv?.toolCalls?.length > 0)) ||
       (isRunActive && (stepStatus === 3 || isUserInputStep))
     );
+    const isResponding = isRunning && !isWaiting && isPlannerStep && Boolean(pv?.response) && !(pv?.toolCalls?.length > 0);
 
-    if (isRunning) {
+    if (isRunning || isWaiting) {
       astroCatState.wasRunning = true;
       astroCatState.lastActivityAt = now;
     } else if (astroCatState.wasRunning) {
@@ -3274,19 +3322,21 @@
 
     let next = 'idle';
     if (hasError) next = 'error';
+    else if (isWaiting) next = 'waiting';
     else if (isThinking) next = 'thinking';
+    else if (isResponding) next = 'responding';
     else if (isRunning) next = 'working';
     else if (now < astroCatState.doneUntil) next = 'done';
     else if (now - astroCatState.lastActivityAt >= ASTRO_CAT_SLEEP_MS) next = 'sleeping';
 
-    if ((astroCatState.mode === 'thinking' || astroCatState.mode === 'working') &&
-        (next === 'thinking' || next === 'working') &&
+    if (ACTIVE_PHASES.has(astroCatState.mode) &&
+        ACTIVE_PHASES.has(next) &&
         astroCatState.mode !== next &&
         now < astroCatState.dwellUntil) {
       syncAstroCatVisibility(popupVisibleOverride);
       return;
     }
-    if (next !== astroCatState.mode && (next === 'thinking' || next === 'working')) {
+    if (next !== astroCatState.mode && ACTIVE_PHASES.has(next)) {
       astroCatState.dwellUntil = now + STATUS_MIN_DWELL_MS;
     }
     renderAstroCat(next, popupVisibleOverride);
@@ -3297,6 +3347,11 @@
       clearTimeout(astroCatState.syncTimer);
       astroCatState.syncTimer = null;
     }
+    if (astroCatState.morphTimer) {
+      clearTimeout(astroCatState.morphTimer);
+      astroCatState.morphTimer = null;
+    }
+    astroCatState.pendingMode = null;
     if (astroCatState.el) {
       astroCatState.el.remove();
       astroCatState.el = null;

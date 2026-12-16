@@ -7,14 +7,14 @@
   <link rel="stylesheet" href="../dist/agypulse.css">
   <style>
     :root {
-      --background: #0d0d0f;
-      --card: #151518;
-      --popover: #18181b;
-      --secondary: rgba(255, 255, 255, 0.06);
-      --border: rgba(255, 255, 255, 0.11);
-      --foreground: #f4f4f5;
-      --muted-foreground: #a1a1aa;
-      --primary: #fab387;
+      --background: #070708;
+      --card: #131317;
+      --popover: #16161b;
+      --secondary: rgba(255, 255, 255, 0.075);
+      --border: rgba(255, 255, 255, 0.09);
+      --foreground: #ffffff;
+      --muted-foreground: #87888f;
+      --primary: #2f71e3;
     }
     body.theme-light {
       --background: #fafafa;
@@ -182,8 +182,8 @@
     }
     .sign-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
     }
     .sign-tile {
       padding: 16px;
@@ -222,11 +222,10 @@
     </div>
 
     <div class="surface-composer">
-      <div id="agypulse-status-sign" data-state="thinking" role="status">
+      <div id="agypulse-status-sign" data-state="thinking" role="status" aria-label="Reasoning" title="Reasoning">
         <span class="agypulse-sign-glyph" aria-hidden="true">
           <span class="agypulse-sign-bars"><i></i><i></i><i></i></span>
         </span>
-        <span class="agypulse-sign-label">Reasoning</span>
       </div>
       <div class="composer-meta">
         <span>This Computer</span>
@@ -280,35 +279,43 @@
     </div>
 
     <div>
-      <p class="sec-title">Corner Status Signs (Zero Mascots &bull; Auto-Hidden at Rest)</p>
+      <p class="sec-title">Corner Status Signs (6 Pure Animations &bull; Zero Text &bull; Smooth Phase Morph)</p>
       <div class="sign-grid">
         <div class="sign-tile">
-          <div class="agypulse-status-sign" data-state="thinking">
+          <div class="agypulse-status-sign" data-state="thinking" aria-label="Reasoning">
             <span class="agypulse-sign-glyph"><span class="agypulse-sign-bars"><i></i><i></i><i></i></span></span>
-            <span class="agypulse-sign-label">Reasoning</span>
           </div>
-          <span class="sign-note">Active planner thinking phase (3-bar wave)</span>
+          <span class="sign-note"><strong>Reasoning</strong> &middot; 3-bar wave</span>
         </div>
         <div class="sign-tile">
-          <div class="agypulse-status-sign" data-state="working">
-            <span class="agypulse-sign-glyph"><span class="agypulse-sign-pulse"></span></span>
-            <span class="agypulse-sign-label">Working</span>
+          <div class="agypulse-status-sign" data-state="working" aria-label="Executing tools">
+            <span class="agypulse-sign-glyph"><svg class="agypulse-sign-orbit" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 2.2A5.8 5.8 0 0 1 13.8 8"/><path d="M8 13.8A5.8 5.8 0 0 1 2.2 8" opacity="0.45"/></svg></span>
           </div>
-          <span class="sign-note">Tool execution &amp; streaming output (pulse ring)</span>
+          <span class="sign-note"><strong>Tools</strong> &middot; orbital spin</span>
         </div>
         <div class="sign-tile">
-          <div class="agypulse-status-sign" data-state="done">
+          <div class="agypulse-status-sign" data-state="responding" aria-label="Streaming response">
+            <span class="agypulse-sign-glyph"><span class="agypulse-sign-dots"><i></i><i></i><i></i></span></span>
+          </div>
+          <span class="sign-note"><strong>Responding</strong> &middot; 3-dot wave</span>
+        </div>
+        <div class="sign-tile">
+          <div class="agypulse-status-sign" data-state="waiting" aria-label="Awaiting input">
+            <span class="agypulse-sign-glyph"><span class="agypulse-sign-beacon"></span></span>
+          </div>
+          <span class="sign-note"><strong>Waiting</strong> &middot; beacon pulse</span>
+        </div>
+        <div class="sign-tile">
+          <div class="agypulse-status-sign" data-state="done" aria-label="Completed">
             <span class="agypulse-sign-glyph"><svg class="agypulse-sign-svg agypulse-sign-check" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 6.3 L4.8 8.9 L9.8 3.2"/></svg></span>
-            <span class="agypulse-sign-label">Done</span>
           </div>
-          <span class="sign-note">2.2s completion cue, then fades to 0% compute</span>
+          <span class="sign-note"><strong>Done</strong> &middot; check draw (2.2s)</span>
         </div>
         <div class="sign-tile">
-          <div class="agypulse-status-sign" data-state="error">
+          <div class="agypulse-status-sign" data-state="error" aria-label="Attention required">
             <span class="agypulse-sign-glyph"><svg class="agypulse-sign-svg agypulse-sign-alert" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 2.5 L6 6.8"/><circle cx="6" cy="9.4" r="0.8" fill="currentColor" stroke="none"/></svg></span>
-            <span class="agypulse-sign-label">Attention</span>
           </div>
-          <span class="sign-note">Non-benign turn error indicator</span>
+          <span class="sign-note"><strong>Attention</strong> &middot; alert beat</span>
         </div>
       </div>
     </div>

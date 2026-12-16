@@ -13,7 +13,7 @@
 - **100% Native-Preserving:** Zero theme color hijacking, zero `dist/utils.js` or `app_storage.json` patches, zero Home screen overrides, zero WCV browser-hole interference. Every injected control inherits Antigravity's native Dark/Light CSS tokens (`--card`, `--popover`, `--secondary`, `--foreground`, `--muted-foreground`, `--border`, `--primary`).
 - **Inline Telemetry Beside the Model Selector:** Context window ring (`14px`), real per-model capacity (`1M` Gemini, `200k` Claude, `131k` GPT-OSS, `272k` GPT-5/Codex), post-`/compact` drop, and hover/pin `Session` + `View Usage` + 1:1 native Account Quota pools sit directly inline to the right of `[data-testid="model-selector-trigger"]` — keeping the composer footer clear and clutter-free.
 - **Zero-Oscillation Effort Switch:** Native-token `150ms` segmented effort popover supporting multi-word efforts (`Extra High` / `XHigh`) and Orchestrator planners with `0` steady-state DOM writes.
-- **Minimalist Corner Status Sign (Zero Mascots):** Clean animated status badge at the top-right outer rim of `.surface-composer` showing `Reasoning`, `Working`, `Done`, or `Attention` during active turns, and fading to `0%` compute when idle, sleeping, or hidden.
+- **Minimalist Corner Status Sign (Zero Text, Zero Mascots):** Compact pure-animation glyph pill at the top-right outer rim of `.surface-composer` with smooth `140ms` phase morph across all 6 live agent phases (`thinking` 3-bar wave, `working` orbital spin, `responding` 3-dot wave, `waiting` beacon pulse, `done` stroke-draw check, `error` alert beat) — fading to `0%` compute at rest.
 - **Version-First Self-Heal (`v2.41.1+` Safe):** Always inspects installed `resources/app.asar` (`package.json`, `dist/main.js` anchors, and **both** `unpackDir` directories + root `unpack` files such as `icon.ico` in `v2.41.1+`) before patching, backed by `vm.Script` syntax gates, fail-closed integrity verification, and an O(1) `sourceMtimeMs` zero-I/O fast-path.
 
 ---
@@ -39,7 +39,7 @@ flowchart LR
 - **Inline Context Pill (`#agypulse-inline-bar`):** Mounted right beside `[data-testid="model-selector-trigger"]` with hairline divider, `14px` circular SVG gauge, and auto-compact mode below `560px`.
 - **Context & View Usage Popover (`#agypulse-ctx-popover`):** Hover preview / click pin showing Turn In/Out, Cache Hit %, Est. API Cost, Saved via Cache, Est. Runway, `View Usage` 50-session analytics, and live `8s`-TTL native Account Quota pools.
 - **Zero-Oscillation Effort Control (`#agypulse-effort-popover`):** Pure-CSS `150ms` segmented bar for standalone & Orchestrator models including multi-word `Extra High` / `XHigh`.
-- **Corner Status Sign (`#agypulse-status-sign`):** GPU-only (`transform` + `opacity`) cues for `Reasoning`, `Working`, `Done`, and `Attention`; hidden and zero-compute at rest and under `prefers-reduced-motion`.
+- **Corner Status Sign (`#agypulse-status-sign`):** Pure-animation GPU (`transform` + `opacity`) cues with `140ms` phase morph pause for `thinking`, `working`, `responding`, `waiting`, `done`, and `error`; zero text labels, hidden with `0%` compute at rest.
 - **Smooth Caret, Turn Token Counter & Code Block Tools:** Coalesced post-commit Lexical smooth caret (`0` RAF outside editor), tabular turn tokens, and code wrap/line-number toggles.
 
 ---

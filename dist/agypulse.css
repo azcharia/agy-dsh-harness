@@ -5,14 +5,17 @@
    ═════════════════════════════════════════════════════════════════════════════ */
 
 :root {
-  --ap-surface: var(--popover, var(--card, #18181b));
-  --ap-surface-2: var(--secondary, rgba(128, 128, 128, 0.12));
-  --ap-border: var(--border, rgba(128, 128, 128, 0.22));
+  --ap-surface: var(--popover, var(--card, #16161b));
+  --ap-surface-2: var(--secondary, rgba(255, 255, 255, 0.075));
+  --ap-border: var(--border, rgba(255, 255, 255, 0.09));
   --ap-fg: var(--foreground, inherit);
-  --ap-muted: var(--muted-foreground, #9ca3af);
-  --ap-accent: var(--primary, #fab387);
+  --ap-muted: var(--muted-foreground, #87888f);
+  --ap-accent: var(--primary, #2f71e3);
+  --ap-accent-hi: color-mix(in srgb, var(--ap-accent) 68%, var(--ap-fg));
   --ap-reason: #a5b4fc;
   --ap-work: #fbbf24;
+  --ap-respond: #7dd3fc;
+  --ap-wait: #c4b5fd;
   --ap-ok: #34d399;
   --ap-warn: #f59e0b;
   --ap-err: #fb7185;
@@ -517,9 +520,9 @@
 }
 
 [data-testid="model-selector-trigger"] .agypulse-effort-badge:hover {
-  background: color-mix(in srgb, var(--ap-accent) 14%, transparent);
-  color: var(--ap-accent);
-  border-color: color-mix(in srgb, var(--ap-accent) 38%, transparent);
+  background: color-mix(in srgb, var(--ap-accent) 16%, transparent);
+  color: var(--ap-accent-hi);
+  border-color: color-mix(in srgb, var(--ap-accent-hi) 42%, transparent);
 }
 
 #agypulse-effort-popover {
@@ -581,9 +584,9 @@
   bottom: 3px;
   left: 3px;
   border-radius: 6px;
-  background: var(--ap-surface);
-  border: 1px solid color-mix(in srgb, var(--ap-accent) 40%, var(--ap-border));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+  background: color-mix(in srgb, var(--ap-accent) 16%, var(--ap-surface));
+  border: 1px solid color-mix(in srgb, var(--ap-accent-hi) 48%, var(--ap-border));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
   pointer-events: none;
   transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), width 150ms cubic-bezier(0.22, 1, 0.36, 1);
   box-sizing: border-box;
@@ -617,7 +620,7 @@
 }
 
 .agypulse-effort-seg-btn[aria-pressed="true"] {
-  color: var(--ap-accent);
+  color: var(--ap-fg);
   font-weight: 600;
 }
 
@@ -628,7 +631,7 @@
   line-height: 1.4;
 }
 
-/* 4. Minimalist Animated Corner Status Sign (#agypulse-status-sign — Zero Mascots) */
+/* 4. Pure-Animation Minimalist Corner Status Sign (#agypulse-status-sign — Zero Text, Zero Mascots) */
 .surface-composer,
 .surface-composer-card {
   overflow: visible !important;
@@ -638,21 +641,18 @@
 .agypulse-status-sign {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 6px !important;
-  height: 22px !important;
-  padding: 0 9px !important;
+  justify-content: center !important;
+  height: 24px !important;
+  min-width: 32px !important;
+  padding: 0 8px !important;
   border-radius: 9999px !important;
   background: var(--ap-surface) !important;
   border: 1px solid var(--ap-border) !important;
-  color: var(--ap-fg) !important;
-  font-family: var(--font-sans, system-ui, -apple-system, sans-serif) !important;
-  font-size: 11px !important;
-  font-weight: 500 !important;
-  letter-spacing: 0.01em !important;
+  color: var(--ap-sign-color, var(--ap-accent-hi)) !important;
   user-select: none !important;
-  pointer-events: none !important;
-  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.28) !important;
-  transition: opacity 200ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease !important;
+  pointer-events: auto !important;
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.32) !important;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease !important;
 }
 
 #agypulse-status-sign {
@@ -666,7 +666,8 @@
 :is(#agypulse-status-sign, .agypulse-status-sign)[data-state="resting"],
 :is(#agypulse-status-sign, .agypulse-status-sign)[data-state="sleeping"] {
   opacity: 0 !important;
-  transform: translateY(4px) !important;
+  transform: translateY(4px) scale(0.92) !important;
+  pointer-events: none !important;
 }
 
 :is(#agypulse-status-sign, .agypulse-status-sign)[data-state="sleeping"],
@@ -679,51 +680,94 @@
 
 :is(#agypulse-status-sign, .agypulse-status-sign)[data-state="thinking"] {
   --ap-sign-color: var(--ap-reason);
-  border-color: color-mix(in srgb, var(--ap-reason) 38%, var(--ap-border)) !important;
+  border-color: color-mix(in srgb, var(--ap-reason) 40%, var(--ap-border)) !important;
 }
 
 :is(#agypulse-status-sign, .agypulse-status-sign)[data-state="working"] {
   --ap-sign-color: var(--ap-work);
-  border-color: color-mix(in srgb, var(--ap-work) 38%, var(--ap-border)) !important;
+  border-color: color-mix(in srgb, var(--ap-work) 40%, var(--ap-border)) !important;
+}
+
+:is(#agypulse-status-sign, .agypulse-status-sign)[data-state="responding"] {
+  --ap-sign-color: var(--ap-respond);
+  border-color: color-mix(in srgb, var(--ap-respond) 42%, var(--ap-border)) !important;
+}
+
+:is(#agypulse-status-sign, .agypulse-status-sign)[data-state="waiting"] {
+  --ap-sign-color: var(--ap-wait);
+  border-color: color-mix(in srgb, var(--ap-wait) 42%, var(--ap-border)) !important;
 }
 
 :is(#agypulse-status-sign, .agypulse-status-sign)[data-state="done"] {
   --ap-sign-color: var(--ap-ok);
-  border-color: color-mix(in srgb, var(--ap-ok) 42%, var(--ap-border)) !important;
+  border-color: color-mix(in srgb, var(--ap-ok) 45%, var(--ap-border)) !important;
 }
 
 :is(#agypulse-status-sign, .agypulse-status-sign)[data-state="error"] {
   --ap-sign-color: var(--ap-err);
-  border-color: color-mix(in srgb, var(--ap-err) 45%, var(--ap-border)) !important;
+  border-color: color-mix(in srgb, var(--ap-err) 48%, var(--ap-border)) !important;
 }
 
 .agypulse-sign-glyph {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 12px;
-  height: 12px;
+  min-width: 16px;
+  height: 14px;
   flex-shrink: 0;
-  color: var(--ap-sign-color, var(--ap-accent));
+  color: var(--ap-sign-color, var(--ap-accent-hi));
+  transition: opacity 140ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+:is(#agypulse-status-sign, .agypulse-status-sign)[data-morph="out"] .agypulse-sign-glyph {
+  opacity: 0;
+  transform: scale(0.72);
+}
+
+/* 4a. Thinking: 3-bar flowing wave */
 .agypulse-sign-bars {
   display: none;
   align-items: center;
-  gap: 2px;
-  height: 10px;
+  gap: 2.5px;
+  height: 12px;
 }
 
 .agypulse-sign-bars i {
   display: block;
   width: 2px;
-  height: 10px;
-  border-radius: 1px;
+  height: 11px;
+  border-radius: 1.5px;
   background: currentColor;
   transform-origin: center;
+  will-change: transform, opacity;
 }
 
-.agypulse-sign-pulse {
+/* 4b. Working: Smooth orbital dual-arc spinner */
+.agypulse-sign-orbit {
+  display: none;
+  width: 14px;
+  height: 14px;
+}
+
+/* 4c. Responding: 3-dot horizontal typing ripple */
+.agypulse-sign-dots {
+  display: none;
+  align-items: center;
+  gap: 3px;
+  height: 10px;
+}
+
+.agypulse-sign-dots i {
+  display: block;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 9999px;
+  background: currentColor;
+  will-change: transform, opacity;
+}
+
+/* 4d. Waiting: Calm breathing beacon ring */
+.agypulse-sign-beacon {
   display: none;
   width: 7px;
   height: 7px;
@@ -732,63 +776,118 @@
   position: relative;
 }
 
-.agypulse-sign-pulse::after {
+.agypulse-sign-beacon::after {
   content: "";
   position: absolute;
-  inset: -3px;
+  inset: -3.5px;
   border-radius: 9999px;
   border: 1.5px solid currentColor;
   opacity: 0;
 }
 
+/* 4e/4f. Done & Error SVGs */
 .agypulse-sign-svg {
   display: none;
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
+}
+
+.agypulse-sign-check path {
+  stroke-dasharray: 16;
+  stroke-dashoffset: 0;
 }
 
 :is(#agypulse-status-sign, .agypulse-status-sign)[data-state="thinking"] .agypulse-sign-bars {
   display: inline-flex;
 }
 :is(#agypulse-status-sign, .agypulse-status-sign)[data-state="thinking"] .agypulse-sign-bars i:nth-child(1) {
-  animation: apWaveBar 1.05s ease-in-out 0ms infinite;
+  animation: apWaveBar 0.96s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0ms infinite;
 }
 :is(#agypulse-status-sign, .agypulse-status-sign)[data-state="thinking"] .agypulse-sign-bars i:nth-child(2) {
-  animation: apWaveBar 1.05s ease-in-out 180ms infinite;
+  animation: apWaveBar 0.96s cubic-bezier(0.45, 0.05, 0.55, 0.95) 160ms infinite;
 }
 :is(#agypulse-status-sign, .agypulse-status-sign)[data-state="thinking"] .agypulse-sign-bars i:nth-child(3) {
-  animation: apWaveBar 1.05s ease-in-out 360ms infinite;
+  animation: apWaveBar 0.96s cubic-bezier(0.45, 0.05, 0.55, 0.95) 320ms infinite;
 }
 
-:is(#agypulse-status-sign, .agypulse-status-sign)[data-state="working"] .agypulse-sign-pulse {
-  display: inline-block;
+:is(#agypulse-status-sign, .agypulse-status-sign)[data-state="working"] .agypulse-sign-orbit {
+  display: block;
+  animation: apOrbitSpin 1.15s linear infinite;
 }
-:is(#agypulse-status-sign, .agypulse-status-sign)[data-state="working"] .agypulse-sign-pulse::after {
-  animation: apPulseRing 1.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+
+:is(#agypulse-status-sign, .agypulse-status-sign)[data-state="responding"] .agypulse-sign-dots {
+  display: inline-flex;
+}
+:is(#agypulse-status-sign, .agypulse-status-sign)[data-state="responding"] .agypulse-sign-dots i:nth-child(1) {
+  animation: apDotWave 1.08s ease-in-out 0ms infinite;
+}
+:is(#agypulse-status-sign, .agypulse-status-sign)[data-state="responding"] .agypulse-sign-dots i:nth-child(2) {
+  animation: apDotWave 1.08s ease-in-out 180ms infinite;
+}
+:is(#agypulse-status-sign, .agypulse-status-sign)[data-state="responding"] .agypulse-sign-dots i:nth-child(3) {
+  animation: apDotWave 1.08s ease-in-out 360ms infinite;
+}
+
+:is(#agypulse-status-sign, .agypulse-status-sign)[data-state="waiting"] .agypulse-sign-beacon {
+  display: inline-block;
+  animation: apBeaconCore 1.8s ease-in-out infinite;
+}
+:is(#agypulse-status-sign, .agypulse-status-sign)[data-state="waiting"] .agypulse-sign-beacon::after {
+  animation: apPulseRing 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 :is(#agypulse-status-sign, .agypulse-status-sign)[data-state="done"] .agypulse-sign-check {
   display: block;
+  animation: apDonePop 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+:is(#agypulse-status-sign, .agypulse-status-sign)[data-state="done"] .agypulse-sign-check path {
+  animation: apCheckDraw 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 :is(#agypulse-status-sign, .agypulse-status-sign)[data-state="error"] .agypulse-sign-alert {
   display: block;
-  animation: apAlertBeat 0.8s ease-in-out infinite;
+  animation: apAlertBeat 0.9s ease-in-out infinite;
 }
 
 @keyframes apWaveBar {
-  0%, 100% { transform: scaleY(0.32); opacity: 0.45; }
-  50% { transform: scaleY(1); opacity: 1; }
+  0%, 100% { transform: scaleY(0.28); opacity: 0.42; }
+  45% { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes apOrbitSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes apDotWave {
+  0%, 100% { transform: translateY(0) scale(0.75); opacity: 0.38; }
+  45% { transform: translateY(-2.5px) scale(1.1); opacity: 1; }
+}
+
+@keyframes apBeaconCore {
+  0%, 100% { transform: scale(0.88); opacity: 0.72; }
+  50% { transform: scale(1.06); opacity: 1; }
 }
 
 @keyframes apPulseRing {
   0% { transform: scale(0.75); opacity: 0.75; }
-  100% { transform: scale(1.75); opacity: 0; }
+  100% { transform: scale(1.85); opacity: 0; }
+}
+
+@keyframes apDonePop {
+  0% { transform: scale(0.75); opacity: 0.4; }
+  65% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes apCheckDraw {
+  0% { stroke-dashoffset: 16; }
+  100% { stroke-dashoffset: 0; }
 }
 
 @keyframes apAlertBeat {
-  0%, 100% { opacity: 0.6; transform: scale(0.95); }
-  50% { opacity: 1; transform: scale(1.06); }
+  0%, 100% { opacity: 0.55; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.1); }
 }
 
 #agypulse-status-sign[data-compact-hidden="true"] {
@@ -879,13 +978,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #agypulse-status-sign,
-  #agypulse-status-sign *,
-  .agypulse-status-sign,
-  .agypulse-status-sign *,
   .agypulse-effort-seg-indicator,
   .agypulse-ring-arc {
-    animation: none !important;
     transition: none !important;
+  }
+  :is(#agypulse-status-sign, .agypulse-status-sign)[data-state="thinking"] .agypulse-sign-bars i {
+    animation-duration: 1.45s !important;
+  }
+  :is(#agypulse-status-sign, .agypulse-status-sign)[data-state="working"] .agypulse-sign-orbit {
+    animation-duration: 1.8s !important;
+  }
+  :is(#agypulse-status-sign, .agypulse-status-sign)[data-state="responding"] .agypulse-sign-dots i {
+    animation-duration: 1.5s !important;
   }
 }

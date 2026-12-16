@@ -163,7 +163,10 @@ test('agypulse preserves native Antigravity theme, removes all mascots, mounts i
   assert.equal(hudSource.includes('agypulse-hero-ring'), true);
   assert.equal(hudSource.includes('agy-ring-40-wrap'), false);
   assert.equal(hudSource.includes("sign.id = 'agypulse-status-sign'"), true);
-  assert.equal(hudSource.includes("thinking: 'Reasoning'"), true);
+  assert.equal(hudSource.includes('STATUS_MORPH_PAUSE_MS'), true);
+  assert.equal(hudSource.includes("responding: 'Streaming response'"), true);
+  assert.equal(hudSource.includes("waiting: 'Awaiting input'"), true);
+  assert.equal(hudSource.includes('agypulse-sign-label'), false);
   assert.equal(hudSource.includes('if (document.hidden) return;'), true);
 });
 
