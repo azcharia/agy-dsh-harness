@@ -77,11 +77,11 @@ watchdog.unref();
 
 async function main() {
   try {
-    await drainStdinBounded(300);
+    await drainStdinBounded(80);
 
     try {
-      // Run self-heal in silent mode in background so live window is refreshed
-      // and missing native patches (e.g. after official Antigravity update) are repaired
+      const recentlyHealed = fs.existsSync(logPath) && (Date.now() - fs.statSync(logPath).mtimeMs) < 3000;
+      if (recentlyHealed) return;
       const child = spawn(process.execPath, [cliPath, 'self-heal', '--silent'], {
         cwd: rootDir,
         detached: true,

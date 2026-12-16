@@ -10,7 +10,7 @@
 
 **AGY-DSH Harness (Phase 7.0 / v3.3.0)** is a function-first agentic engineering framework and Antigravity plugin built for Google Antigravity 2.0. It replaces the dark Onyx surface with a **Light-Mode-safe Matte `#111113` canvas** (all dark/status rules strictly scoped to `body[data-agy-theme="dsh-matte"]` while preserving Antigravity's 3-layer WCV Browser hole) and an **Expressive `560x560` Hand-Drawn Home Doodle** (`--dsh-doodle-opacity: 0.08`, dual-layer soft fade mask) without hijacking native Antigravity menus, Zoom persistence, or upstream unpacked native modules.
 
-It embeds a minimalist Context Window micro-strip (`16px` circular SVG gauge) and Home-guarded 1-Click `Seal` button, provides a hover-preview / click-to-pin popover (`Session` & `View Usage`) with enum-mapped per-step API-equiv Cost, `>200k` tiering, `Est. Runway`, and 1:1 live native Quota pools (`8s` TTL), offers a unified segmented Thinking Effort control and Layout-Locked Lexical Smooth Caret, features crisp **Pixelcore Duo Mascots** (**Nova** `56x56` Gray Tabby Astro-Cat + **Bit** `36x36` Mini-Bot PNG sprite strips), and persists natively on cold boot inside `resources/app.asar` with pinned `@electron/asar`, dynamic unpacked preservation, `vm.Script` pre-pack syntax gates, fail-closed integrity verification, and zero background daemons.
+It embeds a minimalist Context Window micro-strip (`16px` circular SVG gauge) and Home-guarded 1-Click `Seal` button, provides a hover-preview / click-to-pin popover (`Session` & `View Usage`) with enum-mapped per-step API-equiv Cost, `>200k` tiering, `Est. Runway`, and 1:1 live native Quota pools (`8s` TTL), offers a Light/Dark-native unified segmented Thinking Effort control (supporting multi-word `Extra High`/`XHigh` & Orchestrator with zero DOM oscillation) and Layout-Locked Lexical Smooth Caret, features the **Living Ink-Doodle Pure Cat (Nova `54x44`)** perched flush on `.surface-composer`, and persists natively on cold boot inside `resources/app.asar` with pinned `@electron/asar`, dynamic unpacked preservation, `vm.Script` pre-pack syntax gates, fail-closed integrity verification, O(1) `sourceMtimeMs` zero-I/O self-heal fast-path, and zero background daemons.
 
 ---
 
@@ -20,16 +20,16 @@ It embeds a minimalist Context Window micro-strip (`16px` circular SVG gauge) an
 flowchart LR
     Boot["Antigravity Cold Boot (resources/app.asar)"] -->|"dist/main.js + dist/utils.js (#111113 Dark Only)"| Renderer["Chromium Renderer (dom-ready)"]
     Renderer -->|"Single Idempotent Style + HUD (Hub Only)"| ThemeHUD["dist/custom-theme.css + dist/hud-overlay.js (v3.3.0)"]
-    ThemeHUD -->|"Fiber & Redux Store Hooks"| Modules["Gauges / Per-Step Cost / View Usage / Effort / Caret / Pixelcore Duo"]
-    Hook["Antigravity SessionStart (hooks.json)"] -->|"session-start-hook.mjs (300ms stdin, 2500ms watchdog)"| SelfHeal["scripts/cdp-injector.mjs self-heal"]
+    ThemeHUD -->|"Fiber & Redux Store Hooks"| Modules["Gauges / Per-Step Cost / View Usage / Effort / Caret / Pure Cat Nova"]
+    Hook["Antigravity SessionStart (hooks.json)"] -->|"session-start-hook.mjs (80ms stdin, 3s dedup, 2500ms watchdog)"| SelfHeal["scripts/cdp-injector.mjs self-heal"]
     SelfHeal -->|"Dynamic unpackDir + Fail-Closed Integrity Gate"| Boot
     SelfHeal -->|"Multi-Port Live WebSocket Inject"| ThemeHUD
     MCP["mcp/dsh-core-server.mjs (On-Demand)"] -->|"Dynamic ESM Import (mtimeMs Cache)"| Tools["tools/system-health.mjs + showcase-preview.html"]
 ```
 
 - **Cold Boot Layer (Function-First):** [scripts/cdp-injector.mjs](scripts/cdp-injector.mjs) surgically patches installed `resources/app.asar` (`dist/main.js`, `dist/utils.js`, `app_storage.json`) using pinned `@electron/asar` (`package.json`), dynamic `unpackDir` discovery, `vm.Script` syntax verification, fail-closed `verifyRepackedIntegrity()`, version/SHA-256-locked `app.asar.staged.meta.json`, early `--remote-debugging-port=0`, Light-Mode-safe `#111113` boot surface, and single idempotent `#agy-dsh-theme-css` injection via `contents.executeJavaScript(cssInjector)` on Hub pages only (`127.0.0.1` `page`/`app`, rejecting `webview`) — leaving Antigravity's native Menu and built-in Zoom persistence 100% untouched.
-- **Live Runtime Layer:** [dist/custom-theme.css](dist/custom-theme.css) scopes all dark/status rules to `body[data-agy-theme="dsh-matte"]` (zero `body *` universal selectors, WCV browser-hole safe), renders the `560x560` Home doodle and pure-CSS `steps()` Pixelcore sprites, while [dist/hud-overlay.js](dist/hud-overlay.js) (`v3.3.0`) binds React Fiber & `rootStore.subscribe` (`60ms` coalesced), live `clientModelConfigs` enum maps, `50ms`-debounced `rootObserver`, `250ms` `tick()` cooldown, `8s` `QUOTA_TTL_MS`, `Set`-tracked timeouts, `2000ms`-debounced `localStorage`, and Layout-Locked Lexical Smooth Caret (`0` RAFs outside composer).
-- **Self-Healing & Diagnostics Layer:** [hooks.json](hooks.json) invokes [scripts/session-start-hook.mjs](scripts/session-start-hook.mjs) on `SessionStart` (`300ms` bounded stdin drain, `2500ms` watchdog) to recover automatically after upstream Antigravity updates, backed by [rules/AGENTS.md](rules/AGENTS.md), [skills/agy-dsh-heal/SKILL.md](skills/agy-dsh-heal/SKILL.md), [mcp/dsh-core-server.mjs](mcp/dsh-core-server.mjs), and [tools/system-health.mjs](tools/system-health.mjs).
+- **Live Runtime Layer:** [dist/custom-theme.css](dist/custom-theme.css) scopes all dark/status rules to `body[data-agy-theme="dsh-matte"]` (zero `body *` universal selectors, WCV browser-hole safe), renders the `560x560` Home doodle and GPU-composited Living Ink-Doodle Pure Cat (Nova) animations, while [dist/hud-overlay.js](dist/hud-overlay.js) (`v3.3.0`) binds React Fiber & lazy `rootStore.subscribe` (`60ms` coalesced), live `clientModelConfigs` enum maps, `50ms`-debounced `rootObserver` (paused when `document.hidden`), `250ms` `tick()` cooldown (zero hidden-tab interval work), `8s` `QUOTA_TTL_MS`, `Set`-tracked timeouts, `2000ms`-debounced `localStorage`, and Layout-Locked Lexical Smooth Caret (`0` RAFs outside composer).
+- **Self-Healing & Diagnostics Layer:** [hooks.json](hooks.json) invokes [scripts/session-start-hook.mjs](scripts/session-start-hook.mjs) on `SessionStart` (`80ms` bounded stdin drain, `3s` dedup cooldown, `2500ms` watchdog) to recover automatically with zero redundant disk writes when `app.asar.staged` is current, backed by [rules/AGENTS.md](rules/AGENTS.md), [skills/agy-dsh-heal/SKILL.md](skills/agy-dsh-heal/SKILL.md), [mcp/dsh-core-server.mjs](mcp/dsh-core-server.mjs), and [tools/system-health.mjs](tools/system-health.mjs).
 
 ---
 
@@ -108,7 +108,7 @@ node scripts/cdp-injector.mjs self-heal
 |---|---|
 | `node scripts/cdp-injector.mjs self-heal` | Single-door recovery: multi-port live CDP apply, backup sync, and native ASAR repack |
 | `node scripts/cdp-injector.mjs apply` | Inject theme (or clear CSS in Light Mode) and HUD into Hub pages (`127.0.0.1`) |
-| `node scripts/cdp-injector.mjs status` | Inspect injection status, real model window, Duo Mascot state, and active windows |
+| `node scripts/cdp-injector.mjs status` | Inspect injection status, real model window, Nova Pure Cat state, and active windows |
 | `node scripts/cdp-injector.mjs benchmark` | Measure payload size, renderer JS heap, DOM node count, and tick timing |
 | `node scripts/cdp-injector.mjs install-native` | Install permanent zero-daemon cold-boot loader in `app.asar` |
 | `node scripts/cdp-injector.mjs uninstall-native` | Restore stock `app.asar` from automatic backup |
@@ -132,8 +132,8 @@ agy-dsh-harness/
 │   ├── DECISIONS.md                     # Active ADRs (ADR-025..030) & [ACTIVE_WARNING] FAILs
 │   └── DECISIONS-ARCHIVE.md             # Archived ADR-001..024 & resolved FAIL entries
 ├── dist/
-│   ├── custom-theme.css                 # Light-Mode-safe Matte theme, 560x560 doodle & Pixelcore CSS
-│   └── hud-overlay.js                   # Client runtime v3.3.0 (Redux sync, Home guard, Pixelcore DOM)
+│   ├── custom-theme.css                 # Light-Mode-safe Matte theme, 560x560 doodle & Pure Cat CSS
+│   └── hud-overlay.js                   # Client runtime v3.3.0 (Redux sync, Effort fix, Pure Cat Nova)
 ├── docs/
 │   ├── assets/                          # Live 1:1 Antigravity 2.0 screenshots (01..06)
 │   ├── 01-ARCHITECTURE-SPEC.md          # End-to-end architecture, compute budget & data flow
@@ -151,9 +151,11 @@ agy-dsh-harness/
 │   └── session-start-hook.mjs           # SessionStart hook runner (300ms stdin cap, 2500ms watchdog)
 ├── skills/agy-dsh-heal/
 │   └── SKILL.md                         # Canonical 3-tier self-healing skill (< 5 KB)
+├── tests/
+│   ├── acceptance/                      # Poteto acceptance invariant suite (8 checks)
+│   └── unit/                            # Effort oscillation & Pure Cat regression tests
 ├── tools/
-│   ├── pixelcore-mascots/               # Build-time Pixelcore generator, export-atlas.mjs & PNG strips
-│   ├── showcase-preview.html            # Interactive v3.3.0 Showcase Studio (Doodle + 7-state + Light Mode)
+│   ├── showcase-preview.html            # Interactive Showcase Studio (Doodle + Pure Cat 7-state + Light Mode)
 │   └── system-health.mjs                # Antigravity.exe RAM & CDP diagnostic tool
 ├── hooks.json                           # SessionStart lifecycle hook config
 ├── package.json / package-lock.json     # Pinned @electron/asar@4.3.4 (Classic script safe)

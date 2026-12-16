@@ -17,7 +17,7 @@ Run when Antigravity updates overwrite `resources/app.asar`, HUD elements fail t
 node scripts/cdp-injector.mjs self-heal
 ```
 - Probes `readAllDevToolsActivePorts()`, injects `dist/custom-theme.css` (or clears CSS in Light Mode) + `dist/hud-overlay.js` on Hub pages.
-- Checks `resources/app.asar` (`v3.3.0-pixelcore`); refreshes `app.asar.backup` from stock, discards stale `app.asar.staged`, and repacks (or stages `app.asar.staged` + `apply-staged-asar.cmd` in `resources/` on `EBUSY`).
+- Checks `resources/app.asar` (`v3.3.1-purecat`); uses O(1) `sourceMtimeMs` + `sourceSize` fast-path to skip redundant disk I/O when `app.asar.staged` is valid and locked, refreshes `app.asar.backup` only on size change, discards stale `app.asar.staged`, and repacks (or stages `app.asar.staged` + `apply-staged-asar.cmd` in `resources/` on `EBUSY`).
 
 ## 3-Tier Diagnostic & Recovery Playbook
 

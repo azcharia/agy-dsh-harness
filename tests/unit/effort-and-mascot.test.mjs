@@ -232,3 +232,15 @@ test('single pure cat mascot anchors to outer .surface-composer with native Ligh
   assert.equal(cssSource.includes('[data-state="sleeping"] *'), true);
   assert.equal(cssSource.includes('@media (prefers-reduced-motion: reduce)'), true);
 });
+
+test('startup self-heal fast-path avoids redundant disk I/O and HUD pauses hidden-tab work', () => {
+  const cdpSource = fs.readFileSync(path.join(REPO_ROOT, 'scripts/cdp-injector.mjs'), 'utf8');
+  const hookSource = fs.readFileSync(path.join(REPO_ROOT, 'scripts/session-start-hook.mjs'), 'utf8');
+
+  assert.equal(cdpSource.includes('sourceMtimeMs'), true);
+  assert.equal(cdpSource.includes("code: 'EBUSY_SKIPPED'"), true);
+  assert.equal(hookSource.includes('recentlyHealed'), true);
+  assert.equal(hudSource.includes('if (document.hidden) return;'), true);
+  assert.equal(hudSource.includes('if (!harness.storeUnsubscribe && harness.rootStore)'), true);
+});
+

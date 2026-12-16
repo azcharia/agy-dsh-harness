@@ -8,8 +8,8 @@
 
 ## Runtime & Invariants
 1. **Cold Boot:** `scripts/cdp-injector.mjs install-native` patches `resources/app.asar` (`dist/main.js`, `dist/utils.js`, `app_storage.json`) with `--remote-debugging-port=0`, `mtimeMs`-cached `contents.executeJavaScript(cssInjector)` on Hub pages only (`127.0.0.1` `page`/`app`, rejecting `webview`), `vm.Script` gate, dynamic `unpackDir`, and fail-closed integrity check.
-2. **Live Loop:** `250ms` `tick()` cooldown, `50ms` `rootObserver` debounce, `8s` `QUOTA_TTL_MS`, `Set`-tracked timeouts, `2000ms` debounced `localStorage`.
-3. **Self-Heal & MCP:** `hooks.json` -> `scripts/session-start-hook.mjs` -> `self-heal --silent`. `mcp/dsh-core-server.mjs` gates `dsh_create_or_update_tool` with `DSH_ALLOW_DYNAMIC_TOOLS=1`.
+2. **Live Loop:** `250ms` `tick()` cooldown (zero work when `document.hidden`), lazy `rootStore.subscribe`, `50ms` `rootObserver` debounce, `8s` `QUOTA_TTL_MS`, `Set`-tracked timeouts, `2000ms` debounced `localStorage`.
+3. **Self-Heal & MCP:** `hooks.json` -> `scripts/session-start-hook.mjs` (`80ms` stdin cap, `3s` dedup) -> `self-heal --silent` (O(1) `sourceMtimeMs` zero-I/O fast-path while locked). `mcp/dsh-core-server.mjs` gates `dsh_create_or_update_tool` with `DSH_ALLOW_DYNAMIC_TOOLS=1`.
 
 ## CLI (Plugin Root)
 - `node scripts/cdp-injector.mjs self-heal` | `status` | `benchmark`

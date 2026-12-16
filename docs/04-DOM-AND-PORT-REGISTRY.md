@@ -106,18 +106,18 @@
 - **Native ASAR Patch (`scripts/cdp-injector.mjs install-native`):**
   - Windows: `%LOCALAPPDATA%\Programs\antigravity\resources\app.asar` (dengan staging fallback `app.asar.staged`, `app.asar.staged.meta.json`, dan `apply-staged-asar.cmd` di dalam `resources/` saat `EBUSY`).
   - Menggunakan `@electron/asar` lokal dari `package.json`, `discoverUnpackedPatterns()` dinamis, pre-pack `assertValidJsSyntax()` (`node:vm`), dan fail-closed `verifyRepackedIntegrity()`.
-  - Patch `dist/main.js` (`NATIVE_PATCH_REVISION = '// AGY-DSH Patch Revision: v3.3.0-pixelcore'`): early `--remote-debugging-port=0` sebelum `removeStaleActivePortFile`, `browser-window-created` `#111113` (Dark Mode & non-webview only), `web-contents-created` (`dom-ready` + `did-finish-load` fallback) menyuntikkan CSS & HUD secara *mtimeMs-cached* melalui `contents.executeJavaScript(...)` khusus pada URL `127.0.0.1` (menolak `webview`), meninggalkan Menu & Zoom bawaan Antigravity tetap utuh.
+  - Patch `dist/main.js` (`NATIVE_PATCH_REVISION = '// AGY-DSH Patch Revision: v3.3.1-purecat'`): early `--remote-debugging-port=0` sebelum `removeStaleActivePortFile`, `browser-window-created` `#111113` (Dark Mode & non-webview only), `web-contents-created` (`dom-ready` + `did-finish-load` fallback) menyuntikkan CSS & HUD secara *mtimeMs-cached* melalui `contents.executeJavaScript(...)` khusus pada URL `127.0.0.1` (menolak `webview`), meninggalkan Menu & Zoom bawaan Antigravity tetap utuh.
   - Patch `dist/utils.js` (branch Dark Mode `#111113`, Light Mode `#FAFAFA` utuh), fallback `dist/agy-dsh-bundle.js`, dan `app_storage.json` (`hubSurfaceBackgroundColor: "#111113"` hanya bila bukan Light Mode).
 - **Lifecycle Hook (`hooks.json`):**
-  - `SessionStart` -> `node scripts/session-start-hook.mjs` (`300ms` bounded stdin drain, selalu emit `{}\n`, `2500ms` watchdog) -> `node scripts/cdp-injector.mjs self-heal --silent` (`90s` CLI watchdog, exit `124` on timeout, menulis ke `logs/self-heal.log` rotasi `64 KB`).
+  - `SessionStart` -> `node scripts/session-start-hook.mjs` (`80ms` bounded stdin drain, `3s` dedup cooldown, selalu emit `{}\n`, `2500ms` watchdog) -> `node scripts/cdp-injector.mjs self-heal --silent` (O(1) `sourceMtimeMs` zero-I/O fast-path saat locked, `90s` CLI watchdog, exit `124` on timeout, menulis ke `logs/self-heal.log` rotasi `64 KB`).
 - **Hardened MCP Gateway (`mcp/dsh-core-server.mjs` v3.3.0):**
   - Built-in tools: `dsh_list_tools`, `dsh_create_or_update_tool` (terkunci di balik `DSH_ALLOW_DYNAMIC_TOOLS=1`, temp file + `node --check` + atomic rename, proteksi built-in), `dsh_apply_live_ui` (`execFile` async), dan dynamic tool `system_health` (`tools/system-health.mjs`).
 
 ---
 
-## 5. Phase 7.0 Performance & Process Invariants
-- **Idle Tick Budget:** Interval fallback `5000ms` dengan cooldown `tick()` `250ms` (`TICK_COOLDOWN_MS = 250`), `rootObserver` debounce `50ms`, `QUOTA_TTL_MS = 8000` (`8s`), dan fingerprint early-exit (`< 1ms` saat idle).
+## 5. Phase 7.1 Performance & Process Invariants
+- **Idle Tick Budget:** Interval fallback `5000ms` (zero wakeup saat `document.hidden`) dengan cooldown `tick()` `250ms` (`TICK_COOLDOWN_MS = 250`), lazy `rootStore.subscribe`, `rootObserver` debounce `50ms` (paused saat `document.hidden`), `QUOTA_TTL_MS = 8000` (`8s`), dan fingerprint early-exit (`< 1ms` saat idle).
 - **Timer & Observer Hygiene:** Semua mutasi `[data-dsh-injected="true"]` dan `id.startsWith('agy-')` diabaikan; timeout dikelola lewat `Set` (`trackTimeout`) dan dibersihkan total di `disconnectAll()`.
-- **Pixelcore Mascots Idle Cutoff:** `30000ms` inactivity atau `document.hidden` menghentikan seluruh timer dan menonaktifkan animasi CSS (`animation: none !important`).
+- **Living Ink-Doodle Pure Cat Idle Cutoff:** `30000ms` inactivity atau `document.hidden` menghentikan seluruh timer dan menonaktifkan animasi CSS (`animation: none !important`).
 - **Home Doodle Subtlety:** `--dsh-doodle-opacity: 0.08` dengan mural `560x560` Chalk Slate `#cbd5e1` / Soft Lavender `#b4befe` dan dual-layer soft fade mask pada `.agy-home::before`.
 - **Plugin MCP Servers:** 0 background daemon di `plugin.json`.

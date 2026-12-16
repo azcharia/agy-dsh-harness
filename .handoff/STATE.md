@@ -19,25 +19,24 @@ Deliver an audited, Light-Mode-isolated, update-safe, crash-proof, WCV-browser-s
 - [x] Phase 7.0 (v3.3.0): Audit Remediation, Light-Mode Isolation, Pixelcore Duo Mascots, Expressive Home Doodle & Handoff/Governance Consolidation (Offline/Static Build & Verification Complete; Ready for Visual Review - Ref: [ADR-030])
 
 ## Working Context
-Phase 7.0 (`v3.3.0`) completed across three offline/static waves (no live Antigravity `resources/app.asar` mutation yet):
-1. **Core CLI & Packaging (`package.json`, `package-lock.json`, `.gitignore`, `scripts/cdp-injector.mjs`, `scripts/session-start-hook.mjs`):** Pinned `@electron/asar` `4.3.4` (Classic mode, no `"type": "module"`), fail-closed `verifyRepackedIntegrity()`, hardened `MiniWebSocket` + native `WebSocket`, `readAllDevToolsActivePorts()` multi-port retry, atomic `app.asar.new` swap, `resDir` staging script, `mtimeMs`-cached native loader (`v3.3.0-pixelcore`), `124` watchdog exit, `realpathSync` entrypoint check, and `300ms`-bounded hook stdin with guaranteed `{}\n` output.
-2. **MCP & Health Hardening (`mcp/dsh-core-server.mjs`, `tools/system-health.mjs`):** Gated `dsh_create_or_update_tool` behind `DSH_ALLOW_DYNAMIC_TOOLS=1`, added `mtimeMs` dynamic tool caching (zero ESM leak), chained startup preload on `messageQueue`, switched `dsh_apply_live_ui` & `tasklist` to async `execFile`, added `-32700` JSON-RPC parse errors, and made RAM parsing locale-agnostic.
-3. **Light-Mode Isolation, Expressive Home Doodle & HUD Hygiene (`dist/custom-theme.css`, `dist/hud-overlay.js`):** Scoped all 33 dark/status rules under `body[data-agy-theme="dsh-matte"]`, replaced Home SVG with a seamless `560x560` Chalk Slate + Lavender doodle (`--dsh-doodle-opacity: 0.08`) under a dual-layer soft fade mask, hid/guarded `#agy-seal-pill` on Home (`Ready`), converted `harness.timeouts` to `Set` + `trackTimeout()`, and made `cacheMult` dynamic (`0.25x` on `gpt-oss`).
-4. **Monochrome Dot-Matrix Pixelcore Mascots (`tools/pixelcore-mascots/`, `dist/custom-theme.css`, `dist/hud-overlay.js`):** Rebuilt deterministic monochrome dot-matrix `56x56` Nova, `40x40` Bit, and `52x12` `.fx-sprite` strips (`4.47 KB` combined base64, zero legacy CSS/SVG FX overlays) with Light-Mode contrast filter (`invert(0.92) hue-rotate(180deg) contrast(1.15)`), `@media (prefers-reduced-motion: reduce)`, and `30s` `sleeping` zero-compute freeze (`ADR-031`).
-5. **Orchestrator Thinking Effort & Hygiene (`dist/hud-overlay.js`, `scripts/cdp-injector.mjs`, `.gitignore`):** Added inline `.agy-effort-badge` (`data-agy-orch-badge="true"`) + Fiber planner resolution (`orchestratorPlanners` / `orchestratorPick.select(opt.value)`) with React-safe last-non-empty Text node trim & restore in `disconnectAll()` / `panic-remove`; untracked `.t0` & `clips/`.
-6. **Docs, Visuals & Verification (`README.md`, `docs/`, `.handoff/`, `tools/showcase-preview.html`):** Updated PII-free `docs/assets/01,02,05.png`, synced docs & governance budgets, deployed live via `self-heal`, and verified via `npm run verify` + `node scripts/verify-cli.mjs runtime`.
+Phase 7.1 (`v3.3.0` / `v3.3.1-purecat`) verified, deployed live, and synced end-to-end:
+1. **Core CLI, Startup Zero-I/O Fast-Path & Packaging (`package.json`, `scripts/cdp-injector.mjs`, `scripts/session-start-hook.mjs`):** Pinned `@electron/asar` `4.3.4`, fail-closed `verifyRepackedIntegrity()`, hardened WS/multi-port probing, `mtimeMs`-cached native loader (`v3.3.1-purecat`), O(1) `sourceMtimeMs` staged validation (skips redundant backup/copy when live-locked -> 0 SSD bytes written), and `80ms`-bounded hook stdin with `3s` dedup cooldown.
+2. **MCP & Health Hardening (`mcp/dsh-core-server.mjs`, `tools/system-health.mjs`):** Gated `dsh_create_or_update_tool` behind `DSH_ALLOW_DYNAMIC_TOOLS=1`, `mtimeMs` dynamic tool cache, async `execFile`, `-32700` parse errors, and locale-agnostic RAM parsing.
+3. **Light-Mode Isolation, Effort Fix & HUD Hygiene (`dist/custom-theme.css`, `dist/hud-overlay.js`):** Scoped all dark/status CSS (including `#agy-effort-popover`) under `body[data-agy-theme="dsh-matte"]`, fixed multi-word `Extra High`/`XHigh` & Orchestrator effort oscillation (`0` steady-state DOM writes), paused `rootObserver` & `5000ms` interval on `document.hidden`, lazily attached `rootStore.subscribe`, hid/guarded `#agy-seal-pill` on Home, and kept `560x560` soft-fade Home doodle (`--dsh-doodle-opacity: 0.08`).
+4. **Living Ink-Doodle Pure Cat (`dist/custom-theme.css`, `dist/hud-overlay.js`, `tools/showcase-preview.html`):** Single articulated `54x44` inline SVG cat (Nova) mounted flush on `.surface-composer` (`bottom: calc(100% - 1px)`), native Light/Dark tokens, keyboard-accessible poke, distinct curled-nap silhouette (`idle`/`sleeping`), `prefers-reduced-motion`, and `30s` `sleeping` zero-compute freeze (`ADR-032`, `ADR-033`).
+5. **Docs, Visuals & Verification (`README.md`, `docs/`, `rules/AGENTS.md`, `skills/agy-dsh-heal/SKILL.md`, `.agents/feature-map.md`, `.handoff/`, `tests/unit/effort-and-mascot.test.mjs`):** Refreshed `docs/assets/01,02,05.png` with Pure Cat Nova, synced all markdown/governance files, audited with `/impeccable` (`detect --json` + Dark/Light visual review), and passed `npm run verify`, unit tests, and live `self-heal`.
 
 ## Verification Target
-- **Poteto Acceptance & Runtime Gate:** `npm run verify && node scripts/verify-cli.mjs runtime`
-- **Last Verification Result:** Pending final post-edit verification run (live CDP Orchestrator Effort + Pixelcore Duo + Showcase Dark/Light captures visually verified).
+- **Poteto Acceptance, Unit & Runtime Gate:** `npm run verify && node --test tests/unit/effort-and-mascot.test.mjs && node scripts/verify-cli.mjs runtime`
+- **Last Verification Result:** PASS (`8/8` acceptance invariants, `4/4` unit tests, `oxlint 0 errors`, live CDP `Nova Cat Mascot: ACTIVE (pure cat)`, `Effort Badge Ready: YES`, `lastTickDurationMs < 2ms`).
 
 ## Narrative & Domain Anchors
-- **Narrative Thread / Last Paragraph:** N/A (Coding & Governance Phase)
-- **Data & Citation Anchors:** `tools/showcase-preview.html`, `tools/pixelcore-mascots/atlas-meta.json`, `tools/pixelcore-mascots/preview-sheet.png`, `docs/assets/01-home-cosmic-doodle.png`, `docs/assets/02-chat-hud-dock.png`, `docs/assets/05-effort-and-duo-mascots.png`
-- **Already Covered (Do Not Repeat):** Phase 1.0 to 7.0 (`ADR-001`..`ADR-031`, `FAIL-001`..`FAIL-015`).
+- **Narrative Thread / Last Paragraph:** N/A (Coding, Performance & Governance Phase)
+- **Data & Citation Anchors:** `tools/showcase-preview.html`, `tests/unit/effort-and-mascot.test.mjs`, `docs/assets/01-home-cosmic-doodle.png`, `docs/assets/02-chat-hud-dock.png`, `docs/assets/05-effort-and-duo-mascots.png`
+- **Already Covered (Do Not Repeat):** Phase 1.0 to 7.1 (`ADR-001`..`ADR-033`, `FAIL-001`..`FAIL-015`).
 
 ## Blockers & Critical Unknowns
-None. `app.asar` patch is staged in `%LOCALAPPDATA%\Programs\antigravity\resources\app.asar.staged` (`EBUSY` while running); active window runs v3.3.0 live via CDP until restart + `apply-staged-asar.cmd`.
+None. `app.asar` patch (`v3.3.1-purecat`) is staged in `%LOCALAPPDATA%\Programs\antigravity\resources\app.asar.staged` (`EBUSY` while running); active window runs live via CDP until close + `apply-staged-asar.cmd`.
 
 ## Immediate Next Action
-Await user confirmation to commit & push changes cleanly to `main`.
+Maintain clean `main` branch and finalize cold-boot `app.asar` swap via `apply-staged-asar.cmd` after closing Antigravity.

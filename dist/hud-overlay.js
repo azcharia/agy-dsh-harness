@@ -3726,6 +3726,7 @@
     let rootSyncTimer = null;
     let lastCardEl = null;
     const rootObs = new MutationObserver((mutations) => {
+      if (document.hidden) return;
       let hasExternalChange = false;
       for (const m of mutations) {
         if (m.target?.closest?.('[data-dsh-injected="true"]') || m.target?.id?.startsWith('agy-')) continue;
@@ -3826,6 +3827,9 @@
       if (!observedComposerTarget || !observedComposerTarget.isConnected) {
         checkComposerWidth();
       }
+      if (!harness.storeUnsubscribe && harness.rootStore) {
+        setupStoreSubscription();
+      }
       reattachViewportObserver();
       tagEffortBadge();
 
@@ -3897,7 +3901,10 @@
 
   tick(true);
   fetchQuotaData(false, lastUsageState.modelName, renderQuotaInPopover);
-  const timer = setInterval(() => tick(false), 5000);
+  const timer = setInterval(() => {
+    if (document.hidden) return;
+    tick(false);
+  }, 5000);
   harness.intervals.push(timer);
 
   console.log('[AGY-DSH] HUD Overlay v3.3.0 initialized: Living Ink-Doodle Pure Cat, Effort Control, Home HUD Guard & Light-Mode Isolation.');

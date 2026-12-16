@@ -23,7 +23,7 @@ Script `cdp-injector.mjs` gagal terhubung ke WebSocket, file `DevToolsActivePort
 ## SKENARIO B: Perubahan Struktur DOM / Sistem Desain Onyx (DOM Investigation Protocol)
 
 ### Gejala:
-Koneksi CDP berhasil, tetapi warna tema tidak berubah, atau Context Gauge / Smooth Caret / Pixelcore Mascots tidak tampil setelah update Antigravity.
+Koneksi CDP berhasil, tetapi warna tema tidak berubah, atau Context Gauge / Smooth Caret / Pure Cat Nova tidak tampil setelah update Antigravity.
 
 ### Langkah Self-Healing untuk Agen:
 1. **Jangan Menebak Selector!**

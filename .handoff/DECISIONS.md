@@ -56,6 +56,15 @@
   3. Make `#agy-effort-popover` Light-Mode-native (scoped dark rules under `body[data-agy-theme="dsh-matte"]`) and bump `.agy-effort-tag` to `11px` / `.agy-effort-desc` to `12px` (`#a1a1aa`).
 - **Rationale:** Eliminates effort flicker across all models, aligns mascot craft natively with the Home ink-doodle world without build-time PNG pipelines, and passes Light/Dark `/impeccable` checks cleanly.
 
+### [ADR-033] Zero-I/O Startup Self-Heal Fast-Path & Hidden-Tab Compute Cutoff (2026-12-16)
+- **Status:** Accepted
+- **Context:** Every `SessionStart` hook invocation while Antigravity was running (`STAGED_LOCKED`) performed 3x `6.6 MB` synchronous `app.asar` reads, full SHA-256 hashing, unconditional `app.asar.backup` copy, and a futile `6.6 MB` `app.asar.new` write before hitting `EBUSY` — adding unnecessary disk/CPU contention during app restarts. Additionally, the `5000ms` HUD poll and `rootObserver` ran even when `document.hidden`, and `rootStore.subscribe` failed to attach lazily if `rootStore` mounted after cold-boot init.
+- **Decision:**
+  1. Bump `NATIVE_PATCH_REVISION` to `v3.3.1-purecat`, store `sourceMtimeMs` in `app.asar.staged.meta.json`, and short-circuit `isStagedArchiveValidForCurrentAsar()` via O(1) `statSync` (`size` + `mtimeMs`) before SHA-256.
+  2. In `cmdSelfHeal()`, skip redundant `backupPath` copies and futile `tryApplyStagedAsar()` disk writes when `hasLiveWindow && win32` and the staged archive is already valid (`0` bytes written to SSD).
+  3. Reduce `session-start-hook.mjs` stdin drain cap to `80ms` with a `3s` dedup cooldown, skip `rootObserver` & `5000ms` interval work when `document.hidden`, and lazily attach `setupStoreSubscription()` in `tick()`.
+- **Rationale:** Eliminates startup I/O amplification during Antigravity restarts and keeps background/minimized renderer compute at zero.
+
 <!-- [ADR_INSERTION_ANCHOR]: Insert all new [ADR-XXX] entries strictly ABOVE this line! -->
 ---
 

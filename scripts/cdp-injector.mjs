@@ -1003,7 +1003,7 @@ async function cmdPanicRemove() {
 
 // Native Main Process Installation (Zero Background Process Mode via ASAR Repacking)
 const NATIVE_PATCH_MARKER = '// AGY-DSH Native Main Process Loader (Zero Background Process)';
-const NATIVE_PATCH_REVISION = '// AGY-DSH Patch Revision: v3.3.0-pixelcore';
+const NATIVE_PATCH_REVISION = '// AGY-DSH Patch Revision: v3.3.1-purecat';
 const CDP_SWITCH_MARKER_START = '// AGY-DSH Early CDP Port Switch (start)';
 const CDP_SWITCH_MARKER_END = '// AGY-DSH Early CDP Port Switch (end)';
 
@@ -1145,7 +1145,9 @@ async function cmdInstallNative({ silent = false } = {}) {
   const baselineAsar = useBackupBaseline ? backupPath : extractSourceAsar;
   const sourceAppVersion = readAsarAppVersion(baselineAsar);
   const sourceSha256 = fs.existsSync(asarPath) ? sha256File(asarPath) : sha256File(baselineAsar);
-  const sourceSize = fs.existsSync(asarPath) ? fs.statSync(asarPath).size : fs.statSync(baselineAsar).size;
+  const sourceStat = fs.existsSync(asarPath) ? fs.statSync(asarPath) : fs.statSync(baselineAsar);
+  const sourceSize = sourceStat.size;
+  const sourceMtimeMs = Math.trunc(sourceStat.mtimeMs);
   const { unpackDir, unpackedFiles } = discoverUnpackedPatterns(baselineAsar);
 
   // 3. Extract source asar cleanly
@@ -1316,6 +1318,7 @@ async function cmdInstallNative({ silent = false } = {}) {
           appVersion: sourceAppVersion,
           sourceSha256,
           sourceSize,
+          sourceMtimeMs,
           patchRevision: NATIVE_PATCH_REVISION,
           createdAt: new Date().toISOString(),
         }, null, 2),
@@ -1374,10 +1377,13 @@ function isStagedArchiveValidForCurrentAsar(asarPath, stagedPath, stagedMetaPath
   try {
     const meta = JSON.parse(fs.readFileSync(stagedMetaPath, 'utf8'));
     if (meta.patchRevision !== NATIVE_PATCH_REVISION) return false;
-    const curVer = readAsarAppVersion(asarPath);
-    if (meta.appVersion && curVer && meta.appVersion !== curVer) return false;
     const curStat = fs.statSync(asarPath);
     if (meta.sourceSize && curStat.size !== meta.sourceSize) return false;
+    if (meta.sourceMtimeMs && Math.trunc(curStat.mtimeMs) === meta.sourceMtimeMs) {
+      return true;
+    }
+    const curVer = readAsarAppVersion(asarPath);
+    if (meta.appVersion && curVer && meta.appVersion !== curVer) return false;
     if (meta.sourceSha256 && sha256File(asarPath) !== meta.sourceSha256) return false;
     return true;
   } catch {
@@ -1391,15 +1397,16 @@ async function cmdSelfHeal({ silent = false } = {}) {
     console.log('\n=== [AGY-DSH] Initiating Single-Door Self-Healing Sequence ===');
   }
 
-  // 1. Live DOM theme and HUD injection across active windows
   let liveResult = null;
+  let hasLiveWindow = false;
   try {
     const candidatePorts = readAllDevToolsActivePorts();
     if (candidatePorts.length > 0) {
       if (!silent) {
         console.log(`[AGY-DSH] Step 1/3: Probing active Antigravity window via CDP candidate port(s) (${candidatePorts.map((p) => p.port).join(', ')})...`);
       }
-      await cmdApply({ silent });
+      const applyResults = await cmdApply({ silent });
+      hasLiveWindow = Array.isArray(applyResults) && applyResults.length > 0;
       if (!silent) {
         const statusResults = await cmdStatus();
         liveResult = statusResults[0]?.value;
@@ -1414,7 +1421,6 @@ async function cmdSelfHeal({ silent = false } = {}) {
     if (!silent) console.warn(`[AGY-DSH] Step 1/3 Warning: Live injection skipped or partial: ${err.message}`);
   }
 
-  // 2. Check native Main Process patch in app.asar (with version-locked staged guard)
   if (!silent) console.log('[AGY-DSH] Step 2/3: Verifying native Main Process persistence in app.asar...');
   const resDir = appResourcesDir();
   const asarPath = path.join(resDir, 'app.asar');
@@ -1428,18 +1434,26 @@ async function cmdSelfHeal({ silent = false } = {}) {
   if (!patched) {
     if (fs.existsSync(stagedPath)) {
       if (isStagedArchiveValidForCurrentAsar(asarPath, stagedPath, stagedMetaPath)) {
-        const currentBuf = fs.existsSync(asarPath) ? fs.readFileSync(asarPath) : null;
-        if (!hasAnyDshPatch(currentBuf) && fs.existsSync(asarPath)) {
-          fs.copyFileSync(asarPath, backupPath);
-        }
-        nativeOutcome = tryApplyStagedAsar(asarPath, stagedPath, stagedMetaPath);
-        patched = isAsarPatched();
-        if (nativeOutcome.applied) {
-          try {
-            if (fs.existsSync(applyHelperPath)) fs.rmSync(applyHelperPath, { force: true });
-          } catch {}
-          if (!silent) {
-            console.log('[AGY-DSH] Applied verified version-matched app.asar.staged cleanly.');
+        if (hasLiveWindow && process.platform === 'win32') {
+          nativeOutcome = { applied: false, staged: true, code: 'EBUSY_SKIPPED' };
+        } else {
+          const asarStat = fs.existsSync(asarPath) ? fs.statSync(asarPath) : null;
+          const backupStat = fs.existsSync(backupPath) ? fs.statSync(backupPath) : null;
+          if (asarStat && (!backupStat || backupStat.size !== asarStat.size)) {
+            const currentBuf = fs.readFileSync(asarPath);
+            if (!hasAnyDshPatch(currentBuf)) {
+              fs.copyFileSync(asarPath, backupPath);
+            }
+          }
+          nativeOutcome = tryApplyStagedAsar(asarPath, stagedPath, stagedMetaPath);
+          patched = isAsarPatched();
+          if (nativeOutcome.applied) {
+            try {
+              if (fs.existsSync(applyHelperPath)) fs.rmSync(applyHelperPath, { force: true });
+            } catch {}
+            if (!silent) {
+              console.log('[AGY-DSH] Applied verified version-matched app.asar.staged cleanly.');
+            }
           }
         }
       } else {
