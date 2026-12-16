@@ -7,7 +7,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import http from 'node:http';
-import { readDevToolsActivePort } from '../scripts/cdp-injector.mjs';
+import { readDevToolsActivePort, inspectInstalledAsar } from '../scripts/agypulse.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -101,8 +101,15 @@ export async function execute(_params = {}) {
         ? 'RUNNING'
         : 'NOT_FOUND';
 
+  const installed = inspectInstalledAsar();
   return {
     timestamp,
+    installed: {
+      version: installed.version || null,
+      patched: Boolean(installed.patched),
+      hasStaged: Boolean(installed.hasStaged),
+      unpackedCount: installed.unpackedCount || 0,
+    },
     antigravity: {
       processCount,
       totalWorkingSetMb: totalMemoryMb,

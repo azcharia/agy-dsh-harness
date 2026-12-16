@@ -1,16 +1,16 @@
-# AGY-DSH Harness Operating Rules
+# agypulse Operating Rules (v4.0.0)
 
-## Overview (Phase 7.0 / v3.3.0)
-- **Light-Mode-Safe Matte `#111113` & WCV Hole:** Dark/status CSS in `dist/custom-theme.css` is scoped to `body[data-agy-theme="dsh-matte"]`, preserving Light Mode and 3-layer WCV holes (`[data-has-browser-hole="true"]`, `.agy-sheet[data-sheet-inset]`). Home renders a `560x560` hand-drawn mural (`--dsh-doodle-opacity: 0.08`) with dual-layer fade mask.
-- **Optimistic Context & Home-Guarded `Seal`:** `#agy-dsh-pill-bar` (`16px` `#agy-mini-context-pill` + `#agy-seal-pill`) syncs via `rootStore.subscribe` (`60ms`), tracks post-`/compact` checkpoints (`isCompacted`), and shows `Ready` (`--` compact) while hiding/disabling `Seal` on Home. `#agy-ctx-popover` renders enum-mapped per-step costs and live `8s`-TTL Quota pools (`Gemini Models`, `Claude and GPT models`).
-- **Effort & Lexical Caret:** Light/Dark-native pure-CSS `#agy-effort-popover` (`150ms`) handles standalone (`setSelectedModel`) & Orchestrator (`orchestratorPlanners` / `orchestratorPick.select`) efforts including multi-word `Extra High`/`XHigh` without DOM oscillation; layout-locked `.agy-smooth-caret` (`0` RAFs outside composer).
-- **Living Ink-Doodle Pure Cat (`#agy-mascot-duo` / `#agy-astro-cat`):** Single articulated `54x44` SVG cat (Nova) mounted flush on `.surface-composer` (`bottom: calc(100% - 1px)`), native Light/Dark CSS tokens, keyboard-accessible poke, `1100ms` dwell, `prefers-reduced-motion`, and `30s` `sleeping` zero-compute cutoff.
+## Core Doctrine
+- **100% Native-Preserving:** Never override Antigravity Desktop's native theme, `background-color`, Home screen, `dist/utils.js`, `app_storage.json`, Menu, Zoom, or WCV browser holes. All `agypulse` UI elements inherit native Antigravity CSS variables (`var(--card)`, `var(--popover)`, `var(--secondary)`, `var(--foreground)`, `var(--muted-foreground)`, `var(--border)`, `var(--primary)`).
+- **Version-First Always:** Always run `node scripts/agypulse.mjs inspect` (reading installed `package.json`, `dist/main.js` compatibility, and both `unpackDir` + `unpack` entries such as `icon.ico` in `v2.41.1+`) before self-heal or native patching.
+- **Inline Telemetry Beside Model Selector:** `#agypulse-inline-bar` mounts directly inline after `[data-testid="model-selector-trigger"]` (`14px` context ring `#agypulse-ctx-pill` + hover/pin `#agypulse-ctx-popover` + Home-guarded `#agypulse-seal-pill`).
+- **Zero-Oscillation Effort & Corner Status Sign:** Multi-word `Extra High`/`XHigh` & Orchestrator effort control with `0` steady-state DOM writes; zero mascots — `#agypulse-status-sign` displays only sleek animated state signs (`Reasoning`, `Working`, `Done`, `Attention`) at top-right of `.surface-composer` and hides with `0%` compute at rest.
 
-## Runtime & Invariants
-1. **Cold Boot:** `scripts/cdp-injector.mjs install-native` patches `resources/app.asar` (`dist/main.js`, `dist/utils.js`, `app_storage.json`) with `--remote-debugging-port=0`, `mtimeMs`-cached `contents.executeJavaScript(cssInjector)` on Hub pages only (`127.0.0.1` `page`/`app`, rejecting `webview`), `vm.Script` gate, dynamic `unpackDir`, and fail-closed integrity check.
-2. **Live Loop:** `250ms` `tick()` cooldown (zero work when `document.hidden`), lazy `rootStore.subscribe`, `50ms` `rootObserver` debounce, `8s` `QUOTA_TTL_MS`, `Set`-tracked timeouts, `2000ms` debounced `localStorage`.
-3. **Self-Heal & MCP:** `hooks.json` -> `scripts/session-start-hook.mjs` (`80ms` stdin cap, `3s` dedup) -> `self-heal --silent` (O(1) `sourceMtimeMs` zero-I/O fast-path while locked). `mcp/dsh-core-server.mjs` gates `dsh_create_or_update_tool` with `DSH_ALLOW_DYNAMIC_TOOLS=1`.
+## Runtime & Performance Invariants
+1. **Zero Background Daemons:** No `fs.watch`, no `mcpServers` in `plugin.json`, no `backdrop-filter: blur()`, no `body *`.
+2. **Low-Compute Loop:** `250ms` `tick()` cooldown, `0` work when `document.hidden`, lazy `rootStore.subscribe` (`60ms`), `50ms` `rootObserver`, `8s` `QUOTA_TTL_MS`, `Set`-tracked timeouts, `2000ms` debounced `localStorage`.
+3. **Zero-I/O Self-Heal Fast-Path:** `hooks.json` -> `scripts/session-start-hook.mjs` (`80ms` stdin cap, `3s` dedup) -> `scripts/agypulse.mjs self-heal --silent` (O(1) `sourceMtimeMs` skip while locked). `mcp/agypulse-server.mjs` gates dynamic tools with `AGYPULSE_ALLOW_DYNAMIC_TOOLS=1`.
 
 ## CLI (Plugin Root)
-- `node scripts/cdp-injector.mjs self-heal` | `status` | `benchmark`
-- Skill: `/agy-dsh-heal` (`skills/agy-dsh-heal/SKILL.md`)
+- `node scripts/agypulse.mjs inspect` | `self-heal` | `status` | `benchmark` | `apply` | `panic-remove`
+- Skill: `/agypulse-heal` (`skills/agypulse-heal/SKILL.md`)

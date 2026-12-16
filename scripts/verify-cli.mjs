@@ -115,37 +115,31 @@ function runBoundary() {
     }
   }
 
-  const strippedCss = readRepoFile('dist/custom-theme.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const strippedCss = readRepoFile('dist/agypulse.css').replace(/\/\*[\s\S]*?\*\//g, '');
 
   if (/backdrop-filter\s*:\s*blur\s*\(/i.test(strippedCss)) {
     violations.push(
-      '[css-perf] dist/custom-theme.css contains backdrop-filter: blur(); remove blur filters to protect compositor frame budget.',
+      '[css-perf] dist/agypulse.css contains backdrop-filter: blur(); remove blur filters to protect compositor frame budget.',
     );
   }
 
   if (/(?:^|[},;\s])body\s+\*\s*\{/im.test(strippedCss)) {
     violations.push(
-      '[css-perf] dist/custom-theme.css contains a universal body * selector; scope rules explicitly under body[data-agy-theme="dsh-matte"].',
+      '[css-perf] dist/agypulse.css contains a universal body * selector.',
     );
   }
 
-  if (!strippedCss.includes('body[data-agy-theme="dsh-matte"]')) {
+  if (/data-agy-theme="dsh-matte"|\.agy-home::before|body\s*\{/i.test(strippedCss)) {
     violations.push(
-      '[light-mode-guard] dist/custom-theme.css must scope dark overrides under body[data-agy-theme="dsh-matte"].',
+      '[native-preserve] dist/agypulse.css must not override Antigravity native theme, body, or Home surface.',
     );
   }
 
-  if (!strippedCss.includes('[data-has-browser-hole="true"]')) {
-    violations.push(
-      '[wcv-hole-guard] dist/custom-theme.css must preserve [data-has-browser-hole="true"] transparency rules.',
-    );
-  }
-
-  const hudSource = readRepoFile('dist/hud-overlay.js');
+  const hudSource = readRepoFile('dist/agypulse.js');
 
   if (/\bfrom\s+['"](?:node:|(?:\.\.\/)+(?:scripts|mcp))/.test(hudSource)) {
     violations.push(
-      '[layer-boundary] dist/hud-overlay.js runs in browser renderer and must not import node: built-ins, scripts/, or mcp/.',
+      '[layer-boundary] dist/agypulse.js runs in browser renderer and must not import node: built-ins, scripts/, or mcp/.',
     );
   }
 
@@ -159,11 +153,11 @@ function runBoundary() {
     }
   }
 
-  const serverSource = readRepoFile('mcp/dsh-core-server.mjs');
+  const serverSource = readRepoFile('mcp/agypulse-server.mjs');
 
-  if (!serverSource.includes('DSH_ALLOW_DYNAMIC_TOOLS')) {
+  if (!serverSource.includes('AGYPULSE_ALLOW_DYNAMIC_TOOLS')) {
     violations.push(
-      '[mcp-security] mcp/dsh-core-server.mjs must gate dynamic tool authoring behind DSH_ALLOW_DYNAMIC_TOOLS.',
+      '[mcp-security] mcp/agypulse-server.mjs must gate dynamic tool authoring behind AGYPULSE_ALLOW_DYNAMIC_TOOLS.',
     );
   }
 
@@ -322,7 +316,7 @@ async function runRuntime(extraArgs) {
 
   const cdpStatusRes = spawnSync(
     process.execPath,
-    [path.join(REPO_ROOT, 'scripts', 'cdp-injector.mjs'), 'status'],
+    [path.join(REPO_ROOT, 'scripts', 'agypulse.mjs'), 'status'],
     {
       cwd: REPO_ROOT,
       encoding: 'utf8',

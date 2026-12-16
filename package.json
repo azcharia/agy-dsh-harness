@@ -1,12 +1,14 @@
 {
-  "name": "agy-dsh-harness",
-  "version": "3.3.0",
+  "name": "agypulse",
+  "version": "4.0.0",
   "private": true,
-  "description": "AGY-DSH Harness for Google Antigravity 2.0",
+  "description": "Native-preserving inline telemetry HUD, zero-oscillation effort switch, corner status sign, and version-first ASAR self-heal plugin for Google Antigravity Desktop",
   "scripts": {
     "lint": "oxlint",
-    "test": "node --test tests/acceptance/*.test.mjs",
-    "verify": "node scripts/verify-cli.mjs gate"
+    "test": "node --test tests/acceptance/*.test.mjs tests/unit/*.test.mjs",
+    "verify": "node scripts/verify-cli.mjs gate",
+    "inspect": "node scripts/agypulse.mjs inspect",
+    "heal": "node scripts/agypulse.mjs self-heal"
   },
   "engines": {
     "node": ">=20"

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Antigravity 2.0 SessionStart Hook for AGY-DSH Harness
- * Drains hook payload from stdin, triggers silent injection, and returns `{}` on stdout.
+ * Google Antigravity SessionStart Hook for agypulse (v4.0.0)
+ * Drains hook payload from stdin within 80ms, triggers detached background self-heal
+ * with 3s dedup cooldown, and always returns `{}` on stdout.
  */
 
 import { spawn } from 'node:child_process';
@@ -11,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
-const cliPath = path.resolve(__dirname, 'cdp-injector.mjs');
+const cliPath = path.resolve(__dirname, 'agypulse.mjs');
 const logPath = path.resolve(rootDir, 'logs', 'self-heal.log');
 const MAX_LOG_BYTES = 65536;
 
@@ -28,7 +29,7 @@ function logHookEvent(msg) {
     }
     fs.appendFileSync(logPath, `[${new Date().toISOString()}] [SessionStartHook] ${msg}\n`, 'utf8');
   } catch {
-    // never block session start
+    /** INVARIANT: Logging must never block or fail SessionStart */
   }
 }
 
@@ -39,20 +40,20 @@ function writeOutputOnce() {
   try {
     process.stdout.write('{}\n');
   } catch {
-    // ignore broken pipe on exit
+    /** INVARIANT: Ignore broken pipe if host closes stdout early */
   }
 }
 
-async function drainStdinBounded(timeoutMs = 300) {
+async function drainStdinBounded(timeoutMs = 80) {
   if (process.stdin.readableEnded) return;
   await Promise.race([
     (async () => {
       try {
         for await (const _chunk of process.stdin) {
-          // consume stdin so parent hook runner does not encounter EPIPE
+          void _chunk;
         }
       } catch {
-        // ignore stdin errors
+        /** INVARIANT: Ignore stdin stream errors during rapid exit */
       }
     })(),
     new Promise((resolve) => {
@@ -60,7 +61,9 @@ async function drainStdinBounded(timeoutMs = 300) {
         try {
           process.stdin.pause();
           process.stdin.destroy();
-        } catch {}
+        } catch {
+          /** INVARIANT: Safe cleanup on stdin timeout */
+        }
         resolve();
       }, timeoutMs);
       timer.unref();

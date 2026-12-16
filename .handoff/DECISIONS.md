@@ -65,6 +65,16 @@
   3. Reduce `session-start-hook.mjs` stdin drain cap to `80ms` with a `3s` dedup cooldown, skip `rootObserver` & `5000ms` interval work when `document.hidden`, and lazily attach `setupStoreSubscription()` in `tick()`.
 - **Rationale:** Eliminates startup I/O amplification during Antigravity restarts and keeps background/minimized renderer compute at zero.
 
+### [ADR-034] Rebrand to `agypulse` v4.0.0: Native-Preserving Inline HUD, Corner Status Sign & `v2.41.1+` Root-Unpack Self-Heal (2026-12-16)
+- **Status:** Accepted
+- **Context:** Updating Antigravity Desktop to `v2.41.1` introduced a root-level unpacked file (`icon.ico`) alongside `node_modules/chrome-devtools-mcp`, tripping `verifyRepackedIntegrity()` (`missing unpacked files: 1`) because `discoverUnpackedPatterns()` only emitted `unpackDir`. Antigravity `v2.41.1` also ships a clean native obsidian UI and top composer bar (`This Computer | repo | branch`), making custom theme overrides and mascots intrusive.
+- **Decision:**
+  1. Rebrand project, package, plugin (`~/.gemini/config/plugins/agypulse`), CLI (`scripts/agypulse.mjs`), MCP (`mcp/agypulse-server.mjs`), runtime (`dist/agypulse.css` + `dist/agypulse.js`), and skill (`skills/agypulse-heal/SKILL.md`) to **`agypulse` v4.0.0**.
+  2. Enforce **100% Native Preservation**: remove all theme overrides, `dist/utils.js` patches, `app_storage.json` edits, Home doodle murals, and mascots (`tools/pixelcore-mascots/` deleted); inherit Antigravity's native CSS tokens (`--card`, `--popover`, `--secondary`, `--foreground`, `--muted-foreground`, `--border`, `--primary`).
+  3. Mount `#agypulse-inline-bar` (`14px` context ring + popover + Home-guarded `Seal`) directly inline beside `[data-testid="model-selector-trigger"]`, and replace mascots with minimalist `#agypulse-status-sign` (`Reasoning`/`Working`/`Done`/`Attention`, hidden & `0%` compute at rest).
+  4. Make self-heal **version-first** (`inspectInstalledAsar()` pre-flight) and pass BOTH `unpackDir` AND `unpack` (root files like `icon.ico`) to `@electron/asar` `createPackageWithOptions()`.
+- **Rationale:** Guarantees compatibility with Antigravity `v2.41.1+` and future updates, cuts payload by ~26% (`~163 KB`), preserves native Antigravity aesthetics, and enables global self-healing across all workspaces.
+
 <!-- [ADR_INSERTION_ANCHOR]: Insert all new [ADR-XXX] entries strictly ABOVE this line! -->
 ---
 

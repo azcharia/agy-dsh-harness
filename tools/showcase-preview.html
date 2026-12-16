@@ -1,31 +1,45 @@
 <!DOCTYPE html>
-<html lang="en" data-agy-theme="dsh-matte">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AGY-DSH Harness v3.3.0 - Phase 7.0 Showcase Studio</title>
-  <link rel="stylesheet" href="../dist/custom-theme.css">
+  <title>agypulse v4.0.0 — Native-Preserving Inline HUD &amp; Status Sign Preview</title>
+  <link rel="stylesheet" href="../dist/agypulse.css">
   <style>
+    :root {
+      --background: #0d0d0f;
+      --card: #151518;
+      --popover: #18181b;
+      --secondary: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.11);
+      --foreground: #f4f4f5;
+      --muted-foreground: #a1a1aa;
+      --primary: #fab387;
+    }
+    body.theme-light {
+      --background: #fafafa;
+      --card: #ffffff;
+      --popover: #ffffff;
+      --secondary: #f4f4f5;
+      --border: rgba(24, 24, 27, 0.14);
+      --foreground: #18181b;
+      --muted-foreground: #52525b;
+      --primary: #2563eb;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 32px 24px 56px;
-      background: #09090b;
-      color: #dcdcde;
+      padding: 28px 24px 48px;
+      background: var(--background);
+      color: var(--foreground);
       font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
       display: flex;
       flex-direction: column;
-      gap: 32px;
+      gap: 24px;
       align-items: center;
       transition: background-color 180ms ease, color 180ms ease;
     }
-    body.theme-light {
-      background: #f4f4f6;
-      color: #18181b;
-    }
-
-    /* Top Control Bar */
-    .showcase-toolbar {
+    .topbar {
       width: 960px;
       max-width: 100%;
       display: flex;
@@ -33,574 +47,283 @@
       justify-content: space-between;
       gap: 16px;
       padding: 12px 16px;
-      border-radius: 10px;
-      background: #141417;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
     }
-    body.theme-light .showcase-toolbar {
-      background: #ffffff;
-      border-color: rgba(24, 24, 27, 0.12);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
-    }
-    .toolbar-title {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .toolbar-title strong {
-      font-size: 13px;
-      letter-spacing: -0.01em;
-    }
-    .toolbar-title span {
-      font-size: 12px;
-      color: #a1a1aa;
-    }
-    body.theme-light .toolbar-title span {
-      color: #52525b;
-    }
-    .toolbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .mode-badge {
-      font-size: 11px;
-      font-family: ui-monospace, monospace;
-      padding: 4px 8px;
-      border-radius: 6px;
-      background: rgba(166, 227, 161, 0.12);
-      color: #a6e3a1;
-      border: 1px solid rgba(166, 227, 161, 0.25);
-    }
-    body.theme-light .mode-badge {
-      background: rgba(22, 163, 74, 0.10);
-      color: #15803d;
-      border-color: rgba(22, 163, 74, 0.25);
-    }
-    .theme-toggle-btn {
+    .topbar strong { font-size: 14px; display: block; }
+    .topbar span { font-size: 12px; color: var(--muted-foreground); }
+    .toggle-btn {
       appearance: none;
-      border: 1px solid rgba(250, 179, 135, 0.35);
-      background: rgba(250, 179, 135, 0.12);
-      color: #fab387;
+      border: 1px solid var(--border);
+      background: var(--secondary);
+      color: var(--foreground);
       font-size: 12px;
       font-weight: 600;
       padding: 7px 12px;
-      border-radius: 6px;
+      border-radius: 8px;
       cursor: pointer;
-      transition: background-color 140ms ease, border-color 140ms ease;
     }
-    .theme-toggle-btn:hover {
-      background: rgba(250, 179, 135, 0.20);
-    }
-    body.theme-light .theme-toggle-btn {
-      border-color: rgba(24, 24, 27, 0.20);
-      background: #18181b;
-      color: #fafafa;
-    }
-
-    .showcase-card {
+    .frame {
       width: 960px;
       max-width: 100%;
-      background: #111113;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 12px;
-      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.78);
-      position: relative;
-    }
-    body.theme-light .showcase-card {
-      background: #fafafa;
-      border-color: rgba(24, 24, 27, 0.12);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
-      color: #18181b;
-    }
-
-    /* 1. Home Hero Canvas (Uses real .agy-sheet > .agy-home rules from ../dist/custom-theme.css) */
-    .hero-frame {
-      overflow: hidden;
-      height: 540px;
+      border-radius: 14px;
+      background: var(--background);
+      border: 1px solid var(--border);
+      padding: 28px 24px 24px;
       display: flex;
       flex-direction: column;
+      gap: 36px;
     }
-    .mock-titlebar {
-      height: 34px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 14px;
-      font-size: 11px;
-      color: #86868c;
-      background: #0e0e10;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-      flex: none;
-    }
-    body.theme-light .mock-titlebar {
-      background: #f0f0f2;
-      color: #52525b;
-      border-bottom-color: rgba(24, 24, 27, 0.08);
-    }
-    .hero-sheet {
-      flex: 1;
-      position: relative;
-      display: flex;
-      overflow: hidden;
-    }
-    .hero-home {
-      flex: 1;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-    }
-    body.theme-light .hero-sheet {
-      background: #fafafa;
-    }
-    .home-content {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+    .hero-copy {
       text-align: center;
-      width: 580px;
-      max-width: 100%;
+      padding: 28px 0 10px;
     }
-    .logo-icon {
-      width: 48px;
-      height: 48px;
-      color: #fab387;
-      margin-bottom: 10px;
-    }
-    body.theme-light .logo-icon {
-      color: #2563eb;
-    }
-    .home-content h1 {
-      font-size: 28px;
-      font-weight: 600;
+    .hero-copy h1 {
+      margin: 8px 0 0;
+      font-size: 24px;
+      font-weight: 500;
       letter-spacing: -0.02em;
-      margin: 0 0 6px 0;
-      color: #f2f2f3;
     }
-    body.theme-light .home-content h1 {
-      color: #18181b;
-    }
-    .home-content .subtitle {
-      font-size: 12.5px;
-      color: #86868c;
-      margin: 0 0 60px 0;
-    }
-    body.theme-light .home-content .subtitle {
-      color: #52525b;
-    }
-
-    /* Composer Card inside Home Preview */
-    .hero-composer {
-      width: 100%;
-      border-radius: 12px;
-      text-align: left;
-    }
-    body.theme-light .hero-composer {
-      background: #ffffff;
-      border: 1px solid rgba(24, 24, 27, 0.14);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
-    }
-    .hero-composer-card {
+    .surface-composer {
       position: relative;
-      border-radius: 11px;
-      padding: 6px 4px 10px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      padding: 1px;
     }
-    body.theme-light .hero-composer-card {
-      background: #ffffff;
+    .composer-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 8px 14px 6px;
+      font-size: 12px;
+      color: var(--muted-foreground);
+      border-bottom: 1px solid var(--border);
     }
-    .mock-editor-area {
-      padding: 10px 14px 8px;
+    .surface-composer-card {
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mock-input {
       font-size: 13px;
-      color: #9ca3af;
+      color: var(--muted-foreground);
     }
-    .mock-footer {
+    .composer-footer {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 4px 12px 0;
-      font-size: 11px;
-      color: #a1a1aa;
+      gap: 12px;
     }
-    body.theme-light .mock-footer {
-      color: #52525b;
+    .footer-left {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
     }
-    .mock-model-trigger {
+    .plus-btn {
+      width: 24px;
+      height: 24px;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      color: #dcdcde;
+      justify-content: center;
+      color: var(--muted-foreground);
+      font-size: 15px;
     }
-    body.theme-light .mock-model-trigger {
-      background: #f4f4f5;
-      border-color: rgba(24, 24, 27, 0.10);
-      color: #18181b;
+    [data-testid="model-selector-trigger"] {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 9999px;
+      border: 0;
+      background: transparent;
+      color: var(--foreground);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
     }
-    .mock-send-pill {
-      padding: 4px 10px;
-      border-radius: 6px;
-      background: #fab387;
-      color: #111113;
-      font-weight: 600;
-      font-size: 11px;
+    .footer-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted-foreground);
     }
-    body.theme-light .mock-send-pill {
-      background: #2563eb;
-      color: #ffffff;
+    .send-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background: var(--foreground);
+      color: var(--background);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
     }
-
-    /* 2. Effort Control + 7-State Pixelcore Mascot Gallery */
     .studio-grid {
-      padding: 28px;
-      background: #141417;
+      width: 960px;
+      max-width: 100%;
       display: grid;
-      grid-template-columns: 300px 1fr;
-      gap: 24px;
-      align-items: start;
+      grid-template-columns: 310px 1fr;
+      gap: 20px;
+      padding: 20px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
     }
-    body.theme-light .studio-grid {
-      background: #ffffff;
-    }
-    .section-heading {
+    .sec-title {
+      margin: 0 0 12px;
       font-size: 13px;
       font-weight: 600;
-      letter-spacing: -0.01em;
-      color: #e4e4e7;
-      margin: 0 0 12px 0;
     }
-    body.theme-light .section-heading {
-      color: #18181b;
-    }
-    .mascot-gallery {
+    .sign-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
     }
-    .mascot-tile {
-      background: #18181b;
-      border: 1px solid rgba(255, 255, 255, 0.06);
+    .sign-tile {
+      padding: 16px;
       border-radius: 10px;
-      padding: 26px 12px 14px;
+      background: var(--background);
+      border: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      align-items: center;
+      align-items: flex-start;
       gap: 8px;
-      position: relative;
     }
-    body.theme-light .mascot-tile {
-      background: #f4f4f6;
-      border-color: rgba(24, 24, 27, 0.10);
-    }
-    .tile-stage {
-      position: relative;
-      height: 58px;
-      width: 100%;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-    }
-    .tile-label {
+    .sign-note {
       font-size: 12px;
-      font-weight: 600;
-      color: #e4e4e7;
+      color: var(--muted-foreground);
     }
-    body.theme-light .tile-label {
-      color: #18181b;
-    }
-    .tile-sub {
-      font-size: 11px;
-      color: #a1a1aa;
-      font-family: ui-monospace, monospace;
-      text-align: center;
-    }
-    body.theme-light .tile-sub {
-      color: #52525b;
-    }
-
-    /* Class-based Ink-Doodle & ASCII CRT Gallery Mirror (reuses rules from ../dist/custom-theme.css) */
-    .dsh-mascot-duo {
-      position: relative;
-      user-select: none;
-    }
-
-    /* Turn Token Counter Strip */
-    .token-strip-card {
-      width: auto;
-      padding: 12px 18px;
-      background: #18181b;
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
-    }
-    body.theme-light .token-strip-card {
-      background: #ffffff;
-    }
-    body.theme-light .token-strip-card .agy-turn-tokens {
-      color: #52525b !important;
-      background: #f4f4f5 !important;
-      border-color: rgba(24, 24, 27, 0.12) !important;
-    }
-    @media (max-width: 860px) {
+    @media (max-width: 820px) {
       .studio-grid { grid-template-columns: 1fr; }
-      .mascot-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   </style>
 </head>
-<body class="theme-dark" data-agy-theme="dsh-matte">
-
-  <!-- Interactive Dark Matte vs Light Mode Toggle -->
-  <div class="showcase-toolbar">
-    <div class="toolbar-title">
-      <strong>AGY-DSH Harness v3.3.0 &bull; Phase 7.0 Showcase Studio</strong>
-      <span>Expressive 560x560 Soft-Fade Home Doodle + Living Ink-Doodle Pure Cat (Nova) + Light-Mode Isolation</span>
+<body>
+  <div class="topbar">
+    <div>
+      <strong>agypulse v4.0.0 &bull; Native-Preserving Preview (Antigravity v2.41.1+)</strong>
+      <span>Zero theme override &bull; Inline telemetry beside model selector &bull; Minimalist corner status sign</span>
     </div>
-    <div class="toolbar-actions">
-      <span class="mode-badge" id="theme-status-badge">data-agy-theme="dsh-matte"</span>
-      <button type="button" class="theme-toggle-btn" id="theme-toggle-btn">Switch to Light Mode</button>
-    </div>
+    <button type="button" class="toggle-btn" id="theme-toggle">Switch to Light Mode</button>
   </div>
 
-  <!-- 1. Expressive Home Doodle + Dual-Layer Soft Fade Mask + Home-Guarded Composer -->
-  <div class="showcase-card hero-frame">
-    <div class="mock-titlebar">
-      <span>Antigravity 2.0 &bull; Home</span>
-      <span>Matte #111113 &bull; Doodle 0.08</span>
+  <div class="frame">
+    <div class="hero-copy">
+      <svg width="36" height="36" viewBox="0 0 180 180" fill="none" aria-hidden="true" style="color:var(--muted-foreground);opacity:0.55;">
+        <path d="M144.248 149.062C151.748 154.688 162.998 150.938 152.685 140.625C121.748 110.625 128.31 28.125 89.8727 28.125C51.4352 28.125 57.9977 110.625 27.0602 140.625C15.8102 151.875 27.9977 154.688 35.4977 149.062C64.5602 129.375 62.6852 94.6875 89.8727 94.6875C117.06 94.6875 115.185 129.375 144.248 149.062Z" fill="currentColor"/>
+      </svg>
+      <h1>Welcome back. Where should we pick up?</h1>
     </div>
-    <div class="agy-sheet hero-sheet">
-      <div class="agy-home hero-home">
-        <div class="home-content">
-          <div class="logo-icon">
-            <svg viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;">
-              <path d="M144.248 149.062C151.748 154.688 162.998 150.938 152.685 140.625C121.748 110.625 128.31 28.125 89.8727 28.125C51.4352 28.125 57.9977 110.625 27.0602 140.625C15.8102 151.875 27.9977 154.688 35.4977 149.062C64.5602 129.375 62.6852 94.6875 89.8727 94.6875C117.06 94.6875 115.185 129.375 144.248 149.062Z" fill="currentColor"/>
-            </svg>
-          </div>
-          <h1>Good to see you.</h1>
-          <p class="subtitle">Dual-layer soft fade mask keeps greeting &amp; composer uncluttered</p>
 
-          <div class="surface-composer hero-composer" style="position:relative;">
-            <!-- Single Live Ink-Doodle & ASCII CRT Duo Instance (#agy-mascot-duo) -->
-            <div id="agy-mascot-duo" data-dsh-injected="true" data-state="resting" data-mascot-mount="true"></div>
-            <div class="surface-composer-card hero-composer-card">
-
-              <!-- Home-Guarded Micro-Strip: Ready pill visible, Seal hidden on Home -->
-              <div id="agy-dsh-pill-bar" data-dsh-injected="true">
-                <button type="button" id="agy-mini-context-pill" class="agy-pill-btn" data-level="normal">
-                  <span class="agy-ring-wrap"><svg class="agy-ring-svg" viewBox="0 0 16 16"><circle class="agy-ring-track" cx="8" cy="8" r="6"/><circle class="agy-ring-arc" cx="8" cy="8" r="6" stroke-dasharray="37.7" stroke-dashoffset="37.7"/></svg></span>
-                  <span class="pill-text"><span class="agy-pill-num">Ready</span></span>
-                </button>
-                <button type="button" id="agy-seal-pill" class="agy-pill-btn" hidden disabled aria-hidden="true">
-                  <span class="seal-label">Seal</span>
-                </button>
-              </div>
-
-              <div class="mock-editor-area">Ask Antigravity anything, @ to tag files, / to run commands...</div>
-              <div class="mock-footer agy-composer-footer">
-                <span class="mock-model-trigger">
-                  <span>Gemini 4 Hydrogen</span>
-                  <span class="agy-effort-badge">XHigh</span>
+    <div class="surface-composer">
+      <div id="agypulse-status-sign" data-state="thinking" role="status">
+        <span class="agypulse-sign-glyph" aria-hidden="true">
+          <span class="agypulse-sign-bars"><i></i><i></i><i></i></span>
+        </span>
+        <span class="agypulse-sign-label">Reasoning</span>
+      </div>
+      <div class="composer-meta">
+        <span>This Computer</span>
+        <span>agypulse</span>
+        <span>main</span>
+      </div>
+      <div class="surface-composer-card">
+        <div class="mock-input">Ask anything, @ to mention, / for actions</div>
+        <div class="composer-footer">
+          <div class="footer-left">
+            <span class="plus-btn">+</span>
+            <button type="button" data-testid="model-selector-trigger">
+              <span>Gemini 4 Neon</span>
+              <span class="agypulse-effort-badge">Extra High</span>
+            </button>
+            <div id="agypulse-inline-bar" data-agypulse-injected="true">
+              <button type="button" id="agypulse-ctx-pill" class="agypulse-pill-btn" data-level="normal">
+                <span class="agypulse-ring-wrap">
+                  <svg class="agypulse-ring-svg" viewBox="0 0 14 14"><circle class="agypulse-ring-track" cx="7" cy="7" r="5"/><circle class="agypulse-ring-arc" cx="7" cy="7" r="5" stroke-dasharray="31.4" stroke-dashoffset="22.9"/></svg>
                 </span>
-                <span class="mock-send-pill">Send</span>
-              </div>
+                <span class="agypulse-pill-text">27% &middot; 281k / 1M &middot; 99%</span>
+              </button>
+              <button type="button" id="agypulse-seal-pill" class="agypulse-pill-btn">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;"><path d="M4 2.5h8a.8.8 0 0 1 .8.8v10.2l-4.8-2.9-4.8 2.9V3.3a.8.8 0 0 1 .8-.8Z"/></svg>
+                <span>Seal</span>
+              </button>
             </div>
           </div>
+          <div class="footer-right">
+            <span>Turbo</span>
+            <span class="send-dot">&#8593;</span>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 2. Effort Control + All 7 Pixelcore Mascot States -->
-  <div class="showcase-card studio-grid">
+  <div class="studio-grid">
     <div>
-      <p class="section-heading">Unified Segmented Effort</p>
-      <div id="agy-effort-popover" style="position:relative !important;inset:auto !important;width:300px !important;opacity:1 !important;display:block !important;">
-        <div class="agy-effort-head">
-          <span class="agy-effort-title">Thinking Effort</span>
-          <span class="agy-effort-tag">Gemini 4 Hydrogen</span>
+      <p class="sec-title">Zero-Oscillation Effort Switch</p>
+      <div id="agypulse-effort-popover" style="position:relative !important;inset:auto !important;width:100% !important;">
+        <div class="agypulse-effort-head">
+          <span class="agypulse-effort-title">Gemini 4 Hydrogen</span>
+          <span class="agypulse-effort-tag">Thinking Effort</span>
         </div>
-        <div class="agy-effort-seg">
-          <span class="agy-effort-seg-indicator" style="width:calc((100% - 6px) / 4);transform:translateX(300%);"></span>
-          <button class="agy-effort-seg-btn" type="button" aria-pressed="false">Low</button>
-          <button class="agy-effort-seg-btn" type="button" aria-pressed="false">Med</button>
-          <button class="agy-effort-seg-btn" type="button" aria-pressed="false">High</button>
-          <button class="agy-effort-seg-btn" type="button" aria-pressed="true">XHigh</button>
+        <div class="agypulse-effort-seg">
+          <span class="agypulse-effort-seg-indicator" style="width:calc((100% - 6px) / 4);transform:translateX(300%);"></span>
+          <button class="agypulse-effort-seg-btn" type="button" aria-pressed="false">Low</button>
+          <button class="agypulse-effort-seg-btn" type="button" aria-pressed="false">Medium</button>
+          <button class="agypulse-effort-seg-btn" type="button" aria-pressed="false">High</button>
+          <button class="agypulse-effort-seg-btn" type="button" aria-pressed="true">XHigh</button>
         </div>
-        <div class="agy-effort-desc">Maximum deep-thinking budget and multi-step verification before answering.</div>
+        <div class="agypulse-effort-desc">Extended reasoning budget for tough architecture &amp; debugging.</div>
       </div>
     </div>
 
     <div>
-      <p class="section-heading">Living Ink-Doodle Pure Cat (Nova &bull; 54&times;44)</p>
-      <div class="mascot-gallery">
-        <div class="mascot-tile">
-          <div class="tile-stage"><div class="dsh-mascot-duo" data-state="resting" data-mascot-mount="true"></div></div>
-          <div class="tile-label">Resting</div>
-          <div class="tile-sub">breath · blink · tail</div>
+      <p class="sec-title">Corner Status Signs (Zero Mascots &bull; Auto-Hidden at Rest)</p>
+      <div class="sign-grid">
+        <div class="sign-tile">
+          <div class="agypulse-status-sign" data-state="thinking">
+            <span class="agypulse-sign-glyph"><span class="agypulse-sign-bars"><i></i><i></i><i></i></span></span>
+            <span class="agypulse-sign-label">Reasoning</span>
+          </div>
+          <span class="sign-note">Active planner thinking phase (3-bar wave)</span>
         </div>
-
-        <div class="mascot-tile">
-          <div class="tile-stage"><div class="dsh-mascot-duo" data-state="thinking" data-mascot-mount="true"></div></div>
-          <div class="tile-label">Thinking</div>
-          <div class="tile-sub">head tilt · thought dots</div>
+        <div class="sign-tile">
+          <div class="agypulse-status-sign" data-state="working">
+            <span class="agypulse-sign-glyph"><span class="agypulse-sign-pulse"></span></span>
+            <span class="agypulse-sign-label">Working</span>
+          </div>
+          <span class="sign-note">Tool execution &amp; streaming output (pulse ring)</span>
         </div>
-
-        <div class="mascot-tile">
-          <div class="tile-stage"><div class="dsh-mascot-duo" data-state="working" data-mascot-mount="true"></div></div>
-          <div class="tile-label">Working</div>
-          <div class="tile-sub">paw tap · sparks</div>
+        <div class="sign-tile">
+          <div class="agypulse-status-sign" data-state="done">
+            <span class="agypulse-sign-glyph"><svg class="agypulse-sign-svg agypulse-sign-check" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 6.3 L4.8 8.9 L9.8 3.2"/></svg></span>
+            <span class="agypulse-sign-label">Done</span>
+          </div>
+          <span class="sign-note">2.2s completion cue, then fades to 0% compute</span>
         </div>
-
-        <div class="mascot-tile">
-          <div class="tile-stage"><div class="dsh-mascot-duo" data-state="happy" data-mascot-mount="true"></div></div>
-          <div class="tile-label">Happy</div>
-          <div class="tile-sub">squash hop · ^ ^</div>
-        </div>
-
-        <div class="mascot-tile">
-          <div class="tile-stage"><div class="dsh-mascot-duo" data-state="idle" data-mascot-mount="true"></div></div>
-          <div class="tile-label">Idle</div>
-          <div class="tile-sub">curled nap · tight zZ</div>
-        </div>
-
-        <div class="mascot-tile">
-          <div class="tile-stage"><div class="dsh-mascot-duo" data-state="error" data-mascot-mount="true"></div></div>
-          <div class="tile-label">Error</div>
-          <div class="tile-sub">recoil · ! alert</div>
-        </div>
-
-        <div class="mascot-tile">
-          <div class="tile-stage"><div class="dsh-mascot-duo" data-state="sleeping" data-mascot-mount="true"></div></div>
-          <div class="tile-label">Sleeping</div>
-          <div class="tile-sub">30s · 0% CPU freeze</div>
+        <div class="sign-tile">
+          <div class="agypulse-status-sign" data-state="error">
+            <span class="agypulse-sign-glyph"><svg class="agypulse-sign-svg agypulse-sign-alert" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 2.5 L6 6.8"/><circle cx="6" cy="9.4" r="0.8" fill="currentColor" stroke="none"/></svg></span>
+            <span class="agypulse-sign-label">Attention</span>
+          </div>
+          <span class="sign-note">Non-benign turn error indicator</span>
         </div>
       </div>
     </div>
-  </div>
-
-  <!-- 3. Turn Token Counter Strip -->
-  <div class="showcase-card token-strip-card">
-    <span style="font-size:11px;color:#86868c;">Turn Complete</span>
-    <span class="agy-turn-tokens" data-dsh-injected="true">48.2k&#8595; 3.6k&#8593; 98%</span>
   </div>
 
   <script>
     (() => {
-      const MASCOT_MARKUP = `
-        <div class="dsh-mascot-slot">
-          <svg class="dsh-doodle-svg nova-svg" viewBox="0 0 54 44" width="54" height="44" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <g class="nova-awake">
-              <g class="nova-fx" aria-hidden="true">
-                <g class="fx-think">
-                  <circle class="fx-dot-1" cx="42" cy="14" r="1.2" fill="var(--dsh-mascot-accent)" />
-                  <circle class="fx-dot-2" cx="45.5" cy="9.5" r="1.6" fill="var(--dsh-mascot-accent)" />
-                  <circle class="fx-dot-3" cx="49.5" cy="5" r="2.0" fill="var(--dsh-mascot-accent)" />
-                </g>
-                <g class="fx-work" stroke="var(--dsh-mascot-accent)" stroke-width="1.35">
-                  <path class="fx-spark-1" d="M7 12 L4.5 9.5 M6 16 L3 16" />
-                  <path class="fx-spark-2" d="M44 13 L47 10.5 M46 17 L49 17" />
-                </g>
-                <g class="fx-happy" stroke="var(--dsh-mascot-accent)" stroke-width="1.3">
-                  <path class="fx-star-1" d="M6 10 L6 5 M3.5 7.5 L8.5 7.5" />
-                  <path class="fx-star-2" d="M46 9 L46 4 M43.5 6.5 L48.5 6.5" />
-                </g>
-                <g class="fx-error" stroke="var(--dsh-mascot-accent)" stroke-width="1.7">
-                  <path d="M45 5.5 L45 12" />
-                  <circle cx="45" cy="15.2" r="0.9" fill="var(--dsh-mascot-accent)" stroke="none" />
-                </g>
-              </g>
-              <g class="nova-rig">
-                <path class="nova-tail" d="M35.5 38 C43.5 38 48.5 33 47.5 26 C47 22.5 43.5 20.5 41.5 23" stroke="var(--dsh-mascot-ink)" stroke-width="2" />
-                <g class="nova-torso">
-                  <path d="M12.5 42.5 C11.5 34.5 14.5 27.5 24 27.5 C33.5 27.5 36.5 34.5 35.5 42.5 Z" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.65" />
-                  <path d="M18.5 28.5 Q24 31 29.5 28.5" stroke="var(--dsh-mascot-ink-soft)" stroke-width="1.25" />
-                  <circle class="nova-bell" cx="24" cy="30.8" r="1.9" fill="var(--dsh-mascot-accent)" stroke="var(--dsh-mascot-ink)" stroke-width="0.9" />
-                </g>
-                <g class="nova-head">
-                  <path class="nova-ear-l" d="M12.5 18 L10.5 6.8 L20.2 12.2" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.65" />
-                  <path class="nova-ear-l-in" d="M13.3 15 L12.5 9.8 L17.3 12.5" stroke="var(--dsh-mascot-ink-soft)" stroke-width="1.05" />
-                  <path class="nova-ear-r" d="M35.5 18 L37.5 6.8 L27.8 12.2" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.65" />
-                  <path class="nova-ear-r-in" d="M34.7 15 L35.5 9.8 L30.7 12.5" stroke="var(--dsh-mascot-ink-soft)" stroke-width="1.05" />
-                  <path d="M12 18.5 C12 11.2 36 11.2 36 18.5 C36.8 25.2 31.8 28.5 24 28.5 C16.2 28.5 11.2 25.2 12 18.5 Z" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.65" />
-                  <g class="nova-whiskers" stroke="var(--dsh-mascot-ink-soft)" stroke-width="1.15">
-                    <path d="M11.5 20.5 L6 19.3 M11.5 23 L6.5 23.8" />
-                    <path d="M36.5 20.5 L42 19.3 M36.5 23 L41.5 23.8" />
-                  </g>
-                  <g class="nova-eyes-normal">
-                    <circle cx="18.6" cy="19.5" r="1.85" fill="var(--dsh-mascot-ink)" />
-                    <circle cx="29.4" cy="19.5" r="1.85" fill="var(--dsh-mascot-ink)" />
-                    <circle cx="19.2" cy="18.8" r="0.6" fill="var(--dsh-mascot-fill)" />
-                    <circle cx="30.0" cy="18.8" r="0.6" fill="var(--dsh-mascot-fill)" />
-                  </g>
-                  <g class="nova-eyes-happy" stroke-width="1.6">
-                    <path d="M16 20 Q18.6 16.8 21.2 20 M26.8 20 Q29.4 16.8 32 20" stroke="var(--dsh-mascot-ink)" />
-                    <path d="M14.2 22.8 L16.2 22.2 M31.8 22.2 L33.8 22.8" stroke="var(--dsh-mascot-cheek)" stroke-width="1.35" />
-                  </g>
-                  <g class="nova-eyes-error" stroke="var(--dsh-mascot-accent)" stroke-width="1.6">
-                    <path d="M16.8 17.8 L20.4 21.4 M20.4 17.8 L16.8 21.4" />
-                    <path d="M27.6 17.8 L31.2 21.4 M31.2 17.8 L27.6 21.4" />
-                  </g>
-                  <circle cx="24" cy="21.4" r="0.85" fill="var(--dsh-mascot-ink)" />
-                  <path d="M21.8 23.2 Q22.9 24.6 24 23.1 Q25.1 24.6 26.2 23.2" stroke="var(--dsh-mascot-ink)" stroke-width="1.25" />
-                </g>
-                <g class="nova-paw-l">
-                  <path d="M15 42.5 C15 39.2 17 38.2 19 38.2 C21 38.2 22 39.4 22 42.5 Z" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.5" />
-                </g>
-                <g class="nova-paw-r">
-                  <path d="M26 42.5 C26 39.4 27 38.2 29 38.2 C31 38.2 33 39.2 33 42.5 Z" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.5" />
-                </g>
-              </g>
-            </g>
-            <g class="nova-nap">
-              <g class="fx-zzz" stroke="var(--dsh-mascot-ink-soft)" stroke-width="1.35">
-                <path class="fx-z-1" d="M35 20.5 L39 20.5 L35 24.5 L39 24.5" />
-                <path class="fx-z-2" d="M41.5 13.5 L46.5 13.5 L41.5 18.5 L46.5 18.5" />
-              </g>
-              <g class="nova-nap-body">
-                <path d="M8.5 42.5 C7.5 32.5 15.5 26.5 26 27.5 C35 28.2 43.5 33.5 42.5 42.5 Z" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.65" />
-                <path d="M27.5 31.5 L26.8 25.5 L32.2 28.5" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.5" />
-                <path d="M36.5 29.5 L40.8 25.2 L40.8 31.8" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.5" />
-                <path d="M30.5 36.2 Q32.5 38 34.5 36.2 M36.5 36.2 Q38.5 38 40.5 36.2" stroke="var(--dsh-mascot-ink)" stroke-width="1.35" />
-                <path d="M42 38.2 L46 37.6 M42 40.2 L45.8 40.6" stroke="var(--dsh-mascot-ink-soft)" stroke-width="1.1" />
-                <path d="M10.5 41.5 C15 38.5 21.5 39.2 26.5 42.2" stroke="var(--dsh-mascot-ink)" stroke-width="1.55" />
-              </g>
-            </g>
-          </svg>
-        </div>
-      `;
-      document.querySelectorAll('[data-mascot-mount="true"]').forEach((host) => {
-        host.innerHTML = MASCOT_MARKUP;
-      });
-
-      const btn = document.getElementById('theme-toggle-btn');
-      const badge = document.getElementById('theme-status-badge');
-      let isLight = false;
-
+      const btn = document.getElementById('theme-toggle');
       btn.addEventListener('click', () => {
-        isLight = !isLight;
-        if (isLight) {
-          document.documentElement.removeAttribute('data-agy-theme');
-          document.documentElement.classList.add('light-theme');
-          document.documentElement.setAttribute('data-theme', 'light');
-          document.body.removeAttribute('data-agy-theme');
-          document.body.classList.remove('theme-dark');
-          document.body.classList.add('theme-light');
-          btn.textContent = 'Switch to Dark Matte';
-          badge.textContent = 'theme-light (DSH isolated)';
-        } else {
-          document.documentElement.setAttribute('data-agy-theme', 'dsh-matte');
-          document.documentElement.classList.remove('light-theme');
-          document.documentElement.removeAttribute('data-theme');
-          document.body.setAttribute('data-agy-theme', 'dsh-matte');
-          document.body.classList.remove('theme-light');
-          document.body.classList.add('theme-dark');
-          btn.textContent = 'Switch to Light Mode';
-          badge.textContent = 'data-agy-theme="dsh-matte"';
-        }
+        const isLight = document.body.classList.toggle('theme-light');
+        btn.textContent = isLight ? 'Switch to Native Dark' : 'Switch to Light Mode';
       });
     })();
   </script>

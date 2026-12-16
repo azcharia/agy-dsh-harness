@@ -1,5 +1,5 @@
 {
-  "agy-dsh-harness-lifecycle": {
+  "agypulse-lifecycle": {
     "SessionStart": [
       {
         "type": "command",
