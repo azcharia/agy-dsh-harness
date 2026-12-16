@@ -64,7 +64,7 @@ flowchart LR
 > **Zero-Manual Updates:** Changes to `dist/agypulse.css` or `dist/agypulse.js` apply immediately via `node scripts/agypulse.mjs apply` or automatically on next launch. When a new Antigravity Desktop version updates `app.asar` while running, `SessionStart` self-heal stages `app.asar.staged` and arms a zero-CPU kernel `Wait-Process` exit-swapper — simply close & reopen Antigravity normally and `app.asar` swaps automatically (`apply-staged-asar.cmd` remains optional for instant 1-click restart).
 
 ### Global Plugin Registration
-Link this repository into `~/.gemini/config/plugins/agypulse` so `hooks.json`, `rules/AGENTS.md`, and `/agypulse-heal` stay active across every workspace.
+Link this repository into `~/.gemini/config/plugins/agypulse` so `hooks.json` and `/agypulse-heal` stay active across every workspace, while `AGENTS.md` applies only inside this repository.
 
 ---
 
@@ -81,7 +81,7 @@ agypulse/
 │   └── verify-cli.mjs            # Poteto verification gate (boundary, invariants, lint, runtime)
 ├── mcp/
 │   └── agypulse-server.mjs       # On-demand zero-dependency stdio MCP gateway
-├── rules/AGENTS.md               # Plugin operating rules & performance invariants
+├── AGENTS.md                     # Workspace-scoped operating rules & performance invariants
 ├── skills/agypulse-heal/SKILL.md # Version-first /agypulse-heal recovery skill
 ├── tests/
 │   ├── acceptance/               # Poteto acceptance invariants

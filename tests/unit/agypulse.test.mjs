@@ -176,6 +176,11 @@ test('version-first ASAR engine supports both unpackDir and root unpack files (v
   assert.equal(cliSource.includes('start "" "%APP_EXE%"'), true);
   assert.equal(cliSource.includes('armAutonomousExitSwapper'), true);
   assert.equal(cliSource.includes('Wait-Process'), true);
+  assert.equal(
+    /document\.body\?\.removeAttribute\(['"]data-agy-theme['"]\)/.test(cliSource),
+    false,
+    'Never unconditionally strip native Antigravity v2.41.1+ body[data-agy-theme]',
+  );
   assert.equal(cliSource.includes('app_storage.json'), false);
   assert.equal(cliSource.includes('setBackgroundColor'), false);
   assert.equal(cliSource.includes('sourceMtimeMs'), true);

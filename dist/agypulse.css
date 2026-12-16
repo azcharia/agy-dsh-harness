@@ -632,8 +632,7 @@
 }
 
 /* 4. Pure-Animation Minimalist Corner Status Sign (#agypulse-status-sign — Zero Text, Zero Mascots) */
-.surface-composer,
-.surface-composer-card {
+.surface-composer {
   overflow: visible !important;
 }
 
