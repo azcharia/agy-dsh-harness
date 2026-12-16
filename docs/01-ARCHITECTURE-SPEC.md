@@ -4,7 +4,7 @@
 **agypulse (`v4.0.0`)** adalah plugin ringan berorientasi performa dan fungsionalitas untuk Google Antigravity Desktop (`v2.41.1+`). Prinsip wajibnya:
 1. **100% Native-Preserving:** DILARANG mengubah tema bawaan, warna latar, `dist/utils.js`, `app_storage.json`, layar Home, Menu, Zoom, maupun WCV Browser Holes milik Antigravity Desktop. Seluruh kontrol terinjeksi mewarisi token CSS natif (`var(--card)`, `var(--popover)`, `var(--secondary)`, `var(--foreground)`, `var(--muted-foreground)`, `var(--border)`, `var(--primary)`).
 2. **Version-First Before Action:** Setiap proses `self-heal`, `install-native`, dan skill `/agypulse-heal` wajib menjalankan `inspectInstalledAsar()` terlebih dahulu untuk membaca versi `package.json`, kecocokan anchor `dist/main.js`, serta daftar lengkap unpacked entries (baik direktori `unpackDir` maupun file root `unpack` seperti `icon.ico` pada `v2.41.1+`).
-3. **Inline Composer Ergonomics & Minimalist Sign:** Fitur konteks, usage, kuota, dan `Seal` dipasang **inline tepat di samping `[data-testid="model-selector-trigger"]`**. Tidak ada maskot — sudut kanan-atas `.surface-composer` hanya menampilkan status sign minimalis (`Reasoning`, `Working`, `Done`, `Attention`) yang menghilang otomatis dengan `0%` compute saat idle/tidur.
+3. **Inline Composer Ergonomics & Minimalist Sign:** Fitur konteks, usage, dan kuota dipasang **inline tepat di samping `[data-testid="model-selector-trigger"]`** (tanpa tombol `Seal` agar footer composer tetap bersih). Tidak ada maskot — sudut kanan-atas `.surface-composer` hanya menampilkan status sign minimalis (`Reasoning`, `Working`, `Done`, `Attention`) yang menghilang otomatis dengan `0%` compute saat idle/tidur.
 
 ## 2. Alur Sistem End-to-End
 

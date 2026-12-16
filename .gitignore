@@ -23,6 +23,3 @@ tmp/
 
 # Generated & staged artifacts
 scripts/apply-staged-asar.cmd
-tools/pixelcore-mascots/shots/
-tools/pixelcore-mascots/.t0
-tools/pixelcore-mascots/clips/

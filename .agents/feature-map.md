@@ -2,7 +2,7 @@
 
 | Feature | How User Reaches It (Route/ARIA/Endpoint) | Proof Oracle |
 |---|---|---|
-| Native-Preserving Inline Telemetry Bar | Composer footer beside `[data-testid="model-selector-trigger"]` -> `#agypulse-inline-bar` -> `#agypulse-ctx-pill` & `#agypulse-seal-pill` | Mounted inline right of model selector using native CSS vars (`0` theme hijack), real-window `14px` ring (`1M`/`200k`/`131k`/`272k`), `/compact` drop, Home-guarded `Seal` (`Ready` on Home) |
+| Native-Preserving Inline Telemetry Bar | Composer footer beside `[data-testid="model-selector-trigger"]` -> `#agypulse-inline-bar` -> `#agypulse-ctx-pill` | Mounted inline right of model selector using native CSS vars (`0` theme hijack), real-window `14px` ring (`1M`/`200k`/`131k`/`272k`), `/compact` drop (`Ready` on Home) |
 | Context & Account Usage Popover | Hover/click `#agypulse-ctx-pill` -> `#agypulse-ctx-popover` (`Session` & `View Usage`) | Enum-mapped per-step API-equiv cost, `Est. Runway`, `rootStore.modelQuotaApi` + `retrieveUserQuotaSummary` (`8s` TTL), LRU (15) & `localStorage['agypulse-usage-v1']` (50) |
 | Zero-Oscillation Segmented Effort Control | Model effort badge -> `#agypulse-effort-popover` | Native-token `150ms` CSS segmented bar (`0` RAF), multi-word `Extra High`/`XHigh` & Orchestrator (`orchestratorPlanners` / `orchestratorPick.select`) with `0` steady-state DOM writes |
 | Minimalist Corner Status Sign | `.surface-composer` outer top-right -> `#agypulse-status-sign` | Zero mascots; displays animated `Reasoning`, `Working`, `Done`, `Attention` signs (GPU `transform`/`opacity` only), hidden with `0%` compute on `idle`/`sleeping`/`document.hidden`, `prefers-reduced-motion` |

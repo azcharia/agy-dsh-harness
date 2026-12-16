@@ -11,7 +11,7 @@
 **agypulse (`v4.0.0`)** is a lightweight, performance-first extension for Google Antigravity Desktop that **never overrides Antigravity's native look & feel**:
 
 - **100% Native-Preserving:** Zero theme color hijacking, zero `dist/utils.js` or `app_storage.json` patches, zero Home screen overrides, zero WCV browser-hole interference. Every injected control inherits Antigravity's native Dark/Light CSS tokens (`--card`, `--popover`, `--secondary`, `--foreground`, `--muted-foreground`, `--border`, `--primary`).
-- **Inline Telemetry Beside the Model Selector:** Context window ring (`14px`), real per-model capacity (`1M` Gemini, `200k` Claude, `131k` GPT-OSS, `272k` GPT-5/Codex), post-`/compact` drop, 1-click `Seal` (Home-guarded + draft safety check), and hover/pin `Session` + `View Usage` + 1:1 native Account Quota pools sit directly inline to the right of `[data-testid="model-selector-trigger"]`.
+- **Inline Telemetry Beside the Model Selector:** Context window ring (`14px`), real per-model capacity (`1M` Gemini, `200k` Claude, `131k` GPT-OSS, `272k` GPT-5/Codex), post-`/compact` drop, and hover/pin `Session` + `View Usage` + 1:1 native Account Quota pools sit directly inline to the right of `[data-testid="model-selector-trigger"]` — keeping the composer footer clear and clutter-free.
 - **Zero-Oscillation Effort Switch:** Native-token `150ms` segmented effort popover supporting multi-word efforts (`Extra High` / `XHigh`) and Orchestrator planners with `0` steady-state DOM writes.
 - **Minimalist Corner Status Sign (Zero Mascots):** Clean animated status badge at the top-right outer rim of `.surface-composer` showing `Reasoning`, `Working`, `Done`, or `Attention` during active turns, and fading to `0%` compute when idle, sleeping, or hidden.
 - **Version-First Self-Heal (`v2.41.1+` Safe):** Always inspects installed `resources/app.asar` (`package.json`, `dist/main.js` anchors, and **both** `unpackDir` directories + root `unpack` files such as `icon.ico` in `v2.41.1+`) before patching, backed by `vm.Script` syntax gates, fail-closed integrity verification, and an O(1) `sourceMtimeMs` zero-I/O fast-path.
@@ -36,7 +36,7 @@ flowchart LR
 
 ### 1. Inline Telemetry Bar & Corner Status Sign
 ![agypulse Inline Composer Bar & Status Signs](docs/assets/02-agypulse-status-and-effort.png)
-- **Inline Context & Seal (`#agypulse-inline-bar`):** Mounted right beside `[data-testid="model-selector-trigger"]` with hairline divider, `14px` circular SVG gauge, auto-compact mode below `560px`, and Home-guarded 1-Click `Seal`.
+- **Inline Context Pill (`#agypulse-inline-bar`):** Mounted right beside `[data-testid="model-selector-trigger"]` with hairline divider, `14px` circular SVG gauge, and auto-compact mode below `560px`.
 - **Context & View Usage Popover (`#agypulse-ctx-popover`):** Hover preview / click pin showing Turn In/Out, Cache Hit %, Est. API Cost, Saved via Cache, Est. Runway, `View Usage` 50-session analytics, and live `8s`-TTL native Account Quota pools.
 - **Zero-Oscillation Effort Control (`#agypulse-effort-popover`):** Pure-CSS `150ms` segmented bar for standalone & Orchestrator models including multi-word `Extra High` / `XHigh`.
 - **Corner Status Sign (`#agypulse-status-sign`):** GPU-only (`transform` + `opacity`) cues for `Reasoning`, `Working`, `Done`, and `Attention`; hidden and zero-compute at rest and under `prefers-reduced-motion`.
@@ -61,7 +61,7 @@ flowchart LR
 | `node scripts/agypulse.mjs panic-remove` | Circuit breaker: remove all injected DOM nodes, observers, and styles |
 | `node scripts/agypulse.mjs uninstall-native` | Restore stock `resources/app.asar` from automatic backup |
 
-> After an Antigravity Desktop update while the app is running, `self-heal` stages a verified `app.asar.staged`. Close Antigravity once and run `%LOCALAPPDATA%\Programs\antigravity\resources\apply-staged-asar.cmd` to activate cold-boot persistence.
+> After an Antigravity Desktop update while the app is running, `self-heal` stages a verified `app.asar.staged`. Run `%LOCALAPPDATA%\Programs\antigravity\resources\apply-staged-asar.cmd` once — it closes Antigravity, swaps `app.asar`, and automatically relaunches Antigravity with cold-boot persistence active.
 
 ### Global Plugin Registration
 Link this repository into `~/.gemini/config/plugins/agypulse` so `hooks.json`, `rules/AGENTS.md`, and `/agypulse-heal` stay active across every workspace.

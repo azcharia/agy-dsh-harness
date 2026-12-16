@@ -131,21 +131,6 @@
   display: inline-block;
 }
 
-#agypulse-seal-pill[hidden],
-#agypulse-seal-pill:disabled {
-  display: none !important;
-}
-
-#agypulse-seal-pill.status-active {
-  border-color: color-mix(in srgb, var(--ap-ok) 55%, transparent) !important;
-  color: var(--ap-ok) !important;
-}
-
-#agypulse-seal-pill.status-warn {
-  border-color: color-mix(in srgb, var(--ap-warn) 55%, transparent) !important;
-  color: var(--ap-warn) !important;
-}
-
 /* 2. Context & Usage Popover (#agypulse-ctx-popover) */
 #agypulse-ctx-popover {
   position: fixed !important;

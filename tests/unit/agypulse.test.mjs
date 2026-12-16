@@ -151,10 +151,13 @@ test('agypulse preserves native Antigravity theme, removes all mascots, mounts i
   assert.equal(cssSource.includes('bit-svg'), false);
   assert.equal(cssSource.includes('#agypulse-inline-bar'), true);
   assert.equal(cssSource.includes('#agypulse-status-sign'), true);
+  assert.equal(cssSource.includes('#agypulse-seal-pill'), false);
   assert.equal(cssSource.includes('@media (prefers-reduced-motion: reduce)'), true);
 
   assert.equal(hudSource.includes('setTitleBarOverlay'), false);
   assert.equal(hudSource.includes('initThemeVariables'), false);
+  assert.equal(hudSource.includes("sealPillEl.id = 'agypulse-seal-pill'"), false);
+  assert.equal(hudSource.includes('handleSealClick'), false);
   assert.equal(hudSource.includes('inlineHost.insertBefore(pillBarEl, trigger.nextSibling)'), true);
   assert.equal(hudSource.includes("sign.id = 'agypulse-status-sign'"), true);
   assert.equal(hudSource.includes("thinking: 'Reasoning'"), true);
@@ -164,6 +167,7 @@ test('agypulse preserves native Antigravity theme, removes all mascots, mounts i
 test('version-first ASAR engine supports both unpackDir and root unpack files (v2.41.1 icon.ico) without touching dist/utils.js or app_storage.json', () => {
   assert.equal(cliSource.includes('if (unpack) opts.unpack = unpack;'), true);
   assert.equal(cliSource.includes('if (unpackDir) opts.unpackDir = unpackDir;'), true);
+  assert.equal(cliSource.includes('start "" "%APP_EXE%"'), true);
   assert.equal(cliSource.includes('app_storage.json'), false);
   assert.equal(cliSource.includes('setBackgroundColor'), false);
   assert.equal(cliSource.includes('sourceMtimeMs'), true);

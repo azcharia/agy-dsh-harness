@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Reusable Poteto Verification CLI for AGY-DSH Harness.
+ * Reusable Poteto Verification CLI for agypulse.
  * Subcommands: boundary | invariants | lint | runtime | gate | all
  */
 
@@ -32,7 +32,6 @@ const IGNORED_LINT_PREFIXES = [
   'logs/',
   'node_modules/',
   'tools/oxlint/anti-slop/',
-  'tools/pixelcore-mascots/',
 ];
 
 /** Read a UTF-8 file relative to the repository root. */

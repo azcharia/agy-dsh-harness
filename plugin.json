@@ -1,7 +1,7 @@
 {
   "name": "agypulse",
   "displayName": "agypulse",
-  "description": "Native-preserving inline composer telemetry (context ring, usage, quota pools, 1-click Seal), zero-oscillation effort switch, smooth caret, minimalist corner status sign, and version-first self-heal for Google Antigravity Desktop.",
+  "description": "Native-preserving inline composer telemetry (context ring, usage, quota pools), zero-oscillation effort switch, smooth caret, minimalist corner status sign, and version-first self-heal for Google Antigravity Desktop.",
   "version": "4.0.0",
   "author": {
     "name": "azcharia"

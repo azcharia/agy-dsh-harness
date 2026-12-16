@@ -31,7 +31,7 @@ const LOG_FILE = path.resolve(ROOT_DIR, 'logs', 'self-heal.log');
 const MAX_LOG_BYTES = 65536;
 
 const NATIVE_PATCH_MARKER = '// AGYPULSE Native Main Process Loader (Zero Background Process)';
-const NATIVE_PATCH_REVISION = '// AGYPULSE Patch Revision: v4.0.0';
+const NATIVE_PATCH_REVISION = '// AGYPULSE Patch Revision: v4.0.1';
 const CDP_SWITCH_MARKER_START = '// AGYPULSE Early CDP Port Switch (start)';
 const CDP_SWITCH_MARKER_END = '// AGYPULSE Early CDP Port Switch (end)';
 
@@ -581,7 +581,6 @@ function buildStatusExpression() {
     const diag = pulse && typeof pulse.getDiagnostics === 'function' ? pulse.getDiagnostics() : null;
     const inlineBar = !!document.getElementById('agypulse-inline-bar');
     const ctxPill = !!document.getElementById('agypulse-ctx-pill');
-    const sealPill = !!document.getElementById('agypulse-seal-pill');
     const statusSign = document.getElementById('agypulse-status-sign');
     const effortBadge = document.querySelector('[data-testid="model-selector-trigger"] .agypulse-effort-badge');
     return {
@@ -591,7 +590,6 @@ function buildStatusExpression() {
       version: pulse?.version || null,
       inlineBarActive: inlineBar,
       ctxPillActive: ctxPill,
-      sealPillActive: sealPill,
       statusSignActive: !!statusSign,
       statusSignState: diag?.statusState || statusSign?.getAttribute('data-state') || null,
       effortBadgeReady: !!effortBadge,
@@ -847,7 +845,7 @@ async function cmdStatus() {
   for (const r of results) {
     console.log(`\nWindow: "${r.title}"`);
     console.log(`  - Runtime Active:    ${r.value?.runtimeActive ? `YES (v${r.value?.version || '?'})` : 'NO'}`);
-    console.log(`  - Inline Bar:        ${r.value?.inlineBarActive ? 'ACTIVE' : 'NOT FOUND'} (ctx=${r.value?.ctxPillActive ? 'YES' : 'NO'}, seal=${r.value?.sealPillActive ? 'YES' : 'NO'})`);
+    console.log(`  - Inline Bar:        ${r.value?.inlineBarActive ? 'ACTIVE' : 'NOT FOUND'} (ctx=${r.value?.ctxPillActive ? 'YES' : 'NO'})`);
     console.log(`  - Status Sign:       ${r.value?.statusSignActive ? `ACTIVE (${r.value?.statusSignState})` : 'NOT FOUND'}`);
     console.log(`  - Effort Badge:      ${r.value?.effortBadgeReady ? 'YES' : 'NO'}`);
     console.log(`  - Model & Window:    ${r.value?.modelName || 'N/A'} (window: ${r.value?.windowSize || '?'})`);
@@ -1017,10 +1015,13 @@ async function cmdInstallNative({ silent = false } = {}) {
         }, null, 2),
         'utf8',
       );
+      const appExePath = path.resolve(resDir, '..', 'Antigravity.exe');
       const applyHelper = [
         '@echo off',
         'setlocal',
         `set "RES=${resDir}"`,
+        `set "APP_EXE=${appExePath}"`,
+        'echo [agypulse] Closing Antigravity to activate native patch...',
         'taskkill /IM Antigravity.exe >nul 2>&1',
         'timeout /t 2 /nobreak >nul',
         'tasklist /FI "IMAGENAME eq Antigravity.exe" 2>nul | find /I "Antigravity.exe" >nul',
@@ -1032,10 +1033,12 @@ async function cmdInstallNative({ silent = false } = {}) {
         'if %ERRORLEVEL% EQU 0 (',
         '  del /Q "%RES%\\app.asar.staged" >nul 2>&1',
         '  del /Q "%RES%\\app.asar.staged.meta.json" >nul 2>&1',
-        '  echo [agypulse] Staged app.asar applied successfully.',
+        '  echo [agypulse] Staged app.asar applied successfully. Relaunching Antigravity...',
+        '  if exist "%APP_EXE%" start "" "%APP_EXE%"',
         ') else (',
         '  del /Q "%RES%\\app.asar.new" >nul 2>&1',
         '  echo [agypulse] Failed to apply staged app.asar. Close Antigravity and retry.',
+        '  pause',
         '  exit /b 1',
         ')',
         '',

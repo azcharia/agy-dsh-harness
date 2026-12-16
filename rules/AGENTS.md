@@ -3,7 +3,7 @@
 ## Core Doctrine
 - **100% Native-Preserving:** Never override Antigravity Desktop's native theme, `background-color`, Home screen, `dist/utils.js`, `app_storage.json`, Menu, Zoom, or WCV browser holes. All `agypulse` UI elements inherit native Antigravity CSS variables (`var(--card)`, `var(--popover)`, `var(--secondary)`, `var(--foreground)`, `var(--muted-foreground)`, `var(--border)`, `var(--primary)`).
 - **Version-First Always:** Always run `node scripts/agypulse.mjs inspect` (reading installed `package.json`, `dist/main.js` compatibility, and both `unpackDir` + `unpack` entries such as `icon.ico` in `v2.41.1+`) before self-heal or native patching.
-- **Inline Telemetry Beside Model Selector:** `#agypulse-inline-bar` mounts directly inline after `[data-testid="model-selector-trigger"]` (`14px` context ring `#agypulse-ctx-pill` + hover/pin `#agypulse-ctx-popover` + Home-guarded `#agypulse-seal-pill`).
+- **Inline Telemetry Beside Model Selector:** `#agypulse-inline-bar` mounts directly inline after `[data-testid="model-selector-trigger"]` (`14px` context ring `#agypulse-ctx-pill` + hover/pin `#agypulse-ctx-popover`). No Seal/handoff button — keep the composer footer clean.
 - **Zero-Oscillation Effort & Corner Status Sign:** Multi-word `Extra High`/`XHigh` & Orchestrator effort control with `0` steady-state DOM writes; zero mascots — `#agypulse-status-sign` displays only sleek animated state signs (`Reasoning`, `Working`, `Done`, `Attention`) at top-right of `.surface-composer` and hides with `0%` compute at rest.
 
 ## Runtime & Performance Invariants

@@ -16,7 +16,7 @@ Pastikan:
 - **Solusi Otomatis:**
   1. `SessionStart` (`hooks.json` -> `scripts/session-start-hook.mjs`) menjalankan `node scripts/agypulse.mjs self-heal --silent`.
   2. `agypulse.mjs` memeriksa versi baru, memperbarui `app.asar.backup` dari stock terbaru, mem-patch `dist/main.js` saja, memverifikasi 100% file stock + 100% unpacked entries (`unpackDir` + `unpack`), lalu menyimpan arsip terverifikasi ke `app.asar.staged` + `apply-staged-asar.cmd`.
-  3. Tutup Antigravity sekali dan jalankan `%LOCALAPPDATA%\Programs\antigravity\resources\apply-staged-asar.cmd`, lalu buka kembali Antigravity.
+  3. Jalankan `%LOCALAPPDATA%\Programs\antigravity\resources\apply-staged-asar.cmd` satu kali (otomatis menutup Antigravity, menukar `app.asar`, lalu membuka kembali Antigravity dengan `agypulse` aktif).
 
 ### Skenario B: Kegagalan Integrity Gate pada Versi Baru Antigravity
 - **Gejala:** `Repack integrity gate failed! Missing stock files: X, missing unpacked files: Y`.

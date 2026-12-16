@@ -31,13 +31,11 @@
   let composerResizeObserver = null;
   let observedComposerTarget = null;
   let popoverHideTimer = null;
-  let sealFeedbackTimer = null;
   let ctxPopoverEl = null;
   let isPopoverOpen = false;
   let isPopoverPinned = false;
   let pillBarEl = null;
   let miniPillEl = null;
-  let sealPillEl = null;
   let cardHostEl = null;
   let shadow = null;
   let cardState = null;
@@ -176,10 +174,6 @@
         clearTimeout(popoverHideTimer);
         popoverHideTimer = null;
       }
-      if (sealFeedbackTimer) {
-        clearTimeout(sealFeedbackTimer);
-        sealFeedbackTimer = null;
-      }
       if (ctxPopoverEl) {
         try { ctxPopoverEl.remove(); } catch {}
         ctxPopoverEl = null;
@@ -197,7 +191,6 @@
       });
       pillBarEl = null;
       miniPillEl = null;
-      sealPillEl = null;
       cardHostEl = null;
       shadow = null;
       cardState = null;
@@ -256,9 +249,6 @@
   const ASTRO_CAT_SLEEP_MS = 30000;
   const USAGE_STORAGE_KEY = 'agypulse-usage-v1';
   const CHEVRON_SVG = '<svg viewBox="0 -960 960 960" aria-hidden="true" style="width:14px;height:14px;fill:currentColor;flex:none;"><path d="M517.85-480l-184-184L376-706.15L602.15-480L376-253.85L333.85-296l184-184Z"/></svg>';
-  const SEAL_ICON_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:12px;height:12px;flex:none;"><path d="M4 2.5h8a.8.8 0 0 1 .8.8v10.2l-4.8-2.9-4.8 2.9V3.3a.8.8 0 0 1 .8-.8Z"/></svg>';
-  const WARN_ICON_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:12px;height:12px;flex:none;"><circle cx="8" cy="8" r="6"/><path d="M8 5.2v3.3M8 10.9h.01"/></svg>';
-  const CHECK_ICON_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:12px;height:12px;flex:none;"><path d="M3.5 8.4 6.6 11.4 12.5 4.8"/></svg>';
   const CLOSE_ICON_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" style="width:12px;height:12px;"><path d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5"/></svg>';
 
   const num = (v) => Number(v ?? 0) || 0;
@@ -1125,7 +1115,7 @@
   // ─────────────────────────────────────────────────────────────────────────────
   // 4. Minimalist Micro-Strip (#agypulse-inline-bar), Circular Gauges & Popover
   // ─────────────────────────────────────────────────────────────────────────────
-  // (pillBarEl, miniPillEl, sealPillEl, ctxPopoverEl, composerResizeObserver, observedComposerTarget,
+  // (pillBarEl, miniPillEl, ctxPopoverEl, composerResizeObserver, observedComposerTarget,
   //  isPopoverOpen, isPopoverPinned, popoverHideTimer are hoisted at Section 1 for TDZ safety)
   let isCompactHUD = false;
   let activePopoverTab = 'session';
@@ -1869,29 +1859,6 @@
           }
         }
       }
-
-      const isActiveChat = Boolean(lastUsageState.currentId || lastUsageState.hasData);
-      if (sealPillEl) {
-        sealPillEl.hidden = !isActiveChat;
-        sealPillEl.disabled = !isActiveChat;
-        if (!isActiveChat) {
-          sealPillEl.style.setProperty('display', 'none', 'important');
-          sealPillEl.classList.remove('alert');
-        } else {
-          sealPillEl.style.removeProperty('display');
-          const isAlert = lastUsageState.hasData && (lastUsageState.ratio >= 0.80 || lastUsageState.level === 'warn' || lastUsageState.level === 'critical');
-          sealPillEl.classList.toggle('alert', isAlert);
-
-          if (!sealPillEl.hasAttribute('data-custom-status')) {
-            const nextHtml = isCompactHUD
-              ? `${SEAL_ICON_SVG}<span class="seal-label">${isAlert ? 'Seal!' : 'Seal'}</span>`
-              : `${SEAL_ICON_SVG}<span class="seal-label">${isAlert ? 'Seal Now' : 'Seal'}</span>`;
-            if (sealPillEl.innerHTML !== nextHtml) {
-              sealPillEl.innerHTML = nextHtml;
-            }
-          }
-        }
-      }
     }
 
     document.querySelectorAll('.agypulse-turn-tokens').forEach((el) => {
@@ -1963,84 +1930,6 @@
     checkComposerWidth();
   }
 
-  function setSealFeedback(html, type = 'warn', durationMs = 2000) {
-    if (!sealPillEl) return;
-    if (sealFeedbackTimer) {
-      clearTimeout(sealFeedbackTimer);
-      harness.timeouts.delete(sealFeedbackTimer);
-      sealFeedbackTimer = null;
-    }
-    sealPillEl.setAttribute('data-custom-status', 'true');
-    sealPillEl.innerHTML = html;
-    sealPillEl.classList.remove('status-active', 'status-warn');
-    sealPillEl.classList.add(type === 'active' ? 'status-active' : 'status-warn');
-
-    sealFeedbackTimer = trackTimeout(() => {
-      if (sealPillEl) {
-        sealPillEl.removeAttribute('data-custom-status');
-        sealPillEl.classList.remove('status-active', 'status-warn');
-        applyHUDDensity();
-      }
-      sealFeedbackTimer = null;
-    }, durationMs);
-  }
-
-  let lastSealClickAt = 0;
-  function handleSealClick() {
-    const now = Date.now();
-    if (now - lastSealClickAt < 250) return;
-    lastSealClickAt = now;
-
-    if (!lastUsageState.currentId && !lastUsageState.hasData) {
-      setSealFeedback(`${WARN_ICON_SVG}<span>No active session</span>`, 'warn', 2000);
-      return;
-    }
-
-    const card = document.querySelector('.surface-composer-card');
-    if (!card) return;
-    const editor = card.querySelector('[contenteditable="true"]') || card.querySelector('textarea');
-    if (!editor) return;
-
-    const currentText = (editor.innerText || editor.textContent || editor.value || '').trim();
-    if (currentText.length > 0) {
-      setSealFeedback(`${WARN_ICON_SVG}<span>Input not empty</span>`, 'warn', 2000);
-      return;
-    }
-
-    const sealPrompt = 'Jalankan skill handoff untuk menyegel (seal) sesi ini ke .handoff/STATE.md dan .handoff/DECISIONS.md, lalu berikan Bootstrap Prompt yang bersih untuk sesi baru.';
-    setSealFeedback(`${CHECK_ICON_SVG}<span>Sealing...</span>`, 'active', 2500);
-
-    editor.focus();
-    if (editor.isContentEditable) {
-      try {
-        const sel = window.getSelection();
-        const range = document.createRange();
-        range.selectNodeContents(editor);
-        range.collapse(false);
-        sel.removeAllRanges();
-        sel.addRange(range);
-      } catch {}
-      document.execCommand('insertText', false, sealPrompt);
-      editor.dispatchEvent(new InputEvent('input', { bubbles: true }));
-    } else {
-      editor.value = sealPrompt;
-      editor.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-
-    trackTimeout(() => {
-      const sendBtn = card.querySelector('[data-testid="send-button"]') ||
-                      card.querySelector('button[aria-label*="Send"]') ||
-                      card.querySelector('.agy-send-button');
-      if (sendBtn && !sendBtn.disabled) {
-        sendBtn.click();
-      } else {
-        editor.dispatchEvent(new KeyboardEvent('keydown', {
-          key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true,
-        }));
-      }
-    }, 120);
-  }
-
   function mountPillBar() {
     const trigger = document.querySelector('[data-testid="model-selector-trigger"]');
     if (!trigger) return false;
@@ -2050,21 +1939,20 @@
       document.querySelectorAll('#agypulse-ctx-pill, #agypulse-seal-pill').forEach((el) => el.remove());
       pillBarEl = null;
       miniPillEl = null;
-      sealPillEl = null;
     } else {
       document.querySelectorAll('#agypulse-inline-bar').forEach((b) => {
         if (b !== pillBarEl) b.remove();
       });
-      document.querySelectorAll('#agypulse-ctx-pill, #agypulse-seal-pill').forEach((el) => {
+      document.querySelectorAll('#agypulse-ctx-pill').forEach((el) => {
         if (!pillBarEl.contains(el)) el.remove();
       });
+      document.querySelectorAll('#agypulse-seal-pill').forEach((el) => el.remove());
     }
 
     if (!pillBarEl) {
       pillBarEl = document.createElement('div');
       pillBarEl.id = 'agypulse-inline-bar';
       pillBarEl.setAttribute('data-agypulse-injected', 'true');
-      
 
       miniPillEl = document.createElement('button');
       miniPillEl.type = 'button';
@@ -2089,21 +1977,9 @@
         schedulePopoverHide();
       });
 
-      sealPillEl = document.createElement('button');
-      sealPillEl.type = 'button';
-      sealPillEl.id = 'agypulse-seal-pill';
-      sealPillEl.className = 'agypulse-pill-btn';
-      sealPillEl.setAttribute('data-agypulse-injected', 'true');
-      sealPillEl.setAttribute('title', '1-Click Seal Session & Generate Handoff Bootstrap Prompt');
-      sealPillEl.hidden = true;
-      sealPillEl.disabled = true;
-      sealPillEl.innerHTML = `${SEAL_ICON_SVG}<span class="seal-label">Seal</span>`;
-
       pillBarEl.appendChild(miniPillEl);
-      pillBarEl.appendChild(sealPillEl);
     } else if (pillBarEl.children.length === 0) {
       if (miniPillEl) pillBarEl.appendChild(miniPillEl);
-      if (sealPillEl) pillBarEl.appendChild(sealPillEl);
     }
 
     const inlineHost = trigger.parentElement;
@@ -3369,8 +3245,7 @@
     harness.docPointerHandler = (e) => {
       const badge = e.target?.closest?.('[data-testid="model-selector-trigger"] .agypulse-effort-badge');
       const mini = e.target?.closest?.('#agypulse-ctx-pill');
-      const seal = e.target?.closest?.('#agypulse-seal-pill');
-      if (badge || mini || seal) {
+      if (badge || mini) {
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation?.();
@@ -3378,14 +3253,6 @@
     };
 
     harness.docClickHandler = (e) => {
-      const sealTarget = e.target?.closest?.('#agypulse-seal-pill');
-      if (sealTarget) {
-        e.preventDefault();
-        e.stopPropagation();
-        handleSealClick();
-        return;
-      }
-
       const miniTarget = e.target?.closest?.('#agypulse-ctx-pill');
       if (miniTarget) {
         e.preventDefault();
