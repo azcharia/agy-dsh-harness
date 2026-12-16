@@ -877,7 +877,7 @@ function buildStatusExpression() {
       ctxRingActive,
       viewUsageReady,
       contextCardActive: contextCard,
-      mascotDuoActive: Boolean(mascotDuo && astroCat && coworkBuddy),
+      mascotDuoActive: Boolean(mascotDuo && astroCat),
       astroCatActive: !!astroCat,
       coworkBuddyActive: !!coworkBuddy,
       astroCatState: diag?.astroCatState || mascotDuo?.getAttribute('data-state') || astroCat?.getAttribute('data-state') || null,
@@ -910,6 +910,13 @@ function buildPanicRemoveExpression() {
         document.body.removeAttribute('data-agy-theme');
       }
       document.querySelectorAll('.agy-smooth-caret-host').forEach((el) => el.classList.remove('agy-smooth-caret-host'));
+      document.querySelectorAll('[data-agy-orch-badge="true"]').forEach((el) => el.remove());
+      document.querySelectorAll('[data-agy-orch-orig]').forEach((el) => {
+        const orig = el.dataset.agyOrchOrig;
+        const tn = [...el.childNodes].reverse().find((n) => n.nodeType === 3 && (n.nodeValue || '').trim()) || el.lastChild;
+        if (tn && tn.nodeType === 3 && orig) tn.nodeValue = orig;
+        delete el.dataset.agyOrchOrig;
+      });
       document.querySelectorAll('.agy-effort-badge').forEach((el) => el.classList.remove('agy-effort-badge'));
       document.documentElement.removeAttribute('data-agy-code-lines');
       document.documentElement.removeAttribute('data-agy-code-nowrap');
@@ -971,7 +978,7 @@ async function cmdStatus() {
     console.log(`  - Mini Context Pill:   ${r.value?.miniPillActive ? 'ACTIVE' : 'NOT FOUND'} (ring=${r.value?.ctxRingActive ? 'YES' : 'NO'}, viewUsage=${r.value?.viewUsageReady ? 'YES' : 'NO'})`);
     console.log(`  - Seal Pill:           ${r.value?.sealPillActive ? 'ACTIVE' : 'NOT FOUND'}`);
     console.log(`  - Model & Window:      ${r.value?.modelName || 'N/A'} (window: ${r.value?.windowSize || '?'})`);
-    console.log(`  - Duo Cowork Mascots:  ${r.value?.mascotDuoActive ? `ACTIVE (${r.value?.astroCatState}, cat+buddy)` : (r.value?.astroCatActive ? `PARTIAL (${r.value?.astroCatState})` : 'NOT FOUND')}`);
+    console.log(`  - Nova Cat Mascot:     ${r.value?.astroCatActive ? `ACTIVE (${r.value?.astroCatState}, pure cat)` : 'NOT FOUND'}`);
     console.log(`  - Effort Badge Ready:  ${r.value?.effortBadgeReady ? 'YES' : 'NO'}`);
     console.log(`  - Last Tick Duration:  ${r.value?.lastTickDurationMs ?? 'N/A'} ms`);
     console.log(`  - Glow Neutralized:    ${r.value?.homeGlowNeutralized ? 'YES (transparent)' : r.value?.homeGlowValue}`);

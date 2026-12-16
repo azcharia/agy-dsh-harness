@@ -1,6 +1,6 @@
 # AGY-DSH Harness for Google Antigravity 2.0
 
-> Function-first, Light-Mode-safe Matte `#111113` theme engine, Expressive `560x560` Soft-Fade Home Doodle, minimalist Operate UI (`v3.3.0`), real per-model Context/Token circular gauges, post-`/compact` optimistic context drop, enum-mapped per-step API-equiv cost & `Est. Runway`, 1:1 native Usage quota pools, Home-guarded 1-Click `Seal`, Unified Segmented Effort Control, Layout-Locked Lexical Smooth Caret, **Pixelcore Duo Mascots (`56px` Nova & `36px` Bit)** via pure CSS `steps()` + 30s idle sleep, and hardened native ASAR cold-boot persistence for Google Antigravity 2.0.
+> Function-first, Light-Mode-safe Matte `#111113` theme engine, Expressive `560x560` Soft-Fade Home Doodle, minimalist Operate UI (`v3.3.0`), real per-model Context/Token circular gauges, post-`/compact` optimistic context drop, enum-mapped per-step API-equiv cost & `Est. Runway`, 1:1 native Usage quota pools, Home-guarded 1-Click `Seal`, Unified Segmented Effort Control (with multi-word `Extra High`/`XHigh` & Orchestrator support), Layout-Locked Lexical Smooth Caret, **Living Ink-Doodle Pure Cat (`54x44` Nova)** via GPU-composited articulated SVG + `30s` idle sleep, and hardened native ASAR cold-boot persistence for Google Antigravity 2.0.
 
 ![Hero Home Screen Banner](docs/assets/01-home-cosmic-doodle.png)
 
@@ -57,11 +57,11 @@ flowchart LR
   - **Tab `Session`:** `40px` circular gauge, model identity, 2-column metrics (`Turn In / Out`, `Cache Hit Rate`, `Est. Session Cost`, `Saved via Cache`), `Pricing Basis` (dynamic cache multiplier e.g. `0.25x` for `gpt-oss`), `Est. Runway`, `Base Context` / `Session Total`, and 1:1 active Quota Pool bars (`8s` TTL).
   - **Tab `View Usage`:** On-demand multi-session analytics from `localStorage['agy-dsh-usage-v2']` (up to 50 sessions) + `trajectorySummaries.summaries`, model-family bars, and 1:1 native Account Quota pools (`Gemini Models` + `Claude and GPT models`).
 
-### 4. Unified Segmented Effort Control, Lexical Smooth Caret, & Pixelcore Duo Mascots
-![Segmented Effort and Duo Cowork Mascots](docs/assets/05-effort-and-duo-mascots.png)
-- **Thinking Effort Control (`#agy-effort-popover`):** Pure-CSS segmented control (`150ms` sliding indicator + `Extra`/`XHigh` support, zero `<canvas>` or RAF) with instant optimistic `tick(true)` on click.
+### 4. Unified Segmented Effort Control, Lexical Smooth Caret, & Living Ink-Doodle Pure Cat
+![Segmented Effort and Living Ink-Doodle Pure Cat](docs/assets/05-effort-and-duo-mascots.png)
+- **Thinking Effort Control (`#agy-effort-popover`):** Light/Dark-native pure-CSS segmented control (`150ms` sliding indicator + multi-word `Extra High`/`XHigh` support with zero DOM oscillation, zero `<canvas>` or RAF) supporting both standalone models (`setSelectedModel`) and Orchestrator planners (`Gemini 4 Neon`, `Gemini 4 Carbon`, `Claude Opus 5.5` via `orchestratorPlanners` / `orchestratorPick.select()`) with instant optimistic `tick(true)` on click.
 - **Layout-Locked Lexical Smooth Caret (`.agy-smooth-caret`):** Coalesced post-commit RAF interpolation across Text nodes, `<br>`/`<p><br></p>`, inline chips, and scroll bounds (`0` RAFs outside composer, `document.hasFocus()` + `#agy-dsh-pill-bar` non-overlap clamping, instant hide on blur/selection).
-- **Pixelcore Duo Mascots (`#agy-mascot-duo` — `56px` Nova & `36px` Bit):** Build-time `/pixelcore` 2D-lit PNG sprite strips (`tools/pixelcore-mascots/nova-strip.png` `28x28` @ 2x -> `56x56`, `bit-strip.png` `18x18` @ 2x -> `36x36`; `6.73 KB` combined base64) animated via pure CSS `steps(N)` with `MASCOT_MIN_DWELL_MS = 1100`, neutral `resting` bridge, grounded hover (zero lift/tooltip), dots-only `.mascot-buffer`, and `30s` `sleeping` zero-compute cutoff (`animation: none !important; transition: none !important; will-change: auto !important;`).
+- **Living Ink-Doodle Pure Cat (`#agy-mascot-duo` / `#agy-astro-cat` — `54x44` Nova):** Single articulated inline SVG cat matching the Home doodle ink style, perched flush on `.surface-composer` (`bottom: calc(100% - 1px)`), with 7 distinct animated states (including alternating paw-tap `working`, squash-and-stretch `happy`, and a separate curled-nap `idle`/`sleeping` silhouette with tight `zZ`), native Light/Dark CSS tokens, keyboard-accessible poke, `MASCOT_MIN_DWELL_MS = 1100`, `prefers-reduced-motion`, and `30s` `sleeping` zero-compute cutoff.
 
 ### 5. Responsive Turn Token Metrics & Code Block Tools
 ![Turn Token Counter](docs/assets/06-turn-token-counter.png)

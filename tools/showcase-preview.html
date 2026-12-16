@@ -12,7 +12,7 @@
       padding: 32px 24px 56px;
       background: #09090b;
       color: #dcdcde;
-      font-family: Inter, system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
       display: flex;
       flex-direction: column;
       gap: 32px;
@@ -52,8 +52,8 @@
       letter-spacing: -0.01em;
     }
     .toolbar-title span {
-      font-size: 11px;
-      color: #86868c;
+      font-size: 12px;
+      color: #a1a1aa;
     }
     body.theme-light .toolbar-title span {
       color: #52525b;
@@ -206,7 +206,7 @@
     .hero-composer-card {
       position: relative;
       border-radius: 11px;
-      padding-bottom: 10px;
+      padding: 6px 4px 10px;
     }
     body.theme-light .hero-composer-card {
       background: #ffffff;
@@ -214,7 +214,7 @@
     .mock-editor-area {
       padding: 10px 14px 8px;
       font-size: 13px;
-      color: #71717a;
+      color: #9ca3af;
     }
     .mock-footer {
       display: flex;
@@ -267,13 +267,15 @@
     body.theme-light .studio-grid {
       background: #ffffff;
     }
-    .section-kicker {
-      font-size: 11px;
+    .section-heading {
+      font-size: 13px;
       font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #86868c;
+      letter-spacing: -0.01em;
+      color: #e4e4e7;
       margin: 0 0 12px 0;
+    }
+    body.theme-light .section-heading {
+      color: #18181b;
     }
     .mascot-gallery {
       display: grid;
@@ -282,9 +284,9 @@
     }
     .mascot-tile {
       background: #18181b;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.06);
       border-radius: 10px;
-      padding: 26px 10px 12px;
+      padding: 26px 12px 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -304,7 +306,7 @@
       justify-content: center;
     }
     .tile-label {
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 600;
       color: #e4e4e7;
     }
@@ -312,8 +314,8 @@
       color: #18181b;
     }
     .tile-sub {
-      font-size: 10px;
-      color: #86868c;
+      font-size: 11px;
+      color: #a1a1aa;
       font-family: ui-monospace, monospace;
       text-align: center;
     }
@@ -321,191 +323,10 @@
       color: #52525b;
     }
 
-    /* Class-based Pixelcore Gallery Mirror (0 duplicate IDs; reuses keyframes from ../dist/custom-theme.css) */
+    /* Class-based Ink-Doodle & ASCII CRT Gallery Mirror (reuses rules from ../dist/custom-theme.css) */
     .dsh-mascot-duo {
       position: relative;
-      display: inline-flex;
-      align-items: flex-end;
-      gap: 5px;
-      overflow: visible;
       user-select: none;
-    }
-    .dsh-astro-cat {
-      position: relative;
-      width: 56px;
-      height: 56px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      overflow: hidden;
-    }
-    .dsh-cowork-buddy {
-      position: relative;
-      width: 36px;
-      height: 36px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      margin-bottom: 1px;
-      overflow: hidden;
-    }
-    .dsh-mascot-duo .pixel-sprite {
-      display: block;
-      background-repeat: no-repeat;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-    }
-    .dsh-mascot-duo .nova-sprite {
-      width: 56px;
-      height: 56px;
-      background-size: 336px 392px;
-      background-position: 0px 0px;
-      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKgAAADECAMAAAA8o5qnAAABBVBMVEUAAADU2OLHzNgUFBiJ3Oucu9DSrsTCoLnCx89cY3WUo7jwsrxYaH3L1eEYGBtnb4KfpskiIytOU2ZKTl1HVWlMV2ktMD00NkLTp4rQvY265v3TlXRqdolDSV9kdIujscR3gZZOVGNAS12hwNTi5v+Tssrzi6iYnLheZH+nsNBfbY1GU21ZcYtRUWjTi3yus9R8g59xdYbi5e7QqaJsaHCorrzMzdNqb31vZHhwcn2us8L6s4dQVmSrrbh1dH//2sLCcUd5dIR3eoZuaoK2ucR8gpFudoVFUFlLSlXc99l90/wnVCtjcnfRu7RHWWVieoEjJjCSm6mNkZ6Rk56LQCp6S1ZNR1qCgmPbAAAAV3RSTlMA//////////////////////////////////////////////////////////////////////////////////////////////////////////////////83diJbAAANgklEQVR42u1cj1fbRhLWrAL1Gu0YWXEOCgTsNOCkBzmEsd3EbVMgpG44ria5/v9/yr3ZlY3Rzi4gC0zveZJHePnefPvN6venWQXBIhYRAAAUwYpyFgshxPjXMI89e/bMifnE+DgLxtJSEI65wvDumK8If15BnUEQLIMhC78L74z5xHjzZhAaLkNFCiFk5btqmMdWQERKiUjYmK9AJ+dMQgGEFJGIRLUaagXXGAKoSP+xsXCZ8hwFZpwyzzlLhABKqUgpZZOioqgppVZXMS+UxChpFxiYAjVnmUJRPIvrSqlncZKgJfRZ/FxjdRvzFujmLBwyimOatzgGGUU3sagWx0poLMpjNNsNSkxsMZpT8JzFZ1QpIURDj4mWGEF7oaRB85iMXryg///HC1uMj3MmoUqt6J/oxISwMWHECK5AN+csSqU+ZhrPkcEijckGBrlpmyrCFuPjnEGpEdPAIJAyh8WZ0DjAvByvGJQTzkiWJXRtff3779fX14IAV/NjrhtsncbGexQ4xVkt63IfbGxo0g1OzBQWyXsUOM1ZmlBsSCnN4WKJQRlFkcFwE+9e4BSnlOUJbQA09CGBW6E1IICkAVElNjYuwi7wueYUHGdhnfUG3VjWlUKsvgzt8ZQeMdlEvkAtJldExtngOIsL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");
-    }
-    .dsh-mascot-duo .bit-sprite {
-      width: 36px;
-      height: 36px;
-      background-size: 216px 252px;
-      background-position: 0px 0px;
-      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGwAAAB+CAMAAAD2pgRvAAAAZlBMVEUAAAC65v0iIyvL1eEjJjAYGBuhwNTU2OLi5e4UFBinsNCjscScu9BAS113gZZ2ip/HzNgjJC3i5v+0vv6fpsl8g5//2sItMD36s4eus9S2ucRDSV/c99kxMTGJ3Ovwsrzzi6jMzdNrazS8AAAAInRSTlMA////////////////////////////////////////////Lv2TvwAABAJJREFUeNrtWYtS2zAQtC2O85FnoUmhuIT+/092bPkh62TrfFEytPUBQ9i5242Dx6uVsuyrVp7fjIgjhUkkz4keGGKK+JSoOBFH4DHeIypOVHgINhWbElRZ85Tz1GArIi+5LkY0hdBsj0wsB8jHRA3iEBHkOeQ50tyUpMiOOUQ+glTay0B8oskpQTlEG/KRbYvsCPf7/R6RnmhiSiY2EG0G6sPhcEAkK0YlZdTcDpS1TXxK9BkyohHSqBFR/YPt77C8SIwTMaRrnZtadJMIkEzVs9Z/Uopn7pSfmRiQPRzjU0qn5tRH7pTfjrorgyh1wZ3ymMipQWDUOqdmTCGjLgrPKVM5ddConz0xrVOjZ/lgkRHxy3ONZjNNsofw92Zq8FyCF3QBQ2ivwpjtZJPOqXGgbm3Z7AhPp9MJDXVifdOVTs3WAISNUxpjKOuXBWmcuqW2wJPjpsZxylROLTHq1E5Nqqm1vladz3ek/oGJ5F9fmTEzaiziPVyeM2eFgFrXw5HQmIm7Jw/wnAe5LUCUGoqits9YyjYxZlGChvO5/l6YsgNvKEpd20mDlPAIS+QDbs7GeurehnrPe4OJnrB84A01UP+vROipfzYYvL+DdU+sX3o9W5jgGRAKOHWXoAdqS1R/ENB8+pC1HwrrceXfJnO347m2CUqH2nnbzfqm+4v3MJ6Am488t+lqrqOlHi+xRv94r4fzBNx80nMlazRQZfOx557Zi8CDOtyzPJtfIba4J51N3VNMXFV1R7FfeDN5h6gaO1PVI50vV9fKO35ajY2xCsl3mVq3geA7bNnUcl+WxUGPCAo/1YbkQbM1wYmgAoBq3gZD8sszNdY69uuRlsjLxMZEji93DjfIb2fkJTGXWqJuR3i3o7LeIy6xfjkhTzCeksZcj6ixhM6HrFnshi3qSXlRntsNftoSWUEcPGhCnk3JYu6IKOxDMflsgSAKRkg1lSwdr5l6rRuU7sQ52Tm17phct/sdIOKIAZVY4MAb4ojunDpk+eyAwEeucmqaJQosHdiUUkyHiB6n8PEBHx+jA+84dWBK6DAEtV84RP55ewCxtXir3XruZtg0p9byXbExEpqSiKG1XNzQcALvEQUQNiXeau+Sb7uxz+V9JDAlXYN0nuucro+IAgibUlZAPhX1Wn9pXS4c+/y8kdjD70ywIZ6oQuEY4UZicJRhKa4rsGeuPIReHKmvCcwCsQsAXCCKJbqwC1z8A2+LpX0OIlFpr8LZSHaxDaW8OagPx72YiyUUq52qD8eOe7lYOrH2ZBr7I2qOJb9JaA3Ma/3lmVpZynSsKwN3FFOlY10p0/E1Vk3/npgyHat9xsvUNytlOlYvDBTpWL8wUKTjVKF2rS9dfwCLLU1D+1BmeAAAAABJRU5ErkJggg==");
-    }
-    .dsh-mascot-duo[data-state="resting"] .nova-sprite { animation: agyNovaResting 1333ms steps(4) infinite; }
-    .dsh-mascot-duo[data-state="thinking"] .nova-sprite { animation: agyNovaThinking 1000ms steps(4) infinite; }
-    .dsh-mascot-duo[data-state="working"] .nova-sprite { animation: agyNovaWorking 750ms steps(6) infinite; }
-    .dsh-mascot-duo[data-state="happy"] .nova-sprite { animation: agyNovaHappy 667ms steps(4) infinite; }
-    .dsh-mascot-duo[data-state="idle"] .nova-sprite { animation: agyNovaIdle 2000ms steps(4) infinite; }
-    .dsh-mascot-duo[data-state="error"] .nova-sprite { animation: agyNovaError 333ms steps(2) infinite; }
-    .dsh-mascot-duo[data-state="sleeping"] .nova-sprite { background-position: 0px -336px; }
-
-    .dsh-mascot-duo[data-state="resting"] .bit-sprite { animation: agyBitResting 1333ms steps(4) infinite; }
-    .dsh-mascot-duo[data-state="thinking"] .bit-sprite { animation: agyBitThinking 1000ms steps(4) infinite; }
-    .dsh-mascot-duo[data-state="working"] .bit-sprite { animation: agyBitWorking 750ms steps(6) infinite; }
-    .dsh-mascot-duo[data-state="happy"] .bit-sprite { animation: agyBitHappy 667ms steps(4) infinite; }
-    .dsh-mascot-duo[data-state="idle"] .bit-sprite { animation: agyBitIdle 2000ms steps(4) infinite; }
-    .dsh-mascot-duo[data-state="error"] .bit-sprite { animation: agyBitError 333ms steps(2) infinite; }
-    .dsh-mascot-duo[data-state="sleeping"] .bit-sprite { background-position: 0px -216px; }
-
-    .dsh-mascot-duo .mascot-stage-fx {
-      position: absolute;
-      top: -15px;
-      left: 0;
-      right: 0;
-      height: 18px;
-      pointer-events: none;
-      overflow: visible;
-    }
-    .dsh-mascot-duo .mascot-buffer {
-      position: absolute;
-      left: 50%;
-      top: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      opacity: 0;
-      visibility: hidden;
-      transform: translateX(-50%);
-    }
-    .dsh-mascot-duo[data-state="thinking"] .mascot-buffer {
-      opacity: 1;
-      visibility: visible;
-    }
-    .dsh-mascot-duo .mascot-buffer-dot {
-      width: 4px;
-      height: 4px;
-      border-radius: 50%;
-      background: #b4befe;
-    }
-    .dsh-mascot-duo[data-state="thinking"] .mascot-buffer-dot {
-      animation: agyBufferDot 1200ms ease-in-out infinite;
-    }
-    .dsh-mascot-duo[data-state="thinking"] .mascot-buffer-dot:nth-child(2) { animation-delay: 180ms; }
-    .dsh-mascot-duo[data-state="thinking"] .mascot-buffer-dot:nth-child(3) { animation-delay: 360ms; }
-
-    .dsh-mascot-duo .mascot-play-orb {
-      position: absolute;
-      left: 18px;
-      top: 5px;
-      width: 10px;
-      height: 10px;
-      display: block;
-      opacity: 0;
-      visibility: hidden;
-    }
-    .dsh-mascot-duo[data-state="working"] .mascot-play-orb {
-      opacity: 1;
-      visibility: visible;
-      animation: agyPlayOrbArc 2500ms cubic-bezier(0.42, 0.08, 0.58, 0.92) infinite;
-    }
-    .dsh-mascot-duo .mascot-zzz-wrap {
-      position: absolute;
-      right: 6px;
-      top: 3px;
-      display: flex;
-      align-items: flex-end;
-      gap: 2px;
-      font-family: ui-monospace, monospace;
-      font-weight: 700;
-      color: #89dceb;
-      line-height: 1;
-      opacity: 0;
-      visibility: hidden;
-    }
-    .dsh-mascot-duo[data-state="idle"] .mascot-zzz-wrap,
-    .dsh-mascot-duo[data-state="sleeping"] .mascot-zzz-wrap {
-      opacity: 1;
-      visibility: visible;
-    }
-    .dsh-mascot-duo .mascot-zzz-wrap span:nth-child(1) { font-size: 8px; opacity: 0.78; }
-    .dsh-mascot-duo .mascot-zzz-wrap span:nth-child(2) { font-size: 10px; color: #b4befe; }
-    .dsh-mascot-duo .mascot-zzz-wrap span:nth-child(3) { font-size: 11px; }
-    .dsh-mascot-duo[data-state="idle"] .mascot-zzz-wrap span {
-      animation: agyZzzDrift 3400ms ease-in-out infinite;
-    }
-    .dsh-mascot-duo[data-state="idle"] .mascot-zzz-wrap span:nth-child(2) { animation-delay: 600ms; }
-    .dsh-mascot-duo[data-state="idle"] .mascot-zzz-wrap span:nth-child(3) { animation-delay: 1200ms; }
-
-    .dsh-mascot-duo .mascot-happy-fx,
-    .dsh-mascot-duo .mascot-error-fx {
-      position: absolute;
-      left: 50%;
-      top: 0;
-      display: flex;
-      transform: translateX(-50%);
-      opacity: 0;
-      visibility: hidden;
-    }
-    .dsh-mascot-duo[data-state="happy"] .mascot-happy-fx {
-      gap: 6px;
-      opacity: 1;
-      visibility: visible;
-      animation: agyHappySpark 1300ms ease-in-out infinite;
-    }
-    .dsh-mascot-duo[data-state="error"] .mascot-error-fx {
-      align-items: center;
-      justify-content: center;
-      width: 15px;
-      height: 15px;
-      border-radius: 50%;
-      background: rgba(243, 139, 168, 0.16);
-      border: 1px solid rgba(243, 139, 168, 0.55);
-      color: #f38ba8;
-      font-family: ui-monospace, monospace;
-      font-size: 10px;
-      font-weight: 700;
-      opacity: 1;
-      visibility: visible;
-    }
-    .dsh-mascot-duo[data-state="sleeping"],
-    .dsh-mascot-duo[data-state="sleeping"] * {
-      animation: none !important;
-      transition: none !important;
-      will-change: auto !important;
-    }
-    .dsh-mascot-duo[data-state="sleeping"] {
-      opacity: 0.78;
     }
 
     /* Turn Token Counter Strip */
@@ -537,7 +358,7 @@
   <div class="showcase-toolbar">
     <div class="toolbar-title">
       <strong>AGY-DSH Harness v3.3.0 &bull; Phase 7.0 Showcase Studio</strong>
-      <span>Expressive 560x560 Soft-Fade Home Doodle + Pixelcore 7-State Mascots + Light-Mode Isolation</span>
+      <span>Expressive 560x560 Soft-Fade Home Doodle + Living Ink-Doodle Pure Cat (Nova) + Light-Mode Isolation</span>
     </div>
     <div class="toolbar-actions">
       <span class="mode-badge" id="theme-status-badge">data-agy-theme="dsh-matte"</span>
@@ -562,27 +383,10 @@
           <h1>Good to see you.</h1>
           <p class="subtitle">Dual-layer soft fade mask keeps greeting &amp; composer uncluttered</p>
 
-          <div class="surface-composer hero-composer">
+          <div class="surface-composer hero-composer" style="position:relative;">
+            <!-- Single Live Ink-Doodle & ASCII CRT Duo Instance (#agy-mascot-duo) -->
+            <div id="agy-mascot-duo" data-dsh-injected="true" data-state="resting" data-mascot-mount="true"></div>
             <div class="surface-composer-card hero-composer-card">
-              <!-- Single Live Pixelcore Duo Instance (#agy-mascot-duo) -->
-              <div id="agy-mascot-duo" data-dsh-injected="true" data-state="resting" title="">
-                <div class="mascot-stage-fx" aria-hidden="true">
-                  <div class="mascot-buffer">
-                    <span class="mascot-buffer-dot"></span>
-                    <span class="mascot-buffer-dot"></span>
-                    <span class="mascot-buffer-dot"></span>
-                  </div>
-                  <svg class="mascot-play-orb" viewBox="0 0 12 12"><path d="M6 0.8 L7.4 4.6 L11.2 6 L7.4 7.4 L6 11.2 L4.6 7.4 L0.8 6 L4.6 4.6 Z" fill="#fab387"/><circle cx="6" cy="6" r="1.8" fill="#f9e2af"/></svg>
-                  <div class="mascot-zzz-wrap"><span>z</span><span>Z</span><span>z</span></div>
-                  <div class="mascot-happy-fx">
-                    <svg width="10" height="10" viewBox="0 0 12 12"><path d="M6 1 L7.3 4.7 L11 6 L7.3 7.3 L6 11 L4.7 7.3 L1 6 L4.7 4.7 Z" fill="#a6e3a1"/></svg>
-                    <svg width="8" height="8" viewBox="0 0 12 12"><path d="M6 1 L7.3 4.7 L11 6 L7.3 7.3 L6 11 L4.7 7.3 L1 6 L4.7 4.7 Z" fill="#fab387"/></svg>
-                  </div>
-                  <div class="mascot-error-fx">!</div>
-                </div>
-                <div id="agy-astro-cat"><div class="pixel-sprite nova-sprite" aria-hidden="true"></div></div>
-                <div id="agy-cowork-buddy"><div class="pixel-sprite bit-sprite" aria-hidden="true"></div></div>
-              </div>
 
               <!-- Home-Guarded Micro-Strip: Ready pill visible, Seal hidden on Home -->
               <div id="agy-dsh-pill-bar" data-dsh-injected="true">
@@ -613,7 +417,7 @@
   <!-- 2. Effort Control + All 7 Pixelcore Mascot States -->
   <div class="showcase-card studio-grid">
     <div>
-      <p class="section-kicker">Unified Segmented Effort</p>
+      <p class="section-heading">Unified Segmented Effort</p>
       <div id="agy-effort-popover" style="position:relative !important;inset:auto !important;width:300px !important;opacity:1 !important;display:block !important;">
         <div class="agy-effort-head">
           <span class="agy-effort-title">Thinking Effort</span>
@@ -631,99 +435,48 @@
     </div>
 
     <div>
-      <p class="section-kicker">Pixelcore Duo Mascots &mdash; All 7 States (56px Nova &bull; 36px Bit)</p>
+      <p class="section-heading">Living Ink-Doodle Pure Cat (Nova &bull; 54&times;44)</p>
       <div class="mascot-gallery">
         <div class="mascot-tile">
-          <div class="tile-stage">
-            <div class="dsh-mascot-duo" data-state="resting">
-              <div class="mascot-stage-fx"></div>
-              <div class="dsh-astro-cat"><div class="pixel-sprite nova-sprite"></div></div>
-              <div class="dsh-cowork-buddy"><div class="pixel-sprite bit-sprite"></div></div>
-            </div>
-          </div>
+          <div class="tile-stage"><div class="dsh-mascot-duo" data-state="resting" data-mascot-mount="true"></div></div>
           <div class="tile-label">Resting</div>
-          <div class="tile-sub">4f @ 3 fps &bull; bridge</div>
+          <div class="tile-sub">breath · blink · tail</div>
         </div>
 
         <div class="mascot-tile">
-          <div class="tile-stage">
-            <div class="dsh-mascot-duo" data-state="thinking">
-              <div class="mascot-stage-fx">
-                <div class="mascot-buffer"><span class="mascot-buffer-dot"></span><span class="mascot-buffer-dot"></span><span class="mascot-buffer-dot"></span></div>
-              </div>
-              <div class="dsh-astro-cat"><div class="pixel-sprite nova-sprite"></div></div>
-              <div class="dsh-cowork-buddy"><div class="pixel-sprite bit-sprite"></div></div>
-            </div>
-          </div>
+          <div class="tile-stage"><div class="dsh-mascot-duo" data-state="thinking" data-mascot-mount="true"></div></div>
           <div class="tile-label">Thinking</div>
-          <div class="tile-sub">4f @ 4 fps &bull; 3 dots</div>
+          <div class="tile-sub">head tilt · thought dots</div>
         </div>
 
         <div class="mascot-tile">
-          <div class="tile-stage">
-            <div class="dsh-mascot-duo" data-state="working">
-              <div class="mascot-stage-fx">
-                <svg class="mascot-play-orb" viewBox="0 0 12 12"><path d="M6 0.8 L7.4 4.6 L11.2 6 L7.4 7.4 L6 11.2 L4.6 7.4 L0.8 6 L4.6 4.6 Z" fill="#fab387"/><circle cx="6" cy="6" r="1.8" fill="#f9e2af"/></svg>
-              </div>
-              <div class="dsh-astro-cat"><div class="pixel-sprite nova-sprite"></div></div>
-              <div class="dsh-cowork-buddy"><div class="pixel-sprite bit-sprite"></div></div>
-            </div>
-          </div>
+          <div class="tile-stage"><div class="dsh-mascot-duo" data-state="working" data-mascot-mount="true"></div></div>
           <div class="tile-label">Working</div>
-          <div class="tile-sub">6f @ 8 fps &bull; orb arc</div>
+          <div class="tile-sub">paw tap · sparks</div>
         </div>
 
         <div class="mascot-tile">
-          <div class="tile-stage">
-            <div class="dsh-mascot-duo" data-state="happy">
-              <div class="mascot-stage-fx">
-                <div class="mascot-happy-fx">
-                  <svg width="10" height="10" viewBox="0 0 12 12"><path d="M6 1 L7.3 4.7 L11 6 L7.3 7.3 L6 11 L4.7 7.3 L1 6 L4.7 4.7 Z" fill="#a6e3a1"/></svg>
-                  <svg width="8" height="8" viewBox="0 0 12 12"><path d="M6 1 L7.3 4.7 L11 6 L7.3 7.3 L6 11 L4.7 7.3 L1 6 L4.7 4.7 Z" fill="#fab387"/></svg>
-                </div>
-              </div>
-              <div class="dsh-astro-cat"><div class="pixel-sprite nova-sprite"></div></div>
-              <div class="dsh-cowork-buddy"><div class="pixel-sprite bit-sprite"></div></div>
-            </div>
-          </div>
+          <div class="tile-stage"><div class="dsh-mascot-duo" data-state="happy" data-mascot-mount="true"></div></div>
           <div class="tile-label">Happy</div>
-          <div class="tile-sub">4f @ 6 fps &bull; mint</div>
+          <div class="tile-sub">squash hop · ^ ^</div>
         </div>
 
         <div class="mascot-tile">
-          <div class="tile-stage">
-            <div class="dsh-mascot-duo" data-state="idle">
-              <div class="mascot-stage-fx"><div class="mascot-zzz-wrap"><span>z</span><span>Z</span><span>z</span></div></div>
-              <div class="dsh-astro-cat"><div class="pixel-sprite nova-sprite"></div></div>
-              <div class="dsh-cowork-buddy"><div class="pixel-sprite bit-sprite"></div></div>
-            </div>
-          </div>
+          <div class="tile-stage"><div class="dsh-mascot-duo" data-state="idle" data-mascot-mount="true"></div></div>
           <div class="tile-label">Idle</div>
-          <div class="tile-sub">4f @ 2 fps &bull; Zzz</div>
+          <div class="tile-sub">curled nap · tight zZ</div>
         </div>
 
         <div class="mascot-tile">
-          <div class="tile-stage">
-            <div class="dsh-mascot-duo" data-state="error">
-              <div class="mascot-stage-fx"><div class="mascot-error-fx">!</div></div>
-              <div class="dsh-astro-cat"><div class="pixel-sprite nova-sprite"></div></div>
-              <div class="dsh-cowork-buddy"><div class="pixel-sprite bit-sprite"></div></div>
-            </div>
-          </div>
+          <div class="tile-stage"><div class="dsh-mascot-duo" data-state="error" data-mascot-mount="true"></div></div>
           <div class="tile-label">Error</div>
-          <div class="tile-sub">2f @ 6 fps &bull; alert</div>
+          <div class="tile-sub">recoil · ! alert</div>
         </div>
 
         <div class="mascot-tile">
-          <div class="tile-stage">
-            <div class="dsh-mascot-duo" data-state="sleeping">
-              <div class="mascot-stage-fx"><div class="mascot-zzz-wrap"><span>z</span><span>Z</span><span>z</span></div></div>
-              <div class="dsh-astro-cat"><div class="pixel-sprite nova-sprite"></div></div>
-              <div class="dsh-cowork-buddy"><div class="pixel-sprite bit-sprite"></div></div>
-            </div>
-          </div>
+          <div class="tile-stage"><div class="dsh-mascot-duo" data-state="sleeping" data-mascot-mount="true"></div></div>
           <div class="tile-label">Sleeping</div>
-          <div class="tile-sub">30s cutoff &bull; 0% CPU</div>
+          <div class="tile-sub">30s · 0% CPU freeze</div>
         </div>
       </div>
     </div>
@@ -737,6 +490,92 @@
 
   <script>
     (() => {
+      const MASCOT_MARKUP = `
+        <div class="dsh-mascot-slot">
+          <svg class="dsh-doodle-svg nova-svg" viewBox="0 0 54 44" width="54" height="44" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <g class="nova-awake">
+              <g class="nova-fx" aria-hidden="true">
+                <g class="fx-think">
+                  <circle class="fx-dot-1" cx="42" cy="14" r="1.2" fill="var(--dsh-mascot-accent)" />
+                  <circle class="fx-dot-2" cx="45.5" cy="9.5" r="1.6" fill="var(--dsh-mascot-accent)" />
+                  <circle class="fx-dot-3" cx="49.5" cy="5" r="2.0" fill="var(--dsh-mascot-accent)" />
+                </g>
+                <g class="fx-work" stroke="var(--dsh-mascot-accent)" stroke-width="1.35">
+                  <path class="fx-spark-1" d="M7 12 L4.5 9.5 M6 16 L3 16" />
+                  <path class="fx-spark-2" d="M44 13 L47 10.5 M46 17 L49 17" />
+                </g>
+                <g class="fx-happy" stroke="var(--dsh-mascot-accent)" stroke-width="1.3">
+                  <path class="fx-star-1" d="M6 10 L6 5 M3.5 7.5 L8.5 7.5" />
+                  <path class="fx-star-2" d="M46 9 L46 4 M43.5 6.5 L48.5 6.5" />
+                </g>
+                <g class="fx-error" stroke="var(--dsh-mascot-accent)" stroke-width="1.7">
+                  <path d="M45 5.5 L45 12" />
+                  <circle cx="45" cy="15.2" r="0.9" fill="var(--dsh-mascot-accent)" stroke="none" />
+                </g>
+              </g>
+              <g class="nova-rig">
+                <path class="nova-tail" d="M35.5 38 C43.5 38 48.5 33 47.5 26 C47 22.5 43.5 20.5 41.5 23" stroke="var(--dsh-mascot-ink)" stroke-width="2" />
+                <g class="nova-torso">
+                  <path d="M12.5 42.5 C11.5 34.5 14.5 27.5 24 27.5 C33.5 27.5 36.5 34.5 35.5 42.5 Z" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.65" />
+                  <path d="M18.5 28.5 Q24 31 29.5 28.5" stroke="var(--dsh-mascot-ink-soft)" stroke-width="1.25" />
+                  <circle class="nova-bell" cx="24" cy="30.8" r="1.9" fill="var(--dsh-mascot-accent)" stroke="var(--dsh-mascot-ink)" stroke-width="0.9" />
+                </g>
+                <g class="nova-head">
+                  <path class="nova-ear-l" d="M12.5 18 L10.5 6.8 L20.2 12.2" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.65" />
+                  <path class="nova-ear-l-in" d="M13.3 15 L12.5 9.8 L17.3 12.5" stroke="var(--dsh-mascot-ink-soft)" stroke-width="1.05" />
+                  <path class="nova-ear-r" d="M35.5 18 L37.5 6.8 L27.8 12.2" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.65" />
+                  <path class="nova-ear-r-in" d="M34.7 15 L35.5 9.8 L30.7 12.5" stroke="var(--dsh-mascot-ink-soft)" stroke-width="1.05" />
+                  <path d="M12 18.5 C12 11.2 36 11.2 36 18.5 C36.8 25.2 31.8 28.5 24 28.5 C16.2 28.5 11.2 25.2 12 18.5 Z" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.65" />
+                  <g class="nova-whiskers" stroke="var(--dsh-mascot-ink-soft)" stroke-width="1.15">
+                    <path d="M11.5 20.5 L6 19.3 M11.5 23 L6.5 23.8" />
+                    <path d="M36.5 20.5 L42 19.3 M36.5 23 L41.5 23.8" />
+                  </g>
+                  <g class="nova-eyes-normal">
+                    <circle cx="18.6" cy="19.5" r="1.85" fill="var(--dsh-mascot-ink)" />
+                    <circle cx="29.4" cy="19.5" r="1.85" fill="var(--dsh-mascot-ink)" />
+                    <circle cx="19.2" cy="18.8" r="0.6" fill="var(--dsh-mascot-fill)" />
+                    <circle cx="30.0" cy="18.8" r="0.6" fill="var(--dsh-mascot-fill)" />
+                  </g>
+                  <g class="nova-eyes-happy" stroke-width="1.6">
+                    <path d="M16 20 Q18.6 16.8 21.2 20 M26.8 20 Q29.4 16.8 32 20" stroke="var(--dsh-mascot-ink)" />
+                    <path d="M14.2 22.8 L16.2 22.2 M31.8 22.2 L33.8 22.8" stroke="var(--dsh-mascot-cheek)" stroke-width="1.35" />
+                  </g>
+                  <g class="nova-eyes-error" stroke="var(--dsh-mascot-accent)" stroke-width="1.6">
+                    <path d="M16.8 17.8 L20.4 21.4 M20.4 17.8 L16.8 21.4" />
+                    <path d="M27.6 17.8 L31.2 21.4 M31.2 17.8 L27.6 21.4" />
+                  </g>
+                  <circle cx="24" cy="21.4" r="0.85" fill="var(--dsh-mascot-ink)" />
+                  <path d="M21.8 23.2 Q22.9 24.6 24 23.1 Q25.1 24.6 26.2 23.2" stroke="var(--dsh-mascot-ink)" stroke-width="1.25" />
+                </g>
+                <g class="nova-paw-l">
+                  <path d="M15 42.5 C15 39.2 17 38.2 19 38.2 C21 38.2 22 39.4 22 42.5 Z" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.5" />
+                </g>
+                <g class="nova-paw-r">
+                  <path d="M26 42.5 C26 39.4 27 38.2 29 38.2 C31 38.2 33 39.2 33 42.5 Z" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.5" />
+                </g>
+              </g>
+            </g>
+            <g class="nova-nap">
+              <g class="fx-zzz" stroke="var(--dsh-mascot-ink-soft)" stroke-width="1.35">
+                <path class="fx-z-1" d="M35 20.5 L39 20.5 L35 24.5 L39 24.5" />
+                <path class="fx-z-2" d="M41.5 13.5 L46.5 13.5 L41.5 18.5 L46.5 18.5" />
+              </g>
+              <g class="nova-nap-body">
+                <path d="M8.5 42.5 C7.5 32.5 15.5 26.5 26 27.5 C35 28.2 43.5 33.5 42.5 42.5 Z" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.65" />
+                <path d="M27.5 31.5 L26.8 25.5 L32.2 28.5" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.5" />
+                <path d="M36.5 29.5 L40.8 25.2 L40.8 31.8" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.5" />
+                <path d="M30.5 36.2 Q32.5 38 34.5 36.2 M36.5 36.2 Q38.5 38 40.5 36.2" stroke="var(--dsh-mascot-ink)" stroke-width="1.35" />
+                <path d="M42 38.2 L46 37.6 M42 40.2 L45.8 40.6" stroke="var(--dsh-mascot-ink-soft)" stroke-width="1.1" />
+                <path d="M10.5 41.5 C15 38.5 21.5 39.2 26.5 42.2" stroke="var(--dsh-mascot-ink)" stroke-width="1.55" />
+              </g>
+            </g>
+          </svg>
+        </div>
+      `;
+      document.querySelectorAll('[data-mascot-mount="true"]').forEach((host) => {
+        host.innerHTML = MASCOT_MARKUP;
+      });
+
       const btn = document.getElementById('theme-toggle-btn');
       const badge = document.getElementById('theme-status-badge');
       let isLight = false;

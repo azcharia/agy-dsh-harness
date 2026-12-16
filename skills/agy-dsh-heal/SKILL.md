@@ -1,6 +1,6 @@
 ---
 name: agy-dsh-heal
-description: Diagnose, restore, and verify AGY-DSH Harness (v3.3.0 Light-Mode-safe Matte #111113 theme, 560x560 soft-fade Home doodle, optimistic HUD, Home-guarded Seal, Effort, Caret, and Pixelcore 56px Nova & 36px Bit Mascots) after Antigravity updates or UI drift.
+description: Diagnose, restore, and verify AGY-DSH Harness (v3.3.0 Light-Mode Matte #111113, 560x560 Home doodle, optimistic HUD, Home-guarded Seal, Orchestrator/Extra High Effort, Caret, and Living Ink-Doodle Pure Cat Nova) after Antigravity updates or drift.
 ---
 
 # AGY-DSH Self-Healing Protocol (Phase 7.0 / v3.3.0)
@@ -34,9 +34,9 @@ node scripts/cdp-injector.mjs self-heal
   1. Run `node scripts/cdp-injector.mjs status` and check `window.__AGY_DSH_HARNESS__.getDiagnostics()`.
   2. Verify selectors in `docs/04-DOM-AND-PORT-REGISTRY.md`:
      - **Home Guard:** `.surface-composer-card`, `#agy-dsh-pill-bar`, `#agy-seal-pill` (hidden/disabled on Home when `!currentId && !hasData`; `Ready`/`--` in `#agy-mini-context-pill`).
-     - **Pixelcore Mascots:** `#agy-mascot-duo` (`56px` Nova `.pixel-sprite.nova-sprite` + `36px` Bit `.pixel-sprite.bit-sprite`), dots-only `.mascot-buffer`, `1100ms` `MASCOT_MIN_DWELL_MS`, `30s` `sleeping` cutoff. Rebuild via `node tools/pixelcore-mascots/export-atlas.mjs`.
+     - **Living Ink-Doodle Pure Cat:** `#agy-mascot-duo` (`#agy-astro-cat`, `54x44` articulated SVG Nova) anchored on `.surface-composer` (`bottom: calc(100% - 1px)`), native Light/Dark tokens, `1100ms` dwell, `prefers-reduced-motion`, and `30s` `sleeping` zero-compute cutoff.
      - **Timings:** `50ms` `rootObserver`, `250ms` `tick()`, `8s` `QUOTA_TTL_MS`, `--dsh-doodle-opacity: 0.08`.
-     - **Caret / Effort / Popover:** `.agy-smooth-caret`, `[data-testid="model-selector-trigger"]`, `#agy-effort-popover`, `#agy-ctx-popover`.
+     - **Caret / Effort / Popover:** `.agy-smooth-caret`, `[data-testid="model-selector-trigger"]` (`data-agy-orch-badge`/`orchestratorPick`), `#agy-effort-popover`, `#agy-ctx-popover`.
   3. Update `dist/hud-overlay.js` / `dist/custom-theme.css`, then run `install-native` and `apply`.
 
 ### Tier 3: Emergency Rollback

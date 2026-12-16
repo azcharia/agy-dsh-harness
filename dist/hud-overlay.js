@@ -85,7 +85,7 @@
       let modName = null;
       let cacheSize = 0;
       try { catMode = astroCatState.mode; } catch {}
-      try { duoActive = Boolean(astroCatState.el?.isConnected && document.getElementById('agy-cowork-buddy')); } catch {}
+      try { duoActive = Boolean(astroCatState.el?.isConnected && document.getElementById('agy-astro-cat')); } catch {}
       try { winSize = lastUsageState.windowSize; modName = lastUsageState.modelName; } catch {}
       try { cacheSize = trajSummaryCache.size; } catch {}
       return {
@@ -210,6 +210,15 @@
       });
       document.querySelectorAll('.agy-code').forEach((el) => el.classList.remove('agy-code'));
       document.querySelectorAll('.agy-smooth-caret-host').forEach((el) => el.classList.remove('agy-smooth-caret-host'));
+      document.querySelectorAll('[data-agy-orch-badge="true"]').forEach((el) => {
+        try { el.remove(); } catch {}
+      });
+      document.querySelectorAll('[data-agy-orch-orig]').forEach((el) => {
+        const orig = el.dataset.agyOrchOrig;
+        const tn = [...el.childNodes].reverse().find((n) => n.nodeType === 3 && (n.nodeValue || '').trim()) || el.lastChild;
+        if (tn && tn.nodeType === 3 && orig) tn.nodeValue = orig;
+        delete el.dataset.agyOrchOrig;
+      });
       document.querySelectorAll('.agy-effort-badge').forEach((el) => el.classList.remove('agy-effort-badge'));
       document.documentElement.removeAttribute('data-agy-code-lines');
       document.documentElement.removeAttribute('data-agy-code-nowrap');
@@ -321,10 +330,16 @@
       .replace(/\b([a-z])/g, (m) => m.toUpperCase());
   }
 
+  const EFFORT_TOKEN_SRC = 'Extra\\s+High|Very\\s+High|X-?High|Minimal|Low|Medium|Med|High|Extra|Max|Thinking';
+  const EFFORT_PAREN_RE = new RegExp(`\\s*\\((${EFFORT_TOKEN_SRC})\\)\\s*$`, 'i');
+  const EFFORT_TAIL_RE = new RegExp(`\\s+(${EFFORT_TOKEN_SRC})\\s*$`, 'i');
+  const EFFORT_STANDALONE_RE = new RegExp(`^(${EFFORT_TOKEN_SRC})$`, 'i');
+  const EFFORT_SUFFIX_RE = new RegExp(`^(.*?)\\s+(${EFFORT_TOKEN_SRC})\\s*$`, 'i');
+
   function stripEffortSuffix(label) {
     return String(label || '')
-      .replace(/\s*\((Minimal|Low|Medium|Med|High|XHigh|Extra|Max|Thinking)\)\s*$/i, '')
-      .replace(/\s+(Minimal|Low|Medium|Med|High|XHigh|Extra|Max)\s*$/i, '')
+      .replace(EFFORT_PAREN_RE, '')
+      .replace(EFFORT_TAIL_RE, '')
       .trim();
   }
 
@@ -2441,7 +2456,7 @@
   // ─────────────────────────────────────────────────────────────────────────────
   // 8. Unified Segmented Thinking Effort Control (#agy-effort-popover)
   // ─────────────────────────────────────────────────────────────────────────────
-  const EFFORT_RANK = { minimal: 1, low: 2, medium: 3, med: 3, high: 4, xhigh: 5, extra: 5, max: 6, thinking: 4 };
+  const EFFORT_RANK = { minimal: 1, low: 2, medium: 3, med: 3, high: 4, xhigh: 5, extrahigh: 5, veryhigh: 5, extra: 5, max: 6, thinking: 4 };
   const EFFORT_DESC = {
     minimal: 'Fastest turns with minimal reasoning overhead.',
     low: 'Quick responses with light reasoning depth.',
@@ -2449,6 +2464,8 @@
     med: 'Balanced speed and analytical reasoning.',
     high: 'Deep multi-step reasoning for complex tasks.',
     xhigh: 'Extended reasoning budget for tough architecture & debugging.',
+    extrahigh: 'Extended reasoning budget for tough architecture & debugging.',
+    veryhigh: 'Extended reasoning budget for tough architecture & debugging.',
     extra: 'Extended reasoning budget for tough architecture & debugging.',
     max: 'Maximum reasoning budget enabled.',
     thinking: 'Extended chain-of-thought reasoning enabled.',
@@ -2456,27 +2473,132 @@
   let effortPopoverEl = null;
   let effortAnchorEl = null;
 
+  function normalizeEffortKey(effort) {
+    return String(effort || '').trim().toLowerCase().replace(/[\s-]+/g, '');
+  }
+
   function parseEffortTag(label) {
-    const m = String(label || '').match(/\((Minimal|Low|Medium|Med|High|XHigh|Extra|Max|Thinking)\)\s*$/i)
-      || String(label || '').match(/\b(Minimal|Low|Medium|Med|High|XHigh|Extra|Max)\s*$/i);
-    if (!m) return { base: String(label || '').trim(), effort: '' };
-    const effort = m[1];
-    const base = String(label || '').slice(0, m.index).trim();
+    const src = String(label || '');
+    const m = src.match(EFFORT_PAREN_RE) || src.match(EFFORT_TAIL_RE);
+    if (!m) return { base: src.trim(), effort: '' };
+    const effort = m[1].replace(/\s+/g, ' ').trim();
+    const base = src.slice(0, m.index).trim();
     return { base, effort };
+  }
+
+  function getLastNonEmptyTextNode(el) {
+    if (!el) return null;
+    for (let i = el.childNodes.length - 1; i >= 0; i--) {
+      const n = el.childNodes[i];
+      if (n && n.nodeType === 3 && (n.nodeValue || '').trim()) return n;
+    }
+    return null;
+  }
+
+  function restoreOrchOriginalText(sub) {
+    if (!sub || !sub.dataset || !sub.dataset.agyOrchOrig) return;
+    const tn = getLastNonEmptyTextNode(sub);
+    if (tn && tn.nodeValue !== sub.dataset.agyOrchOrig) {
+      tn.nodeValue = sub.dataset.agyOrchOrig;
+    }
+    delete sub.dataset.agyOrchOrig;
+  }
+
+  function clearStandaloneBadge(sub) {
+    if (!sub) return;
+    if (sub.classList.contains('agy-effort-badge')) {
+      sub.classList.remove('agy-effort-badge');
+    }
+    if (sub.getAttribute('title') === 'Click to adjust Thinking Effort') {
+      sub.removeAttribute('title');
+    }
   }
 
   function tagEffortBadge() {
     const btn = document.querySelector('[data-testid="model-selector-trigger"]');
     if (!btn) return;
-    const spans = btn.querySelectorAll('span');
+
+    const spans = btn.querySelectorAll('span:not([data-agy-orch-badge="true"])');
     const sub = spans.length >= 2 ? spans[spans.length - 1] : null;
     if (!sub || sub.childElementCount > 0) return;
+
+    const modelLabel = String(btn.dataset.modelLabel || '');
+    const isOrch = /^Orchestrator\b/i.test(modelLabel) || (btn.textContent || '').trim().startsWith('Orchestrator');
     const txt = (sub.textContent || '').trim();
-    if (/^(Minimal|Low|Medium|Med|High|XHigh|Extra|Max|Thinking)$/i.test(txt)) {
+
+    if (!isOrch) {
+      btn.querySelectorAll('[data-agy-orch-badge="true"]').forEach((el) => el.remove());
+      restoreOrchOriginalText(sub);
+      const restoredTxt = (sub.textContent || '').trim();
+      if (EFFORT_STANDALONE_RE.test(restoredTxt)) {
+        if (!sub.classList.contains('agy-effort-badge')) {
+          sub.classList.add('agy-effort-badge');
+        }
+        if (sub.getAttribute('title') !== 'Click to adjust Thinking Effort') {
+          sub.setAttribute('title', 'Click to adjust Thinking Effort');
+        }
+      } else {
+        clearStandaloneBadge(sub);
+      }
+      return;
+    }
+
+    if (EFFORT_STANDALONE_RE.test(txt) && !sub.dataset.agyOrchOrig) {
+      btn.querySelectorAll('[data-agy-orch-badge="true"]').forEach((el) => el.remove());
       if (!sub.classList.contains('agy-effort-badge')) {
         sub.classList.add('agy-effort-badge');
+      }
+      if (sub.getAttribute('title') !== 'Click to adjust Thinking Effort') {
         sub.setAttribute('title', 'Click to adjust Thinking Effort');
       }
+      return;
+    }
+
+    clearStandaloneBadge(sub);
+    const tn = getLastNonEmptyTextNode(sub);
+    const rawNodeVal = tn ? String(tn.nodeValue || '') : '';
+    const nodeMatch = rawNodeVal.match(EFFORT_SUFFIX_RE);
+    const labelMatch = modelLabel.replace(/^Orchestrator\s+/i, '').match(EFFORT_SUFFIX_RE);
+
+    if (nodeMatch) {
+      const trimmedBase = nodeMatch[1];
+      const effort = nodeMatch[2].replace(/\s+/g, ' ').trim();
+      if (sub.dataset.agyOrchOrig !== rawNodeVal) {
+        sub.dataset.agyOrchOrig = rawNodeVal;
+      }
+      if (tn && trimmedBase.trim()) {
+        const leading = rawNodeVal.match(/^\s*/)?.[0] || '';
+        const nextVal = `${leading}${trimmedBase.trim()}`;
+        if (tn.nodeValue !== nextVal) tn.nodeValue = nextVal;
+      }
+      upsertOrchBadge(btn, effort);
+    } else if (sub.dataset.agyOrchOrig && labelMatch) {
+      upsertOrchBadge(btn, labelMatch[2].replace(/\s+/g, ' ').trim());
+    } else if (labelMatch) {
+      upsertOrchBadge(btn, labelMatch[2].replace(/\s+/g, ' ').trim());
+    } else {
+      btn.querySelectorAll('[data-agy-orch-badge="true"]').forEach((el) => el.remove());
+      restoreOrchOriginalText(sub);
+    }
+  }
+
+  function upsertOrchBadge(btn, effort) {
+    let badge = btn.querySelector('[data-agy-orch-badge="true"]');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'agy-effort-badge';
+      badge.setAttribute('data-dsh-injected', 'true');
+      badge.setAttribute('data-agy-orch-badge', 'true');
+      badge.setAttribute('title', 'Click to adjust Thinking Effort');
+      const arrow = btn.querySelector(':scope > svg');
+      if (arrow) {
+        btn.insertBefore(badge, arrow);
+      } else {
+        btn.appendChild(badge);
+      }
+    }
+    if (badge.textContent !== effort) {
+      badge.textContent = effort;
     }
   }
 
@@ -2485,18 +2607,68 @@
     const fk = modelBtn && Object.keys(modelBtn).find((k) => k.startsWith('__reactFiber$'));
     for (let cur = fk && modelBtn[fk], d = 0; cur && d < 30; cur = cur.return, d++) {
       const mp = cur.memoizedProps;
-      if (mp && Array.isArray(mp.modelOptions) && typeof mp.setSelectedModel === 'function') {
+      if (mp && ((Array.isArray(mp.modelOptions) && typeof mp.setSelectedModel === 'function') || (Array.isArray(mp.orchestratorPlanners) && mp.orchestratorPick))) {
         fiberProps = mp;
         break;
       }
-      if (mp?.value && Array.isArray(mp.value.modelOptions) && typeof mp.value.setSelectedModel === 'function') {
+      if (mp?.value && ((Array.isArray(mp.value.modelOptions) && typeof mp.value.setSelectedModel === 'function') || (Array.isArray(mp.value.orchestratorPlanners) && mp.value.orchestratorPick))) {
         fiberProps = mp.value;
         break;
       }
     }
     if (!fiberProps) return null;
 
-    const currentLabel = fiberProps.selectedModel?.label || modelBtn.textContent || '';
+    const btnModelLabel = String(modelBtn?.dataset?.modelLabel || '');
+    const selectedLabel = String(fiberProps.selectedModel?.label || '');
+    const isOrch = /^Orchestrator\b/i.test(btnModelLabel) || /^Orchestrator\b/i.test(selectedLabel);
+
+    if (isOrch && Array.isArray(fiberProps.orchestratorPlanners) && fiberProps.orchestratorPick) {
+      const pick = fiberProps.orchestratorPick;
+      const activePlanner =
+        fiberProps.orchestratorPlanners.find((p) => p && p.value === pick.model)
+        || fiberProps.orchestratorDefaultPlanner
+        || fiberProps.orchestratorPlanners[0];
+      const plannerLabel = String(activePlanner?.label || btnModelLabel.replace(/^Orchestrator\s+/i, '') || '');
+      const { base: curBase, effort: curEffort } = parseEffortTag(plannerLabel);
+      const matching = [];
+
+      for (const opt of fiberProps.orchestratorPlanners) {
+        if (!opt || opt.disabled) continue;
+        const lbl = String(opt.label || '');
+        const parsed = parseEffortTag(lbl);
+        if (parsed.base.toLowerCase() === curBase.toLowerCase() && parsed.effort) {
+          matching.push({
+            option: opt,
+            label: lbl,
+            effort: parsed.effort,
+            rank: EFFORT_RANK[normalizeEffortKey(parsed.effort)] || 3,
+          });
+        }
+      }
+
+      matching.sort((a, b) => a.rank - b.rank);
+      const steps = matching.length > 0
+        ? matching
+        : [{ option: activePlanner, label: plannerLabel, effort: curEffort || 'High', rank: 4 }];
+      const activeIdx = Math.max(
+        0,
+        steps.findIndex((s) => s.option?.value !== undefined && s.option.value === activePlanner?.value)
+      );
+
+      return {
+        baseName: `Orchestrator · ${curBase || 'Planner'}`,
+        steps,
+        activeIdx,
+        selectStep(step) {
+          if (step?.option?.value !== undefined && typeof pick.select === 'function') {
+            try { pick.select(step.option.value); } catch {}
+          }
+        },
+      };
+    }
+
+    if (!Array.isArray(fiberProps.modelOptions)) return null;
+    const currentLabel = selectedLabel || modelBtn.textContent || '';
     const { base: curBase, effort: curEffort } = parseEffortTag(currentLabel);
     const matching = [];
 
@@ -2509,7 +2681,7 @@
           option: opt,
           label: lbl,
           effort: parsed.effort,
-          rank: EFFORT_RANK[parsed.effort.toLowerCase()] || 3,
+          rank: EFFORT_RANK[normalizeEffortKey(parsed.effort)] || 3,
         });
       }
     }
@@ -2591,7 +2763,7 @@
         b.setAttribute('aria-pressed', String(i === currentIdx));
       });
       const step = resolved.steps[currentIdx];
-      const key = String(step?.effort || '').toLowerCase();
+      const key = normalizeEffortKey(step?.effort);
       if (descEl) {
         descEl.textContent = EFFORT_DESC[key] || 'Select reasoning depth for this model.';
       }
@@ -3080,43 +3252,124 @@
     }
   }
 
-  function ensureMascotMounted(popupVisibleOverride = null) {
+  function buildMascotCatMarkup() {
+    return `
+      <div id="agy-astro-cat" class="dsh-mascot-slot">
+        <svg class="dsh-doodle-svg nova-svg" viewBox="0 0 54 44" width="54" height="44" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <g class="nova-awake">
+            <g class="nova-fx" aria-hidden="true">
+              <g class="fx-think">
+                <circle class="fx-dot-1" cx="42" cy="14" r="1.2" fill="var(--dsh-mascot-accent)" />
+                <circle class="fx-dot-2" cx="45.5" cy="9.5" r="1.6" fill="var(--dsh-mascot-accent)" />
+                <circle class="fx-dot-3" cx="49.5" cy="5" r="2.0" fill="var(--dsh-mascot-accent)" />
+              </g>
+              <g class="fx-work" stroke="var(--dsh-mascot-accent)" stroke-width="1.35">
+                <path class="fx-spark-1" d="M7 12 L4.5 9.5 M6 16 L3 16" />
+                <path class="fx-spark-2" d="M44 13 L47 10.5 M46 17 L49 17" />
+              </g>
+              <g class="fx-happy" stroke="var(--dsh-mascot-accent)" stroke-width="1.3">
+                <path class="fx-star-1" d="M6 10 L6 5 M3.5 7.5 L8.5 7.5" />
+                <path class="fx-star-2" d="M46 9 L46 4 M43.5 6.5 L48.5 6.5" />
+              </g>
+              <g class="fx-error" stroke="var(--dsh-mascot-accent)" stroke-width="1.7">
+                <path d="M45 5.5 L45 12" />
+                <circle cx="45" cy="15.2" r="0.9" fill="var(--dsh-mascot-accent)" stroke="none" />
+              </g>
+            </g>
+            <g class="nova-rig">
+              <path class="nova-tail" d="M35.5 38 C43.5 38 48.5 33 47.5 26 C47 22.5 43.5 20.5 41.5 23" stroke="var(--dsh-mascot-ink)" stroke-width="2" />
+              <g class="nova-torso">
+                <path d="M12.5 42.5 C11.5 34.5 14.5 27.5 24 27.5 C33.5 27.5 36.5 34.5 35.5 42.5 Z" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.65" />
+                <path d="M18.5 28.5 Q24 31 29.5 28.5" stroke="var(--dsh-mascot-ink-soft)" stroke-width="1.25" />
+                <circle class="nova-bell" cx="24" cy="30.8" r="1.9" fill="var(--dsh-mascot-accent)" stroke="var(--dsh-mascot-ink)" stroke-width="0.9" />
+              </g>
+              <g class="nova-head">
+                <path class="nova-ear-l" d="M12.5 18 L10.5 6.8 L20.2 12.2" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.65" />
+                <path class="nova-ear-l-in" d="M13.3 15 L12.5 9.8 L17.3 12.5" stroke="var(--dsh-mascot-ink-soft)" stroke-width="1.05" />
+                <path class="nova-ear-r" d="M35.5 18 L37.5 6.8 L27.8 12.2" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.65" />
+                <path class="nova-ear-r-in" d="M34.7 15 L35.5 9.8 L30.7 12.5" stroke="var(--dsh-mascot-ink-soft)" stroke-width="1.05" />
+                <path d="M12 18.5 C12 11.2 36 11.2 36 18.5 C36.8 25.2 31.8 28.5 24 28.5 C16.2 28.5 11.2 25.2 12 18.5 Z" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.65" />
+                <g class="nova-whiskers" stroke="var(--dsh-mascot-ink-soft)" stroke-width="1.15">
+                  <path d="M11.5 20.5 L6 19.3 M11.5 23 L6.5 23.8" />
+                  <path d="M36.5 20.5 L42 19.3 M36.5 23 L41.5 23.8" />
+                </g>
+                <g class="nova-eyes-normal">
+                  <circle cx="18.6" cy="19.5" r="1.85" fill="var(--dsh-mascot-ink)" />
+                  <circle cx="29.4" cy="19.5" r="1.85" fill="var(--dsh-mascot-ink)" />
+                  <circle cx="19.2" cy="18.8" r="0.6" fill="var(--dsh-mascot-fill)" />
+                  <circle cx="30.0" cy="18.8" r="0.6" fill="var(--dsh-mascot-fill)" />
+                </g>
+                <g class="nova-eyes-happy" stroke-width="1.6">
+                  <path d="M16 20 Q18.6 16.8 21.2 20 M26.8 20 Q29.4 16.8 32 20" stroke="var(--dsh-mascot-ink)" />
+                  <path d="M14.2 22.8 L16.2 22.2 M31.8 22.2 L33.8 22.8" stroke="var(--dsh-mascot-cheek)" stroke-width="1.35" />
+                </g>
+                <g class="nova-eyes-error" stroke="var(--dsh-mascot-accent)" stroke-width="1.6">
+                  <path d="M16.8 17.8 L20.4 21.4 M20.4 17.8 L16.8 21.4" />
+                  <path d="M27.6 17.8 L31.2 21.4 M31.2 17.8 L27.6 21.4" />
+                </g>
+                <circle cx="24" cy="21.4" r="0.85" fill="var(--dsh-mascot-ink)" />
+                <path d="M21.8 23.2 Q22.9 24.6 24 23.1 Q25.1 24.6 26.2 23.2" stroke="var(--dsh-mascot-ink)" stroke-width="1.25" />
+              </g>
+              <g class="nova-paw-l">
+                <path d="M15 42.5 C15 39.2 17 38.2 19 38.2 C21 38.2 22 39.4 22 42.5 Z" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.5" />
+              </g>
+              <g class="nova-paw-r">
+                <path d="M26 42.5 C26 39.4 27 38.2 29 38.2 C31 38.2 33 39.2 33 42.5 Z" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.5" />
+              </g>
+            </g>
+          </g>
+          <g class="nova-nap">
+            <g class="fx-zzz" stroke="var(--dsh-mascot-ink-soft)" stroke-width="1.35">
+              <path class="fx-z-1" d="M35 20.5 L39 20.5 L35 24.5 L39 24.5" />
+              <path class="fx-z-2" d="M41.5 13.5 L46.5 13.5 L41.5 18.5 L46.5 18.5" />
+            </g>
+            <g class="nova-nap-body">
+              <path d="M8.5 42.5 C7.5 32.5 15.5 26.5 26 27.5 C35 28.2 43.5 33.5 42.5 42.5 Z" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.65" />
+              <path d="M27.5 31.5 L26.8 25.5 L32.2 28.5" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.5" />
+              <path d="M36.5 29.5 L40.8 25.2 L40.8 31.8" fill="var(--dsh-mascot-fill)" stroke="var(--dsh-mascot-ink)" stroke-width="1.5" />
+              <path d="M30.5 36.2 Q32.5 38 34.5 36.2 M36.5 36.2 Q38.5 38 40.5 36.2" stroke="var(--dsh-mascot-ink)" stroke-width="1.35" />
+              <path d="M42 38.2 L46 37.6 M42 40.2 L45.8 40.6" stroke="var(--dsh-mascot-ink-soft)" stroke-width="1.1" />
+              <path d="M10.5 41.5 C15 38.5 21.5 39.2 26.5 42.2" stroke="var(--dsh-mascot-ink)" stroke-width="1.55" />
+            </g>
+          </g>
+        </svg>
+      </div>
+    `;
+  }
+
+  function resolveMascotHost() {
     const card = document.querySelector('.surface-composer-card');
-    if (!card) return false;
-    if (!astroCatState.el || !astroCatState.el.isConnected || astroCatState.el.parentElement !== card) {
+    if (!card) return null;
+    const outer = card.closest('.surface-composer');
+    return outer || card;
+  }
+
+  function ensureMascotMounted(popupVisibleOverride = null) {
+    const host = resolveMascotHost();
+    if (!host) return false;
+    if (!astroCatState.el || !astroCatState.el.isConnected || astroCatState.el.parentElement !== host) {
       document.querySelectorAll('#agy-mascot-duo, #agy-astro-cat, #agy-cowork-buddy').forEach((n) => n.remove());
-      const duo = document.createElement('div');
-      duo.id = 'agy-mascot-duo';
-      duo.setAttribute('data-dsh-injected', 'true');
-      duo.setAttribute('aria-label', 'Nova and Bit cowork mascots');
-      duo.setAttribute('data-state', astroCatState.mode || 'idle');
-      duo.innerHTML = `
-        <div class="mascot-stage-fx" aria-hidden="true">
-          <div class="mascot-buffer">
-            <span class="mascot-buffer-dot"></span>
-            <span class="mascot-buffer-dot"></span>
-            <span class="mascot-buffer-dot"></span>
-          </div>
-          <svg class="mascot-play-orb" viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg">
-            <path d="M6 0.8 L7.4 4.6 L11.2 6 L7.4 7.4 L6 11.2 L4.6 7.4 L0.8 6 L4.6 4.6 Z" fill="#fab387"/>
-            <circle cx="6" cy="6" r="1.8" fill="#f9e2af"/>
-          </svg>
-          <div class="mascot-zzz-wrap"><span>z</span><span>Z</span><span>z</span></div>
-          <div class="mascot-happy-fx">
-            <svg width="10" height="10" viewBox="0 0 12 12"><path d="M6 1 L7.3 4.7 L11 6 L7.3 7.3 L6 11 L4.7 7.3 L1 6 L4.7 4.7 Z" fill="#a6e3a1"/></svg>
-            <svg width="8" height="8" viewBox="0 0 12 12"><path d="M6 1 L7.3 4.7 L11 6 L7.3 7.3 L6 11 L4.7 7.3 L1 6 L4.7 4.7 Z" fill="#fab387"/></svg>
-          </div>
-          <div class="mascot-error-fx">!</div>
-        </div>
-        <div id="agy-astro-cat"><div class="pixel-sprite nova-sprite" aria-hidden="true"></div></div>
-        <div id="agy-cowork-buddy"><div class="pixel-sprite bit-sprite" aria-hidden="true"></div></div>
-      `;
-      duo.addEventListener('click', (e) => {
+      const mascot = document.createElement('div');
+      mascot.id = 'agy-mascot-duo';
+      mascot.setAttribute('data-dsh-injected', 'true');
+      mascot.setAttribute('role', 'button');
+      mascot.setAttribute('tabindex', '0');
+      mascot.setAttribute('aria-label', 'Nova doodle cat mascot');
+      mascot.setAttribute('data-state', astroCatState.mode || 'idle');
+      mascot.innerHTML = buildMascotCatMarkup();
+      mascot.addEventListener('click', (e) => {
         e.stopPropagation();
         markAstroActivity(true);
       });
-      card.appendChild(duo);
-      astroCatState.el = duo;
+      mascot.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          markAstroActivity(true);
+        }
+      });
+      host.appendChild(mascot);
+      astroCatState.el = mascot;
     }
     syncAstroCatVisibility(popupVisibleOverride);
     return true;
@@ -3647,5 +3900,5 @@
   const timer = setInterval(() => tick(false), 5000);
   harness.intervals.push(timer);
 
-  console.log('[AGY-DSH] HUD Overlay v3.3.0 initialized: Pixelcore Mascots, Home HUD Guard, Light-Mode Isolation & Memory Hygiene.');
+  console.log('[AGY-DSH] HUD Overlay v3.3.0 initialized: Living Ink-Doodle Pure Cat, Effort Control, Home HUD Guard & Light-Mode Isolation.');
 })();

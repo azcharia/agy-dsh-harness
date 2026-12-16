@@ -89,18 +89,15 @@
 
 ### 3.4 Interactive Modules (Phase 7.0)
 - **Unified Segmented Effort Control:**
-  - Badge tag `.agy-effort-badge` pada `[data-testid="model-selector-trigger"]` (`Minimal|Low|Medium|Med|High|XHigh|Extra|Max|Thinking`).
-  - Capture-phase click membuka `#agy-effort-popover` (`300px`) pada `document.body`; `.agy-effort-seg` (`150ms` CSS indicator), nol `<canvas>`, nol RAF, memicu `tick(true)` optimistis.
+  - Badge tag `.agy-effort-badge` (`flex-shrink: 0`) pada `[data-testid="model-selector-trigger"]` (`Extra High|Very High|XHigh|Minimal|Low|Medium|Med|High|Extra|Max|Thinking`), memisahkan jalur standalone vs Orchestrator (`isOrch`) dengan `[data-agy-orch-badge="true"]` + `data-agy-orch-orig` restore dan 0 DOM write pada steady-state.
+  - Capture-phase click membuka `#agy-effort-popover` (`300px`, Light/Dark-native) pada `document.body`; `.agy-effort-seg` (`150ms` CSS indicator), nol `<canvas>`, nol RAF, terikat ke `setSelectedModel` / `orchestratorPick.select(opt.value)`, memicu `tick(true)` optimistis.
 - **Layout-Locked Smooth Typing Caret:**
   - `.agy-smooth-caret` pada `document.body` (`transform: translate3d`, IME-safe) menggunakan coalesced post-commit RAF (`0` RAF di luar composer).
   - Mendukung Lexical Text node, `<br>`/`<p><br></p>`, inline chip, `document.hasFocus()`, boundary clamp terhadap `editor.getBoundingClientRect()`, dan non-overlap clamp di atas `#agy-dsh-pill-bar`.
-- **Pixelcore Duo Cowork Mascots (`#agy-mascot-duo`):**
-  - Terpasang di `.surface-composer-card` (`top: -54px !important; right: 14px !important; gap: 5px !important;`), memvalidasi `el.isConnected` lewat `ensureMascotMounted()`, grounded hover (`transform: none`, tanpa `title` tooltip).
-  - **Sprite Strip Architecture (`tools/pixelcore-mascots/atlas-meta.json`):**
-    - `#agy-astro-cat` (`56x56` px): `<div class="pixel-sprite nova-sprite"></div>` (`28x28` art-px @ 2x integer scale, strip `168x196` -> `background-size: 336px 392px`, `image-rendering: pixelated`).
-    - `#agy-cowork-buddy` (`36x36` px): `<div class="pixel-sprite bit-sprite"></div>` (`18x18` art-px @ 2x integer scale, strip `108x126` -> `background-size: 216px 252px`, `image-rendering: pixelated`).
-    - Payload base64 gabungan: `6,888` bytes (`6.73 KB`).
-  - **7 State (`steps(N)` CSS Keyframes):** `resting` (row 0, 4f @ 3 fps), `thinking` (row 1, 4f @ 4 fps + dots-only `.mascot-buffer` 3 titik lavender tanpa spinner), `working` (row 2, 6f @ 8 fps + `.mascot-play-orb`), `happy` (row 3, 4f @ 6 fps + `.mascot-happy-fx`), `idle` (row 4, 4f @ 2 fps + `.mascot-zzz-wrap`), `error` (row 5, 2f @ 6 fps + `.mascot-error-fx`), `sleeping` (row 6 statis `0px -336px` / `0px -216px`; `animation: none !important; transition: none !important; will-change: auto !important;` setelah `30000 ms` idle atau `document.hidden`).
+- **Living Ink-Doodle Pure Cat (`#agy-mascot-duo` / `#agy-astro-cat`):**
+  - Terpasang di `.surface-composer` (`bottom: calc(100% - 1px) !important; right: 16px !important;`), fallback `.surface-composer-card`, memvalidasi `el.isConnected` lewat `ensureMascotMounted()`, aksesibel keyboard (`role="button"`, `tabindex="0"`), token Light/Dark natif (tanpa `filter: invert()`), dan `@media (prefers-reduced-motion: reduce)`.
+  - **Articulated Inline SVG (`54x44` Nova):** 2 grup siluet persisten tanpa swap `innerHTML` (`.nova-awake` untuk `resting`/`thinking`/`working`/`happy`/`error`, `.nova-nap` siluet tidur melingkar untuk `idle`/`sleeping`) + micro-FX proporsional (`.fx-think`, `.fx-work`, `.fx-happy`, `.fx-error`, `.fx-zzz`).
+  - **Zero-Compute Cutoff (`sleeping`):** `animation: none !important; transition: none !important; will-change: auto !important;` setelah `30000 ms` idle atau `document.hidden`.
   - Jembatan transisi netral `resting` (`MASCOT_BRIDGE_MS`: `wake 420ms`, `pokeWake 300ms`, `switch 520ms`, `windDown 1100ms`) dan `MASCOT_MIN_DWELL_MS = 1100`.
 
 ---
