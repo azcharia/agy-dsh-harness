@@ -28,8 +28,9 @@ node scripts/agypulse.mjs self-heal
 
 ## Finalizing Cold-Boot After an Antigravity Update
 When `self-heal` reports `STAGED`:
-1. Run `%LOCALAPPDATA%\Programs\antigravity\resources\apply-staged-asar.cmd` (1-click: closes Antigravity, swaps `app.asar.staged` -> `app.asar`, and automatically relaunches Antigravity).
-2. Verify with `node scripts/agypulse.mjs status` and `node scripts/agypulse.mjs benchmark`.
+1. **Autonomous (Default):** `self-heal` automatically arms a single zero-CPU Windows kernel `Wait-Process` exit-swapper (`app.asar.swapper.pid`). Simply close and reopen Antigravity normally — `app.asar.staged` swaps automatically on exit with zero manual files.
+2. **Instant Restart (Optional):** Run `%LOCALAPPDATA%\Programs\antigravity\resources\apply-staged-asar.cmd` to immediately close, swap, and relaunch Antigravity.
+3. Verify with `node scripts/agypulse.mjs status` and `node scripts/agypulse.mjs benchmark`.
 
 ## Emergency Rollback
 - Clear live DOM only: `node scripts/agypulse.mjs panic-remove`

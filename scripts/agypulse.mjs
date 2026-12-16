@@ -19,7 +19,7 @@ import path from 'node:path';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
-import { execSync } from 'node:child_process';
+import { execSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -737,6 +737,107 @@ function inspectInstalledAsar() {
   };
 }
 
+function isPidAlive(pid) {
+  const numPid = Number(pid);
+  if (!Number.isInteger(numPid) || numPid <= 0) return false;
+  try {
+    process.kill(numPid, 0);
+    return true;
+  } catch (err) {
+    return err?.code === 'EPERM';
+  }
+}
+
+function disarmAutonomousExitSwapper(resDir) {
+  const pidFile = path.join(resDir, 'app.asar.swapper.pid');
+  if (!fs.existsSync(pidFile)) return;
+  try {
+    const pid = Number(fs.readFileSync(pidFile, 'utf8').trim());
+    if (isPidAlive(pid)) {
+      try { process.kill(pid); } catch { /** INVARIANT: Ignore already-exited swapper */ }
+    }
+    fs.rmSync(pidFile, { force: true });
+  } catch {
+    /** INVARIANT: Ignore swapper cleanup error */
+  }
+}
+
+/**
+ * Arms a single zero-CPU Windows kernel Wait-Process helper ONLY when app.asar.staged is waiting
+ * on a locked running Antigravity instance. The instant Antigravity closes, it swaps app.asar
+ * atomically and self-terminates (0 processes during normal patched operation).
+ */
+function armAutonomousExitSwapper(resDir, { silent = false } = {}) {
+  if (process.platform !== 'win32') return { armed: false, reason: 'NON_WIN32' };
+  const stagedPath = path.join(resDir, 'app.asar.staged');
+  if (!fs.existsSync(stagedPath)) return { armed: false, reason: 'NO_STAGED' };
+
+  const pidFile = path.join(resDir, 'app.asar.swapper.pid');
+  if (fs.existsSync(pidFile)) {
+    try {
+      const existingPid = Number(fs.readFileSync(pidFile, 'utf8').trim());
+      if (isPidAlive(existingPid)) {
+        return { armed: true, alreadyArmed: true, pid: existingPid };
+      }
+    } catch {
+      /** INVARIANT: Overwrite unreadable pidFile */
+    }
+  }
+
+  const esc = (p) => String(p).replace(/'/g, "''");
+  const psScript = [
+    "$ErrorActionPreference = 'SilentlyContinue'",
+    `$res = '${esc(resDir)}'`,
+    "$pidFile = Join-Path $res 'app.asar.swapper.pid'",
+    'Set-Content -Path $pidFile -Value $PID -Encoding ASCII',
+    'try {',
+    "  $procs = Get-Process -Name 'Antigravity'",
+    '  while ($procs) {',
+    '    Wait-Process -Id ($procs | Select-Object -ExpandProperty Id)',
+    '    Start-Sleep -Milliseconds 350',
+    "    $procs = Get-Process -Name 'Antigravity'",
+    '  }',
+    "  $staged = Join-Path $res 'app.asar.staged'",
+    "  $target = Join-Path $res 'app.asar'",
+    "  $tmp = Join-Path $res 'app.asar.new'",
+    "  $meta = Join-Path $res 'app.asar.staged.meta.json'",
+    "  $cmd = Join-Path $res 'apply-staged-asar.cmd'",
+    '  if (Test-Path $staged) {',
+    '    for ($i = 0; $i -lt 8; $i++) {',
+    '      try {',
+    '        Copy-Item -LiteralPath $staged -Destination $tmp -Force -ErrorAction Stop',
+    '        Move-Item -LiteralPath $tmp -Destination $target -Force -ErrorAction Stop',
+    '        Remove-Item -LiteralPath $staged,$meta,$cmd -Force',
+    '        break',
+    '      } catch {',
+    '        Remove-Item -LiteralPath $tmp -Force',
+    '        Start-Sleep -Milliseconds 400',
+    '      }',
+    '    }',
+    '  }',
+    '} finally {',
+    '  Remove-Item -LiteralPath $pidFile -Force',
+    '}',
+  ].join('; ');
+
+  try {
+    const child = spawn(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', psScript],
+      { detached: true, stdio: 'ignore', windowsHide: true },
+    );
+    child.unref();
+    appendHealLog(`Armed zero-CPU kernel exit-swapper (pid=${child.pid}) for automatic swap on Antigravity close.`);
+    if (!silent) {
+      console.log(`[agypulse] Armed autonomous exit-swapper (pid=${child.pid}): app.asar swaps automatically on next Antigravity close.`);
+    }
+    return { armed: true, alreadyArmed: false, pid: child.pid };
+  } catch (err) {
+    appendHealLog(`Failed to arm exit-swapper: ${err?.message || err}`);
+    return { armed: false, error: err?.message || String(err) };
+  }
+}
+
 function tryApplyStagedAsar(asarPath, stagedPath, stagedMetaPath = `${stagedPath}.meta.json`) {
   if (!fs.existsSync(stagedPath)) return { applied: false, reason: 'NO_STAGED_FILE' };
   const tempAsarPath = path.join(path.dirname(asarPath), 'app.asar.new');
@@ -1044,11 +1145,15 @@ async function cmdInstallNative({ silent = false } = {}) {
         '',
       ].join('\r\n');
       fs.writeFileSync(applyHelperPath, applyHelper, 'utf8');
-      appendHealLog(`install-native staged app.asar.staged (v${sourceAppVersion || '?'}, ${applyOutcome.code || 'LOCKED'}).`);
+      const swapper = armAutonomousExitSwapper(resDir, { silent });
+      appendHealLog(`install-native staged app.asar.staged (v${sourceAppVersion || '?'}, ${applyOutcome.code || 'LOCKED'}, exitSwapper=${swapper.armed}).`);
       if (!silent) {
         console.warn(`[agypulse] app.asar is locked by running Antigravity (${applyOutcome.code || 'EBUSY'}).`);
         console.warn(`[agypulse] Staged verified v${sourceAppVersion || '?'} archive -> ${stagedPath}`);
-        console.warn(`[agypulse] Close Antigravity and run "${applyHelperPath}" to activate cold-start persistence.`);
+        if (swapper.armed) {
+          console.log('[agypulse] Autonomous mode active: simply close & reopen Antigravity normally (no manual .cmd needed).');
+        }
+        console.warn(`[agypulse] Optional immediate restart helper: "${applyHelperPath}"`);
       }
     }
   } finally {
@@ -1151,8 +1256,11 @@ async function cmdSelfHeal({ silent = false } = {}) {
     if (!patched && !nativeOutcome.staged) {
       nativeOutcome = await cmdInstallNative({ silent });
       patched = isAsarPatched();
+    } else if (!patched && nativeOutcome.staged) {
+      armAutonomousExitSwapper(resDir, { silent });
     }
   } else {
+    disarmAutonomousExitSwapper(resDir);
     for (const p of [stagedPath, stagedMetaPath, applyHelperPath]) {
       try {
         if (fs.existsSync(p)) fs.rmSync(p, { force: true });
@@ -1172,6 +1280,7 @@ async function cmdSelfHeal({ silent = false } = {}) {
 
 async function cmdUninstallNative() {
   const resDir = appResourcesDir();
+  disarmAutonomousExitSwapper(resDir);
   const asarPath = path.join(resDir, 'app.asar');
   const stagedPath = path.join(resDir, 'app.asar.staged');
   const stagedMetaPath = `${stagedPath}.meta.json`;

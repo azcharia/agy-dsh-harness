@@ -158,7 +158,10 @@ test('agypulse preserves native Antigravity theme, removes all mascots, mounts i
   assert.equal(hudSource.includes('initThemeVariables'), false);
   assert.equal(hudSource.includes("sealPillEl.id = 'agypulse-seal-pill'"), false);
   assert.equal(hudSource.includes('handleSealClick'), false);
-  assert.equal(hudSource.includes('inlineHost.insertBefore(pillBarEl, trigger.nextSibling)'), true);
+  assert.equal(hudSource.includes('resolveInlineMountTarget(trigger)'), true);
+  assert.equal(hudSource.includes('repositionOpenPopoversOnZoom'), true);
+  assert.equal(hudSource.includes('agypulse-hero-ring'), true);
+  assert.equal(hudSource.includes('agy-ring-40-wrap'), false);
   assert.equal(hudSource.includes("sign.id = 'agypulse-status-sign'"), true);
   assert.equal(hudSource.includes("thinking: 'Reasoning'"), true);
   assert.equal(hudSource.includes('if (document.hidden) return;'), true);
@@ -168,6 +171,8 @@ test('version-first ASAR engine supports both unpackDir and root unpack files (v
   assert.equal(cliSource.includes('if (unpack) opts.unpack = unpack;'), true);
   assert.equal(cliSource.includes('if (unpackDir) opts.unpackDir = unpackDir;'), true);
   assert.equal(cliSource.includes('start "" "%APP_EXE%"'), true);
+  assert.equal(cliSource.includes('armAutonomousExitSwapper'), true);
+  assert.equal(cliSource.includes('Wait-Process'), true);
   assert.equal(cliSource.includes('app_storage.json'), false);
   assert.equal(cliSource.includes('setBackgroundColor'), false);
   assert.equal(cliSource.includes('sourceMtimeMs'), true);

@@ -95,7 +95,7 @@
         effectiveLimit: winSize,
         windowSize: winSize,
         modelName: modName,
-        quotaLoaded: Boolean(this.cachedQuota),
+        quotaLoaded: getFreshestQuotaGroups().groups.length > 0,
         trajCacheSize: cacheSize,
       };
     },
@@ -119,6 +119,11 @@
       observedComposerTarget = null;
       this.composerResizeObserver = null;
 
+      if (this.viewportResizeHandler) {
+        try { window.removeEventListener('resize', this.viewportResizeHandler); } catch {}
+        try { window.visualViewport?.removeEventListener('resize', this.viewportResizeHandler); } catch {}
+        this.viewportResizeHandler = null;
+      }
       if (typeof checkComposerWidth === 'function') {
         try { window.removeEventListener('resize', checkComposerWidth); } catch {}
       }
@@ -1002,7 +1007,11 @@
   }
 
   function getFreshestQuotaGroups() {
-    const qApiEntry = harness.rootStore?.getState?.()?.modelQuotaApi?.queries?.all;
+    const queries = harness.rootStore?.getState?.()?.modelQuotaApi?.queries || {};
+    let qApiEntry = queries.all;
+    if (!Array.isArray(qApiEntry?.data?.groups) || qApiEntry.data.groups.length === 0) {
+      qApiEntry = Object.values(queries).find((entry) => Array.isArray(entry?.data?.groups) && entry.data.groups.length > 0) || qApiEntry;
+    }
     const apiTs = num(qApiEntry?.fulfilledTimeStamp);
     const apiGroups = Array.isArray(qApiEntry?.data?.groups) ? qApiEntry.data.groups : [];
     const cachedTs = num(harness.cachedQuotaAt);
@@ -1118,6 +1127,7 @@
   // (pillBarEl, miniPillEl, ctxPopoverEl, composerResizeObserver, observedComposerTarget,
   //  isPopoverOpen, isPopoverPinned, popoverHideTimer are hoisted at Section 1 for TDZ safety)
   let isCompactHUD = false;
+  let hudDensity = 'full';
   let activePopoverTab = 'session';
 
   let lastUsageState = {
@@ -1340,7 +1350,6 @@
       ctxPopoverEl.setAttribute('data-agypulse-injected', 'true');
       ctxPopoverEl.setAttribute('role', 'dialog');
       ctxPopoverEl.setAttribute('aria-label', 'Context and Usage Analytics');
-      ctxPopoverEl.style.cssText = 'position:fixed;z-index:2147483646;display:none;pointer-events:none;width:340px;background:#18181b;border:1px solid rgba(255,255,255,0.10);border-radius:12px;box-shadow:0 18px 42px -8px rgba(0,0,0,0.82);font-family:system-ui,sans-serif;font-size:11px;line-height:1.45;color:#dcdcde;overflow:hidden;';
       ctxPopoverEl.innerHTML = `
         <div class="agypulse-pop-header">
           <div class="agypulse-pop-tabs" role="tablist">
@@ -1354,10 +1363,10 @@
         </div>
         <div class="agypulse-pop-body">
           <div class="agypulse-pop-pane" data-pop-pane="session">
-            <div class="agypulse-pop-hero">
-              <div class="agy-ring-40-wrap">
-                ${buildRingMarkup(40, 3.2, 16.5)}
-                <span class="agy-ring-40-pct">0%</span>
+            <div class="agypulse-hero-row">
+              <div class="agypulse-hero-ring">
+                ${buildRingMarkup(38, 3, 15.5)}
+                <span class="agypulse-hero-pct">0%</span>
               </div>
               <div class="agypulse-hero-meta">
                 <div class="agypulse-hero-model">Standard Model</div>
@@ -1468,7 +1477,10 @@
         ${p.pctWeek != null ? `<div class="agypulse-quota-row">
           <div class="agypulse-quota-top"><span>Weekly limit</span><span class="pop-val ${cw.cls}" style="color:${cw.color};">${txtW}</span></div>
           <div class="agypulse-quota-track"><div class="agypulse-quota-fill" style="width:${wW}%;background-color:${cw.color};"></div></div>
-        </div>` : ''}
+        </div>` : `<div class="agypulse-quota-row">
+          <div class="agypulse-quota-top"><span>Weekly limit</span><span class="pop-val" style="color:var(--ap-muted);">Syncing…</span></div>
+          <div class="agypulse-quota-track"><div class="agypulse-quota-fill" style="width:0%;background-color:var(--ap-muted);"></div></div>
+        </div>`}
       </div>`;
     }).join('');
   }
@@ -1496,7 +1508,7 @@
     if (!ctxPopoverEl) return;
     const { usage, windowSize, modelName, displayModel, cachePercent, ratio, used, ctxPercent, level, convTotal, groups } = lastUsageState;
     const ringColor = levelColor(level);
-    updateRingVisual(ctxPopoverEl.querySelector('.agy-ring-40-wrap'), ratio, ringColor);
+    updateRingVisual(ctxPopoverEl.querySelector('.agypulse-hero-ring'), ratio, ringColor);
 
     const setIfChanged = (sel, val, color) => {
       const el = ctxPopoverEl.querySelector(sel);
@@ -1506,7 +1518,7 @@
     };
 
     const isCompacted = Boolean(usage?.isCompacted);
-    setIfChanged('.agy-ring-40-pct', `${ctxPercent}%`);
+    setIfChanged('.agypulse-hero-pct', `${ctxPercent}%`);
     setIfChanged('.agypulse-hero-model', displayModel || formatModelDisplayName(modelName));
     setIfChanged(
       '.agypulse-hero-sub',
@@ -1815,13 +1827,19 @@
   }
 
   function positionCtxPopover(pop, anchor) {
+    if (!pop || !anchor || !anchor.isConnected) return;
     const rect = anchor.getBoundingClientRect();
-    const popWidth = pop.offsetWidth || 340;
-    const popHeight = pop.offsetHeight || 320;
-    const left = Math.max(8, Math.min(rect.left, window.innerWidth - popWidth - 8));
+    const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 720;
+    const availAbove = Math.max(180, rect.top - 16);
+    const maxH = Math.max(180, Math.min(availAbove, vh - 20));
+    pop.style.maxHeight = `${Math.floor(maxH)}px`;
+    const popWidth = Math.min(pop.offsetWidth || 340, vw - 16);
+    const popHeight = Math.min(pop.offsetHeight || 320, maxH);
+    const left = Math.max(8, Math.min(rect.left, vw - popWidth - 8));
     const top = Math.max(8, rect.top - popHeight - 8);
-    pop.style.left = `${left}px`;
-    pop.style.top = `${top}px`;
+    pop.style.left = `${Math.round(left)}px`;
+    pop.style.top = `${Math.round(top)}px`;
     pop.style.bottom = 'auto';
   }
 
@@ -1840,13 +1858,15 @@
         if (pillText) {
           let nextHtml = '';
           if (!lastUsageState.hasData) {
-            nextHtml = isCompactHUD
+            nextHtml = hudDensity !== 'full'
               ? '<span class="agypulse-pill-num">--</span>'
               : '<span class="agypulse-pill-num">Ready</span>';
           } else {
             const winFmt = fmt(lastUsageState.windowSize);
             const prefix = lastUsageState.usage?.isCompacted ? '~' : '';
-            if (isCompactHUD) {
+            if (hudDensity === 'micro') {
+              nextHtml = `<span class="agypulse-pill-num">${prefix}${lastUsageState.ctxPercent}%</span>`;
+            } else if (hudDensity === 'compact') {
               nextHtml = `<span class="agypulse-pill-num">${prefix}${lastUsageState.ctxPercent}% · ${fmt(lastUsageState.used)}</span>`;
             } else if (lastUsageState.usage?.isCompacted) {
               nextHtml = `<span class="agypulse-pill-num">~${lastUsageState.ctxPercent}% · ${fmt(lastUsageState.used)} / ${winFmt} · Compacted</span>`;
@@ -1876,19 +1896,47 @@
     syncAstroCatVisibility(popupVisibleOverride);
   }
 
+  function computeDensityForWidth(width) {
+    if (width < 430) return 'micro';
+    if (width < 600) return 'compact';
+    return 'full';
+  }
+
+  function repositionOpenPopoversOnZoom() {
+    checkComposerWidth();
+    if (isPopoverOpen && ctxPopoverEl && miniPillEl && miniPillEl.isConnected) {
+      positionCtxPopover(ctxPopoverEl, miniPillEl);
+    }
+    if (effortPopoverEl && effortAnchorEl && effortAnchorEl.isConnected) {
+      const rect = effortAnchorEl.getBoundingClientRect();
+      const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+      const pw = Math.min(effortPopoverEl.offsetWidth || 300, vw - 16);
+      const ph = effortPopoverEl.offsetHeight || 110;
+      effortPopoverEl.style.left = `${Math.round(Math.max(8, Math.min(rect.left, vw - pw - 8)))}px`;
+      effortPopoverEl.style.top = `${Math.round(Math.max(8, rect.top - ph - 8))}px`;
+    }
+    if (typeof harness.resyncCaret === 'function') harness.resyncCaret();
+  }
+
   function checkComposerWidth() {
     let width = 0;
-    if (pillBarEl) {
+    const composer = document.querySelector('.surface-composer-card') || document.querySelector('.surface-composer');
+    if (composer) {
+      width = composer.getBoundingClientRect().width;
+    }
+    if (width <= 0 && pillBarEl) {
       const container = pillBarEl.parentElement;
       width = container ? container.getBoundingClientRect().width : pillBarEl.getBoundingClientRect().width;
     }
     if (width <= 0) {
-      const viewport = document.querySelector('[data-testid="autoscroll-viewport"]') || document.querySelector('.surface-composer-card');
+      const viewport = document.querySelector('[data-testid="autoscroll-viewport"]');
       if (viewport) width = viewport.getBoundingClientRect().width;
     }
     if (width > 0) {
-      const compact = width < 560;
-      if (compact !== isCompactHUD) {
+      const nextDensity = computeDensityForWidth(width);
+      const compact = nextDensity !== 'full';
+      if (nextDensity !== hudDensity || compact !== isCompactHUD) {
+        hudDensity = nextDensity;
         isCompactHUD = compact;
         applyHUDDensity();
       }
@@ -1897,6 +1945,7 @@
 
   function setCompactMode(compact) {
     isCompactHUD = Boolean(compact);
+    hudDensity = isCompactHUD ? 'compact' : 'full';
     applyHUDDensity();
   }
 
@@ -1913,21 +1962,44 @@
         for (const entry of entries) {
           const width = entry.contentRect.width;
           if (width > 0) {
-            const compact = width < 560;
-            if (compact !== isCompactHUD) {
+            const nextDensity = computeDensityForWidth(width);
+            const compact = nextDensity !== 'full';
+            if (nextDensity !== hudDensity || compact !== isCompactHUD) {
+              hudDensity = nextDensity;
               isCompactHUD = compact;
               applyHUDDensity();
             }
           }
         }
+        if (isPopoverOpen && ctxPopoverEl && miniPillEl) {
+          positionCtxPopover(ctxPopoverEl, miniPillEl);
+        }
         if (typeof harness.resyncCaret === 'function') harness.resyncCaret();
       });
       harness.composerResizeObserver = composerResizeObserver;
-      window.addEventListener('resize', checkComposerWidth, { passive: true });
+      if (!harness.viewportResizeHandler) {
+        harness.viewportResizeHandler = repositionOpenPopoversOnZoom;
+        window.addEventListener('resize', harness.viewportResizeHandler, { passive: true });
+        window.visualViewport?.addEventListener('resize', harness.viewportResizeHandler, { passive: true });
+      }
     }
     composerResizeObserver.observe(target);
     observedComposerTarget = target;
     checkComposerWidth();
+  }
+
+  function resolveInlineMountTarget(trigger) {
+    let anchor = trigger;
+    let host = trigger.parentElement;
+    for (let depth = 0; depth < 5 && host; depth++) {
+      const cs = window.getComputedStyle(host);
+      if (cs.display && cs.display.includes('flex') && cs.flexDirection !== 'column' && cs.flexDirection !== 'column-reverse') {
+        return { host, anchor };
+      }
+      anchor = host;
+      host = host.parentElement;
+    }
+    return { host: trigger.parentElement, anchor: trigger };
   }
 
   function mountPillBar() {
@@ -1982,12 +2054,12 @@
       if (miniPillEl) pillBarEl.appendChild(miniPillEl);
     }
 
-    const inlineHost = trigger.parentElement;
-    if (inlineHost) {
-      const needsMove = pillBarEl.parentElement !== inlineHost || trigger.nextElementSibling !== pillBarEl;
+    const { host: inlineHost, anchor: inlineAnchor } = resolveInlineMountTarget(trigger);
+    if (inlineHost && inlineAnchor) {
+      const needsMove = pillBarEl.parentElement !== inlineHost || inlineAnchor.nextElementSibling !== pillBarEl;
       if (needsMove) {
-        inlineHost.insertBefore(pillBarEl, trigger.nextSibling);
-        const composerRoot = trigger.closest('.surface-composer') || trigger.closest('.surface-composer-card') || inlineHost;
+        inlineHost.insertBefore(pillBarEl, inlineAnchor.nextSibling);
+        const composerRoot = trigger.closest('.surface-composer-card') || trigger.closest('.surface-composer') || inlineHost;
         setupComposerResizeObserver(composerRoot);
         applyHUDDensity();
         if (typeof harness.resyncCaret === 'function') harness.resyncCaret();

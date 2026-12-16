@@ -61,7 +61,7 @@ flowchart LR
 | `node scripts/agypulse.mjs panic-remove` | Circuit breaker: remove all injected DOM nodes, observers, and styles |
 | `node scripts/agypulse.mjs uninstall-native` | Restore stock `resources/app.asar` from automatic backup |
 
-> After an Antigravity Desktop update while the app is running, `self-heal` stages a verified `app.asar.staged`. Run `%LOCALAPPDATA%\Programs\antigravity\resources\apply-staged-asar.cmd` once — it closes Antigravity, swaps `app.asar`, and automatically relaunches Antigravity with cold-boot persistence active.
+> **Zero-Manual Updates:** Changes to `dist/agypulse.css` or `dist/agypulse.js` apply immediately via `node scripts/agypulse.mjs apply` or automatically on next launch. When a new Antigravity Desktop version updates `app.asar` while running, `SessionStart` self-heal stages `app.asar.staged` and arms a zero-CPU kernel `Wait-Process` exit-swapper — simply close & reopen Antigravity normally and `app.asar` swaps automatically (`apply-staged-asar.cmd` remains optional for instant 1-click restart).
 
 ### Global Plugin Registration
 Link this repository into `~/.gemini/config/plugins/agypulse` so `hooks.json`, `rules/AGENTS.md`, and `/agypulse-heal` stay active across every workspace.
